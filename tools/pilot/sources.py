@@ -12,6 +12,20 @@ from zipfile import ZipFile
 from . import releases
 
 
+def orpha_notice(*, translations: bool = False) -> str:
+    dates = "version July 2026. Orphanet © 2026" if translations else (
+        "versions July 2019 and July 2026. Orphanet © 2019, 2026"
+    )
+    languages = "Multilingual" if translations else "English"
+    return (
+        "ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. "
+        f"© INSERM 1999. Available on https://www.orphacode.org/ Data {dates}. "
+        f"{languages} preferred names selected verbatim. Other fields omitted. "
+        "https://creativecommons.org/licenses/by/4.0/ Outputs may not reflect Orphanet data accurately. "
+        "Orphanet is not responsible for their quality."
+    )
+
+
 @dataclass(frozen=True)
 class Source:
     title: str
@@ -39,11 +53,7 @@ SOURCES = {
     "ORPHA": Source(
         "Orphanet nomenclature", "July 2026", releases.ORPHANET, "CC-BY-4.0",
         "https://www.orphacode.org/legal-notice/", "DisorderList/Disorder/Name", "en",
-        "ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. "
-        "© INSERM 1999. Available on https://www.orphacode.org/ Data versions July 2019 and July 2026. "
-        "Orphanet © 2019, 2026. English preferred names selected verbatim. Other fields omitted. "
-        "https://creativecommons.org/licenses/by/4.0/ Outputs may not reflect Orphanet data accurately. "
-        "Orphanet is not responsible for their quality.", releases.ORPHANET_2019,
+        orpha_notice(), releases.ORPHANET_2019,
     ),
     "RXNORM": Source(
         "RxNorm Current Prescribable Content", "2026-12-07", releases.RXNORM, "US public domain",
@@ -117,20 +127,25 @@ def obo_names(path: Path, prefix: str) -> dict[str, str]:
     return names
 
 
-def orpha_names(path: Path, *, historical: bool) -> dict[str, str]:
+def orpha_records(path: Path, lang: str = "en", *, historical: bool = False) -> Iterator[tuple[str, ET.Element]]:
     """Read exact archive members after release verification; ignore all associations."""
-    member = "ORPHAnomenclature_en.xml" if historical else "ORPHAnomenclature_en_2026.xml"
-    with ZipFile(path) as archive, archive.open("Orphanet_Nomenclature_Pack_EN/" + member) as stream:
+    member = "ORPHAnomenclature_en.xml" if historical else f"ORPHAnomenclature_{lang}_2026.xml"
+    with ZipFile(path) as archive, archive.open(f"Orphanet_Nomenclature_Pack_{lang.upper()}/" + member) as stream:
         records = ET.parse(stream).find("DisorderList")
     if records is None or not len(records) or str(len(records)) != records.get("count"):
         raise ValueError("unexpected Orphanet record count")
-    names = {}
     seen = set()
     for record in records:
         code = record.findtext("OrphaNumber" if historical else "OrphaCode", "")
         if record.tag != "Disorder" or not re.fullmatch("[0-9]+", code) or code in seen:
             raise ValueError("missing or repeated Orphanet identifier")
         seen.add(code)
+        yield code, record
+
+
+def orpha_names(path: Path, *, historical: bool) -> dict[str, str]:
+    names = {}
+    for code, record in orpha_records(path, historical=historical):
         if not historical and (
             record.findtext("Totalstatus") != "Active"
             or record.findtext("FlagValue") != "1"

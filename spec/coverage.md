@@ -37,9 +37,7 @@ In a sensitivity test, give each next place to the group with the smallest share
 Use Python 3.13 at the checkout root. Keep comparison files local. Only aggregate statistics go to stdout.
 
 ```bash
-mkdir -p .private/pilot
-curl -fLsS https://files.digital.nhs.uk/9F/527A2C/SNOMED_code_usage_2024-25.txt -o .private/pilot/gp-2024-25.tsv
-curl -fLsS https://files.digital.nhs.uk/A6/20567E/SNOMED_code_usage_2025-26.txt -o .private/pilot/gp-2025-26.tsv
+python -m tools.pilot fetch gp
 python -m tools.pilot gp .private/pilot/gp-2024-25.tsv .private/pilot/gp-2025-26.tsv > .private/pilot/results-gp.json
 ```
 

@@ -4,6 +4,7 @@
 
 import hashlib
 import os
+import re
 import tempfile
 import urllib.request
 from dataclasses import dataclass
@@ -58,6 +59,24 @@ def workspace() -> Path:
     return directory
 
 
+def private_folder(directory: Path, name: str, *, create: bool) -> Path:
+    """Use one direct child of the private workspace, never an existing destination on write."""
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        raise ValueError("use a lower-case slug for the review directory")
+    path = directory / name
+    if create:
+        path.mkdir(mode=0o700)
+    if path.is_symlink() or not path.is_dir():
+        raise ValueError("expected an existing private directory, not a link")
+    return path
+
+
+def regular(path: Path) -> Path:
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"expected a regular file: {path.name}")
+    return path
+
+
 DO = "https://raw.githubusercontent.com/DiseaseOntology/"
 ORPHA = "https://www.orphacode.org/data/"
 BSA = "https://opendata.nhsbsa.net/dataset/"
@@ -87,6 +106,20 @@ ORPHANET_2019 = Asset(
     "orpha-2019.zip", ORPHA + "previous_versions/Orphanet_Nomenclature_Pack_EN_2019.zip",
     "c4f8828cf647b497dc2abf27cab78798a581969bfd63bbaad535ba70f9bea663", 3473606,
 )
+LANGUAGES = {
+    lang: Asset(f"orpha-{lang}-2026.zip", ORPHA + f"packs/Orphanet_Nomenclature_Pack_{lang.upper()}.zip",
+                checksum, size)
+    for lang, size, checksum in [
+        ("cs", 7726783, "d27c0375fc466600036968a17f46fe36d062e1e1f8c190c1e0baea9b233d81cb"),
+        ("de", 8723133, "cfcd1005f8774066bec7aaac0afb8d9afe935eac88506ccd31163e1b977d8a5d"),
+        ("es", 8726106, "bf39c64fb7f12419cf7b9ed57a7a35794791f957f825e62d10cca5d837bc9e52"),
+        ("fr", 8758578, "809461ba5e085382e9256895b6ed58d907fc5feb749c104874267e88f10b0b5a"),
+        ("it", 8350038, "ebb32827d216ed1b3c00530486cebec89ec9b42e071b868a53cf47e9b9e63534"),
+        ("nl", 8839170, "252bc94d973518ea032bab63a9f94d195479efa7ea94478f3571348325cfc11a"),
+        ("pl", 8175078, "feb8a206a2c94e5a46fb23c3f62c2fa84423f261ca14654d26ae9e6b66fa24d4"),
+        ("pt", 7355152, "0e0e06bad15a689ed6f182e3580445149e73c28f35ae79275457c04de6236392"),
+    ]
+}
 RXNORM = Asset(
     "rxnorm-2026-12.zip", "https://download.nlm.nih.gov/rxnorm/RxNorm_full_prescribe_12072026.zip",
     "aed29ece757239fb5fab943ae4ac779576b781c13631b497ad0f370885389487", 75153777,
@@ -112,5 +145,6 @@ PRESCRIBING_MAP = Asset(
 GROUPS = {
     "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
     "gp": (GP_2024, GP_2025),
+    "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
 }

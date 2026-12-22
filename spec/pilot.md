@@ -11,7 +11,7 @@ The first run on 22 December 2026 produced 40,772 unreviewed rows with 39,550 di
 
 ## Reproduce the harvest
 
-Use Python 3.13 from the checkout root. The pilot uses the standard library. Only `fetch` makes network requests. It retrieves the specified group into `.private/pilot/`, verifies lengths and SHA-256 against [the release register](../tools/pilot/releases.py) and refuses to replace changed inputs. Some URLs roll forward. If a check fails, verify the new release, authorship, rights, exclusions and field layout before changing the register.
+Use Python 3.13 from the checkout root. Only `gaps` needs the [installed Python bindings](../tools/README.md#python-313). Only `fetch` makes network requests. It retrieves the specified group into `.private/pilot/`, verifies lengths and SHA-256 against [the release register](../tools/pilot/releases.py) and refuses to replace changed inputs. Some URLs roll forward. If a check fails, verify the new release, authorship, rights, exclusions and field layout before changing the register.
 
 ```bash
 python -m tools.pilot fetch candidates
@@ -30,11 +30,62 @@ Use the actual download date for `--retrieved`. The example assumes all releases
 | [Orphanet](https://www.orphacode.org/pack-nomenclature/) | 6,316 | 4,892 | English name, active, flag 1, disorder level, [CC BY 4.0](https://www.orphacode.org/legal-notice/) |
 | [RxNorm Current Prescribable Content](https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html) | 21,093 | Unchecked | NLM normalised English strings only, unsuppressed, `IN`, `MIN`, `PIN`, `DF`, `SCD`. Preserve RXCUI, RXAUI and type. [US public domain](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html) |
 
-For historical checks compare the active native names in [SYMP](https://github.com/DiseaseOntology/SymptomOntology/tree/3e608fc859ddac8aa09b4b370845ea295ed81323) and [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/db7df3ba24270dcb20368beeeec79b9004173f8f) and all English [Orphanet names](https://www.orphacode.org/data/previous_versions/Orphanet_Nomenclature_Pack_EN_2019.zip). A matching pair establishes only that both endpoints contained the same string and identifier. It cannot prove continuous identity, rights or human authorship. Check generated composites and third-party inputs individually or obtain a statement covering a precise set of fields.
+For historical checks compare the active native names in [SYMP](https://github.com/DiseaseOntology/SymptomOntology/tree/3e608fc859ddac8aa09b4b370845ea295ed81323) and [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/db7df3ba24270dcb20368beeeec79b9004173f8f) and all English names in the [2019 Orphanet pack](https://www.orphacode.org/pack-nomenclature/). A matching pair establishes only that both endpoints contained the same string and identifier. It cannot prove continuous identity, rights or human authorship. Check generated composites and third-party inputs individually or obtain a statement covering a precise set of fields.
 
 The extractor omits imported classes, maps, alternate names, definitions, branded RxNorm types and packs. It keeps source wording intact, including a non-breaking space flagged for review. The comparison key uses NFC, Unicode case folding and folded whitespace. There are 1,221 spellings shared by multiple candidates. Word order and capitalisation can change meaning. The second index sorts whitespace-delimited tokens to suggest further comparisons. Neither index merges records.
 
 Three warm runs took 2.12, 2.40 and 2.27 seconds to verify local inputs, extract, index and write the full queue on one development machine. This excludes downloading, engineering, evidence review and clinical work. Time authoring and independent review separately. Record minutes, conflicts, adjudication, exclusions and rework for every candidate, including rejected ones. Forecast person-hours as `target accepted meanings × mean person-minutes per candidate / (60 × acceptance fraction)`.
+
+## Record the first 500 reviews
+
+The December sample has 298 matching historical pairs, 42 rows sharing a spelling elsewhere in the full pool and one with a reordered-token neighbour. These flags are for investigation. Start by tracing the 50 Orphanet keys in `trace-first.txt` back to the 2019 and current editions. They are part of the 500, so count their time once. The sample covers four existing sources. Time newly commissioned clinical work separately before estimating its throughput.
+
+```bash
+python -m tools.pilot review first-review
+python -m tools.pilot review first-review --route round-1
+python -m tools.pilot gaps --lang en-GB --queue english-gaps
+```
+
+1. Give the author and an independent clinician separate copies of the candidate file, the manifest, source access and **only their own blank form**, `author.tsv` or `reviewer.tsv`. Keep the alias register separately. Retain dated originals and sign-offs in an approved private location. No clinical text goes into the forms. Review the source meaning and the exact wording, including qualifiers, status, UK suitability, origin and rights. Avoid copying third-party fields.
+2. Keep every row, including deferred work. Preserve `key`, `manifest_sha256` and `role`. Leave all other fields blank until assessed. Use a stable `person` alias of 2-32 lower-case letters, digits or hyphens, starting with a letter. Enter `active_seconds` for first-pass work, `rework_seconds` for extra work and `wait_seconds` for queue delay as whole numbers. Active time must be positive. Write zero where no rework or delay occurred.
+3. Use one decision and reason from the table. Supply HTTPS evidence for human authorship of the meaning and wording (`authorship_url`), the right to adapt and redistribute the field (`rights_url`) and the intended meaning (`meaning_url`) for every `propose`. Record only public, stable references without personal data or credentials. Missing or doubtful evidence requires a hold. Never turn an unresolved licence question into a positive recommendation.
+4. Run `review` on the returned forms. Use `--route` with a fresh name to save local key-level status, missing roles and input checksums. Have a third clinician complete `adjudicator.tsv` only for `needs_adjudication`. Resolve holds by obtaining evidence and starting a new assessment. Keep the previous files. Reconcile chains of duplicates and competing same-spelling proposals manually.
+
+| Decision | Reason | Additional field |
+| --- | --- | --- |
+| `propose` | `distinct` | All three evidence URLs |
+| `duplicate` | `same_meaning` | `related_key` from the verified open pool |
+| `exclude` | `out_of_scope`, `obsolete`, `unsuitable` | Leave `related_key` empty |
+| `hold` | `authorship`, `rights`, `unsafe`, `ambiguity`, `language`, `needs_specialist` | Leave `related_key` empty |
+
+The tool regenerates the projection and checks the manifest and form membership, role separation by alias and completeness of the evidence fields. It reports person-hours including rework, with delays separate. It cannot authenticate a reviewer, verify a link's contents or approve a meaning. Two positive assessments give a recommendation for human review under R12. `review` never writes to `terms/`. Do not count a proposal as an accepted meaning.
+
+Each source has 125 places in the sample, but accounts for between 895 and 21,093 rows in the pool. Once every source has been sampled and all pairs and disputes are complete, `source_weighted_projection` estimates the recommendations and person-hours for a single pass over the pool. Multiply each source's mean per sampled row by its full row count and sum. A hold contributes time and zero recommendations. The estimate assumes reviewed rows represent their source. Further evidence, reconciliation across the full pool, new authoring, approval and maintenance can change both time and yield. Earlier output leaves this projection `null`.
+
+`gaps` looks for the candidate wording and reordered tokens in the local validated OCT snapshot only, retaining all possible identifiers and their activity flags. It never assumes a US or unspecified English description is suitable for the UK. No match is a prompt to investigate. With the single existing concept, all 40,772 candidates require that check.
+
+## Triage published translations
+
+```bash
+python -m tools.pilot fetch translations
+python -m tools.pilot translations --queue languages-2026 --retrieved "$(date -u +%F)"
+```
+
+Use the date the packs were downloaded. Join the eight other July 2026 [language packs](https://www.orphacode.org/pack-nomenclature/) to the 6,316 selected English Orphanet records by source identifier. Check activity and disorder level in each pack and inspect the declared language on each preferred name. Exclude English fallbacks. Quarantine unexpected control characters and outer whitespace without correcting the source. Preserve internal non-breaking spaces and flag them.
+
+| Pack | Available for bilingual review | English fallback | Quarantined text |
+| --- | ---: | ---: | ---: |
+| Czech | 6,002 | 301 | 13 |
+| Dutch | 6,316 | 0 | 0 |
+| French | 6,316 | 0 | 0 |
+| German | 6,316 | 0 | 0 |
+| Italian | 6,279 | 0 | 37 |
+| Polish | 6,078 | 225 | 13 |
+| Portuguese | 6,299 | 0 | 17 |
+| Spanish | 6,314 | 0 | 2 |
+| Total | 49,920 | 526 | 82 |
+
+Of the English records, 5,923 have a candidate in all eight other languages. Among the 49,920 names, 1,335 share the English spelling after normalisation. Check even those individually. The private `translations.jsonl` has the published wording only where it passed these checks. A bilingual clinician must verify each intended meaning and the provenance of each translation before adoption.
 
 ## How much of the recorded wording is present?
 
@@ -73,6 +124,6 @@ Of 120,111,024 items across 20,736 presentations and 1,779 chemical codes, 80.63
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). NHSBSA Copyright 2021-2026. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA.
 
-ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Data versions July 2019 and July 2026. Orphanet © 2019, 2026. Accessed 22 December 2026. English preferred names selected verbatim for comparison; other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
+ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Data versions July 2019 and July 2026. Orphanet © 2019, 2026. Accessed 22 December 2026. Published preferred names selected verbatim for comparison and bilingual review; other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
 
 **The historical RxNorm snapshot does not reflect the most current or accurate data available from NLM.** This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product. Nelson SJ, Zeng K, Kilbourne J, Powell T, Moore R. [Normalized names for clinical drugs: RxNorm at 6 years](https://doi.org/10.1136/amiajnl-2011-000116). J Am Med Inform Assoc. 2011 Jul-Aug;18(4):441-8.

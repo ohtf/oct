@@ -8,7 +8,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from . import dispensing, releases, sources, triage, usage
+from . import dispensing, gaps, releases, review, sources, translations, triage, usage
 
 
 def fetch(args: argparse.Namespace) -> dict:
@@ -27,7 +27,8 @@ def gp(args: argparse.Namespace) -> dict:
 
 
 def candidates(args: argparse.Namespace) -> dict:
-    if bool(args.queue) != bool(args.retrieved) or (args.sample is not None and not args.queue):
+    if ((args.queue is None) != (args.retrieved is None) or args.queue == ""
+            or (args.sample is not None and not args.queue)):
         raise ValueError("saving a sample requires --queue NAME and --retrieved YYYY-MM-DD")
     directory = releases.workspace()
     rows = sources.harvest(directory)
@@ -35,9 +36,16 @@ def candidates(args: argparse.Namespace) -> dict:
     result = index.summary()
     if args.queue:
         chosen = triage.sample(rows, args.sample) if args.sample is not None else rows
-        result["queue"] = str(triage.write_queue(directory, args.queue, args.retrieved, chosen, index))
+        folder = triage.write_queue(directory, args.queue, args.retrieved, chosen, index)
+        review.prepare(folder, chosen)
+        result["queue"] = str(folder)
         result["queued"] = len(chosen)
     return result
+
+
+def reviews(args: argparse.Namespace) -> dict:
+    directory = releases.workspace()
+    return review.summarise(directory, args.queue, sources.harvest(directory), args.route)
 
 
 def overlap(_args: argparse.Namespace) -> dict:
@@ -66,6 +74,18 @@ def main() -> None:
     stage.add_argument("--retrieved", type=date.fromisoformat, help="Actual retrieval date, YYYY-MM-DD")
     stage.add_argument("--sample", type=int, help="Sample across sources for a timed review")
     stage.set_defaults(run=candidates)
+    decisions = commands.add_parser("review", help="Check evidence forms, timings and unresolved disagreements")
+    decisions.add_argument("queue", help="Existing private candidate directory name")
+    decisions.add_argument("--route", help="Save per-key status in a new directory inside the review")
+    decisions.set_defaults(run=reviews)
+    local = commands.add_parser("gaps", help="Screen English candidates against the local OCT namespace")
+    local.add_argument("--lang", default="en-GB", help="Exact OCT language tag")
+    local.add_argument("--queue", help="Save possible OCT matches in a new private directory")
+    local.set_defaults(run=lambda args: gaps.analyse(releases.workspace(), args.lang, args.queue))
+    languages = commands.add_parser("translations", help="Triage published Orphanet names by declared language")
+    languages.add_argument("--queue", help="New directory name under .private/pilot")
+    languages.add_argument("--retrieved", type=date.fromisoformat, help="Actual retrieval date, YYYY-MM-DD")
+    languages.set_defaults(run=lambda args: translations.analyse(releases.workspace(), args.queue, args.retrieved))
     compare = commands.add_parser("gp", help="Compare two NHS England annual GP usage files")
     compare.add_argument("baseline", type=Path)
     compare.add_argument("target", type=Path)

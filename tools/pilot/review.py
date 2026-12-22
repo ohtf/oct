@@ -1,0 +1,250 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Local evidence capture and timing for two independent reviews. No adoption path."""
+
+import csv
+import json
+import re
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from datetime import date
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from . import releases, sources, triage
+
+ROLES = ("author", "reviewer", "adjudicator")
+FIELDS = (
+    "key", "manifest_sha256", "role", "person", "decision", "reason", "related_key",
+    "active_seconds", "rework_seconds", "wait_seconds",
+    "authorship_url", "rights_url", "meaning_url",
+)
+REASONS = {
+    "propose": {"distinct"},
+    "duplicate": {"same_meaning"},
+    "exclude": {"out_of_scope", "obsolete", "unsuitable"},
+    "hold": {"authorship", "rights", "unsafe", "ambiguity", "language", "needs_specialist"},
+}
+
+
+def prepare(folder: Path, rows: list[sources.Candidate]) -> None:
+    """Never put externally supplied descriptions into spreadsheet cells."""
+    checksum = releases.digest(releases.regular(folder / "manifest.json"))
+    for role in ROLES:
+        with (folder / f"{role}.tsv").open("x", encoding="utf-8", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=FIELDS, delimiter="\t", lineterminator="\n")
+            writer.writeheader()
+            for row in rows:
+                writer.writerow({"key": row.key, "manifest_sha256": checksum, "role": role})
+    # An initial provenance exercise within the sample, never a substitute for
+    # checking the rest of it. Do not use comparator ranks to prioritise authors.
+    stable = [r.key for r in rows if r.source == "ORPHA" and r.same_in_2019]
+    with (folder / "trace-first.txt").open("x", encoding="utf-8") as stream:
+        for key in stable[:50]:
+            stream.write(key + "\n")
+
+
+def verified(folder: Path, pool: list[sources.Candidate]) -> list[sources.Candidate]:
+    """Verify the entire projection, including neighbour hints, against pinned source bytes."""
+    info = releases.regular(folder / "manifest.json")
+    queue = releases.regular(folder / "candidates.jsonl")
+    doc = json.loads(info.read_text("utf-8"))
+    if not isinstance(doc, dict) or not isinstance(doc.get("retrieved"), str) or type(doc.get("rows")) is not int:
+        raise ValueError("invalid review manifest")
+    n = doc["rows"]
+    if doc != triage.manifest(date.fromisoformat(doc["retrieved"]), n, releases.digest(queue)):
+        raise ValueError("stale source, manifest or queue; preserve the original review and check the release")
+    selected = triage.sample(pool, n)
+    with queue.open("r", encoding="utf-8") as stream:
+        for line, expected in zip(stream, triage.Index(pool).proposals(selected), strict=True):
+            if line != json.dumps(expected, ensure_ascii=False, sort_keys=True) + "\n":
+                raise ValueError("candidate queue differs from the verified source projection")
+    return selected
+
+
+def seconds(value: str, *, positive: bool = False) -> int:
+    if not re.fullmatch("[0-9]{1,9}", value) or (positive and not int(value)):
+        raise ValueError("provide whole seconds, including zero for unused rework and waiting time")
+    return int(value)
+
+
+def evidence(value: str) -> None:
+    parsed = urlsplit(value)
+    if (parsed.scheme != "https" or not parsed.hostname or "." not in parsed.hostname or parsed.port not in (None, 443)
+            or any(not part for part in parsed.hostname.split("."))
+            or parsed.username is not None or "\\" in value or not value.isprintable()
+            or any(ch.isspace() for ch in value)):
+        raise ValueError("provide an HTTPS reference without credentials for each evidence field")
+
+
+@dataclass(frozen=True)
+class Assessment:
+    person: str
+    decision: str
+    reason: str
+    related_key: str
+    active: int
+    rework: int
+    wait: int
+
+    @property
+    def disposition(self) -> tuple[str, str, str]:
+        return self.decision, self.reason, self.related_key
+
+
+def assessment(row: dict, known: set[str]) -> Assessment | None:
+    if not any(row[f] for f in FIELDS[3:]):
+        return None
+    if not re.fullmatch("[a-z][a-z0-9-]{1,31}", row["person"]):
+        raise ValueError("use a stable lower-case reviewer alias")
+    decision, reason, other = row["decision"], row["reason"], row["related_key"]
+    if reason not in REASONS.get(decision, set()):
+        raise ValueError("invalid or missing decision and reason")
+    if decision == "duplicate":
+        if other == row["key"] or other not in known:
+            raise ValueError("a duplicate needs another key from the verified pool")
+    elif other:
+        raise ValueError("only a duplicate can have a related key")
+    for field in ("authorship_url", "rights_url", "meaning_url"):
+        if decision == "propose" or row[field]:
+            evidence(row[field])
+    return Assessment(row["person"], decision, reason, other,
+                      seconds(row["active_seconds"], positive=True),
+                      seconds(row["rework_seconds"]), seconds(row["wait_seconds"]))
+
+
+def read_form(path: Path, keys: set[str], checksum: str, known: set[str]) -> dict[str, Assessment]:
+    seen = set()
+    decisions = {}
+    with releases.regular(path).open("r", encoding="utf-8-sig", newline="") as stream:
+        rows = csv.DictReader(stream, delimiter="\t", strict=True)
+        if rows.fieldnames != list(FIELDS):
+            raise ValueError(f"{path.name}: unexpected review fields")
+        for row in rows:
+            key = row["key"]
+            if (None in row or None in row.values() or key not in keys or key in seen or row["role"] != path.stem
+                    or row["manifest_sha256"] != checksum):
+                raise ValueError(f"{path.name}:{rows.line_num}: invalid, repeated or stale review row")
+            seen.add(key)
+            try:
+                result = assessment(row, known)
+            except ValueError as exc:
+                raise ValueError(f"{path.name}:{rows.line_num}: {exc}") from exc
+            if result:
+                decisions[key] = result
+    if seen != keys:
+        raise ValueError(f"{path.name}: review rows missing; leave undecided rows blank")
+    return decisions
+
+
+def resolve(votes: dict[str, Assessment]) -> tuple[str, bool]:
+    if len({v.person for v in votes.values()}) != len(votes):
+        raise ValueError("the author, reviewer and adjudicator must be different people")
+    first, second, third = (votes.get(role) for role in ROLES)
+    paired = first is not None and second is not None
+    dispute = bool(paired and first.disposition != second.disposition)
+    if third and not dispute:
+        raise ValueError("adjudication requires two different initial assessments")
+    if not paired:
+        return "pending", False
+    if "hold" in {first.decision, second.decision}:
+        if third:
+            raise ValueError("a hold requires a new evidence review, not an override")
+        return "hold", dispute
+    if dispute and not third:
+        return "needs_adjudication", True
+    if third and third.decision == "propose" and "propose" not in (first.decision, second.decision):
+        raise ValueError("a single positive assessment cannot support a proposal")
+    return (third or first).decision, dispute
+
+
+def projection(population: Counter, sample: Counter, results: dict[str, Counter]) -> dict | None:
+    """Reweight a *completed* stratified review to the source mix in the pinned pool."""
+    if population.keys() != sample.keys():
+        return None
+    people_seconds = recommended = 0.0
+    for source, total in population.items():
+        counts = results[source]
+        reviewed = sum(counts[key] for key in ("hold", "exclude", "duplicate", "propose"))
+        if reviewed != sample[source] or not reviewed:
+            return None
+        people_seconds += total * counts["person_seconds"] / reviewed
+        recommended += total * counts["propose"] / reviewed
+    return {
+        "scope": "Projection for this source mix only. Includes holds in the denominator. No acceptance estimate.",
+        "pool_rows": population.total(),
+        "recommended_rows": recommended,
+        "recommended_percent": recommended * 100 / population.total(),
+        "person_hours": people_seconds / 3600,
+        "person_minutes_per_recommendation": people_seconds / (60 * recommended) if recommended else None,
+    }
+
+
+def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: str | None = None) -> dict:
+    folder = releases.private_folder(directory, name, create=False)
+    selected = verified(folder, pool)
+    checksum = releases.digest(folder / "manifest.json")
+    keys = {c.key for c in selected}
+    known = {c.key for c in pool}
+    forms = {r: read_form(folder / f"{r}.tsv", keys, checksum, known) for r in ROLES}
+    totals = Counter()
+    by_source = defaultdict(Counter)
+    effort = defaultdict(Counter)
+    reasons = Counter()
+    dispositions = {}
+    duplicate_targets = {}
+    proposed = Counter()
+    for i, candidate in enumerate(selected, 1):
+        votes = {r: form[candidate.key] for r, form in forms.items() if candidate.key in form}
+        try:
+            state, disputed = resolve(votes)
+        except ValueError as exc:
+            raise ValueError(f"candidate {i}: {exc}") from exc
+        dispositions[candidate.key] = state
+        if state == "duplicate":
+            duplicate_targets[candidate.key] = (votes.get("adjudicator") or votes["author"]).related_key
+        if state == "propose":
+            proposed[triage.spelling(candidate.description)] += 1
+        totals["disagreements"] += int(disputed)
+        totals["paired"] += int("author" in votes and "reviewer" in votes)
+        for role, vote in votes.items():
+            reasons[vote.reason] += 1
+            effort[role].update(assessments=1, active_seconds=vote.active,
+                                rework_seconds=vote.rework, wait_seconds=vote.wait)
+            by_source[candidate.source]["person_seconds"] += vote.active + vote.rework
+    states = Counter()
+    routing = []
+    for candidate in selected:
+        state = dispositions[candidate.key]
+        if state == "propose" and proposed[triage.spelling(candidate.description)] > 1:
+            state = "reconcile_spelling"
+        if state == "duplicate" and duplicate_targets[candidate.key] in duplicate_targets:
+            state = "reconcile_chain"
+        states[state] += 1
+        by_source[candidate.source][state] += 1
+        routing.append({
+            "key": candidate.key, "state": state,
+            "awaiting": [role for role in ROLES[:2] if candidate.key not in forms[role]]
+                if state == "pending" else (["adjudicator"] if state == "needs_adjudication" else []),
+        })
+    if route:
+        output = releases.private_folder(folder, route, create=True)
+        triage.write_jsonl(output / "routing.jsonl", iter(routing))
+        hashes = {f"{role}.tsv": releases.digest(folder / f"{role}.tsv") for role in ROLES}
+        (output / "checksums.json").write_text(
+            json.dumps({"manifest.json": checksum, **hashes}, indent=2) + "\n", "utf-8"
+        )
+    return {
+        "scope": "Private recommendations only. No rights clearance, approval or namespace writes.",
+        "queued": len(selected),
+        "states": states,
+        "paired": totals["paired"],
+        "disagreements": totals["disagreements"],
+        "reasons_across_assessments": reasons,
+        "person_hours": sum(c["person_seconds"] for c in by_source.values()) / 3600,
+        "effort_by_role": effort,
+        "by_source": by_source,
+        "source_weighted_projection": projection(
+            Counter(row.source for row in pool), Counter(row.source for row in selected), by_source
+        ),
+    }

@@ -27,10 +27,10 @@ Exclude SNOMED CT and GPS from authoring. A cross-map or curated subset may itse
 
 1. **Mapping and de-duplication at scale** - cluster candidate labels across corpora and propose "these strings denote the same concept" for human confirmation. The reference tool's `similar` command is v0 of this.
 2. **Gap analysis** - "which concepts in this OGL corpus have no `oct` equivalent yet?" Massively parallel triage into a human-reviewed queue.
-3. **Translation candidates** - flag concepts lacking a description in a target language and propose wording for a bilingual clinician to confirm.
+3. **Translation candidates** - flag concepts lacking a description in a target language and show only verbatim, licence-compatible source wording for a bilingual clinician to assess.
 4. **Consistency and QA** - UTF-8 enforcement, identifier-collision detection, orphan detection, schema lint. Pure engineering, zero copyright exposure - this is the `validate`/`build` half of the tooling.
 
-What LLMs must **not** do: originate a concept, or write a canonical description from their own "knowledge" (that launders training data of unknown provenance). Where an LLM proposes description wording, the provenance must point at the licence-compatible source it was derived from, and a human signs off.
+Agents may retrieve existing descriptions and route them for review. Only human authors supply missing wording, including rewrites and translations. Record provenance and obtain human sign-off.
 
 ## C. Provenance discipline
 

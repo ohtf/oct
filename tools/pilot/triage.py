@@ -4,7 +4,6 @@
 
 import hashlib
 import json
-import re
 import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterator
@@ -12,7 +11,7 @@ from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from .releases import digest
+from .releases import digest, private_folder
 from .sources import SOURCES, Candidate
 
 
@@ -29,6 +28,8 @@ def sample(rows: list[Candidate], count: int) -> list[Candidate]:
     """Round-robin across sources, deterministic shuffle within each source."""
     if not 1 <= count <= len(rows):
         raise ValueError("sample size must be between one and the number of candidates")
+    if count == len(rows):
+        return list(rows)  # Full queues have one canonical order, with or without --sample.
     buckets = defaultdict(list)
     for row in rows:
         buckets[row.source].append(row)
@@ -89,25 +90,28 @@ def write_jsonl(path: Path, records: Iterator[dict]) -> None:
             stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
 
 
-def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidate], index: Index) -> Path:
-    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
-        raise ValueError("use a lower-case slug for the new review directory")
+def manifest(retrieved: date, count: int, checksum: str) -> dict:
     if retrieved > date.today():
         raise ValueError("retrieval date cannot be in the future")
-    output = directory / name
-    output.mkdir(mode=0o700)  # Never overwrite a clinician's existing decisions.
-    queue = output / "candidates.jsonl"
-    write_jsonl(queue, index.proposals(rows))
-    manifest = {
+    return {
         "schema": 1,
         "purpose": "Unverified candidates only. Do not use for patient care or publish.",
         "retrieved": retrieved.isoformat(),
         "transformation": "Verbatim preferred descriptions. No definitions, aliases or maps.",
         "sources": {key: asdict(source) for key, source in SOURCES.items()},
-        "queue_sha256": digest(queue),
-        "rows": len(rows),
+        "queue_sha256": checksum,
+        "rows": count,
     }
+
+
+def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidate], index: Index) -> Path:
+    if retrieved > date.today() or not rows:
+        raise ValueError("expected a non-empty queue with an actual retrieval date")
+    output = private_folder(directory, name, create=True)
+    queue = output / "candidates.jsonl"
+    write_jsonl(queue, index.proposals(rows))
+    metadata = manifest(retrieved, len(rows), digest(queue))
     (output / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return output

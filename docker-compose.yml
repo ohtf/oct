@@ -5,7 +5,7 @@ services:
     image: caddy:2-alpine
     working_dir: /etc/caddy
     ports:
-      - "8765:8765"
+      - "127.0.0.1:8765:8765"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./terms:/etc/caddy/terms:ro
@@ -16,9 +16,10 @@ services:
       context: .
       dockerfile: Dockerfile.zensical
     ports:
-      - "8764:8764"
+      - "127.0.0.1:8764:8764"
     volumes:
-      - .:/workspace
+      - ./docs:/workspace/docs:ro
+      - ./mkdocs.yml:/workspace/mkdocs.yml:ro
     working_dir: /workspace
     restart: unless-stopped
     command: sh -c "zensical serve --dev-addr=0.0.0.0:8764"

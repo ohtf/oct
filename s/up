@@ -2,11 +2,6 @@
 # SPDX-FileCopyrightText: 2022-2026 Dr Marcus Baw and Baw Medical Ltd
 # SPDX-License-Identifier: Apache-2.0
 
-set -v  # Enable verbose mode
-set -e  # Exit on error
-
-# UNIX based systems may require special permissions to run this file
-# run chmod +x s/<filename> to allow this
-
-# starts up the docker compose documentation server for development
-docker compose up
+set -euo pipefail
+cd "$(dirname "$0")/.."
+exec docker compose up "$@"

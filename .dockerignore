@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+# Only the documentation lockfile is needed to build the image.
+*
+!requirements.txt

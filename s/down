@@ -2,11 +2,6 @@
 # SPDX-FileCopyrightText: 2022-2026 Dr Marcus Baw and Baw Medical Ltd
 # SPDX-License-Identifier: Apache-2.0
 
-set -v  # Enable verbose mode
-set -e  # Exit on error
-
-# scripts may need to be made executable on some platforms before they can be run
-# chmod +x <filename> is the command to do this on unixy systems
-
-# shuts down the Docker Compose setup but does not destroy containers or images
-docker compose down
+set -euo pipefail
+cd "$(dirname "$0")/.."
+exec docker compose down "$@"

@@ -1,6 +1,26 @@
 .spec.md
 /terms/.mint.lock
 
+# Local-only private workspace and linked checkouts
+/.private
+/worktrees/
+
+# Editor history and local Caddy runtime files
+.history/
+/caddy-bin
+/caddy/data/
+/caddy/config/
+
+# Disposable agent and browser-automation artefacts
+!/.claude/
+/.claude/*
+!/.claude/settings.json
+/.playwright-mcp
+/.playwright
+/playwright-report
+/blob-report
+/test-results
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

@@ -37,6 +37,8 @@ The current tooling is interim Python (`tools/oct.py`, exposed via the `./oct` w
 - `./oct new` / `./oct search` / `./oct similar` - current CLI commands.
 - `s/up` / `s/down` - run the Zensical docs server via Docker Compose (or `zensical serve` directly).
 - Python tests cover identifier creation. The broader conformance suite and `validate`/`build` commands remain R4 and R11.
+- Keep local inputs and review queues in the ignored `.private/` directory, outside `terms/` and `docs/`. Never use patient data.
+- Work on a descriptive branch off current `main`. Review the diff and commit each validated change locally with a conventional message and the OHTF DCO sign-off (`git commit -s`). Get approval before pushing or opening a PR. `main` is protected. After merge, verify the exact branch and preserve any local work before seeking approval to delete it.
 
 ## Before every commit
 

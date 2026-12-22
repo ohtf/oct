@@ -68,11 +68,11 @@ The agent guides point to one set of instructions. The spec separates the namesp
 - [ ] **HS-6 - Make the contribution checks visible.** `docs/contributors/how-to-contribute.md` is a placeholder. Document the OHTF DCO, private reporting route, R12 status and R5 provenance requirements. Done when a contributor can prepare a scoped, signed-off change and a reviewer can identify the human evidence needed before accepting terminology. Link the organisation’s existing security policy.
 - [ ] **HS-7 - Make setup reproducible from a clone.** `README.md` shows the docs install alone, `docs/developers/tooling.md` is unfinished and R11 points to an ignored `tools/.spec.md`. Done when a clean checkout has a tested CLI quick start with prerequisites and expected output, a link to the public docs and a tracked reference for the planned commands. Keep the early status and intended use prominent.
 - [ ] **HS-8 - Correct cross-references in the spec.** `spec/populating-the-initial-release.md` refers to absent PR003 and Q3 and points to R7 and R10 for representation and population. Done when these references resolve to the relevant policy, queries, R9 and R1, with existing identifiers preserved.
-- [ ] **HS-9 - Keep disposable files out of contributions.** `.gitignore` misses the editor history, Caddy state and binary seen in PR #24, plus linked worktrees and browser output. Done when `git check-ignore` covers those paths, local agent output and `.private/` while test sources and shared configuration remain trackable. Document local commits, push approval and branch cleanup in `agent-instructions.md`.
+- [x] **HS-9 - Keep disposable files out of contributions.** `.gitignore` covers the editor history and Caddy artefacts from PR #24, worktrees, local agent output, browser output and `.private/`. `agent-instructions.md` records the local Git workflow.
 
 ### P3 - Routine maintenance
 
-- [ ] **HS-10 - Document and simplify Compose wrappers.** `s/up` and `s/down` discard arguments and `s/README.md` gives no usage. Done when the wrappers forward arguments, propagate exit status and document ports, prerequisites and the image removal behaviour of `s/remove-containers-and-images`.
+- [x] **HS-10 - Document and simplify Compose wrappers.** The three wrappers forward arguments and exit status. See [the scripts guide](../s/README.md) for prerequisites, loopback ports, mounted directories and image removal.
 - [ ] **HS-11 - Align project discovery links.** `mkdocs.yml` and `docs/attribution.md` still use the former repository address. GitHub lists the HTTP homepage and no topics. Done when generated source links and attribution point to `ohtf/oct`, the homepage uses HTTPS and relevant topics are set.
 
 ### Exceptions and scope

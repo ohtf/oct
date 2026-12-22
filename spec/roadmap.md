@@ -34,7 +34,7 @@ Legend: `[x]` done, `[~]` in progress / partial, `[ ]` not started.
 
 ## Terminology population
 
-- [ ] **R1 - Populate the initial release** - stand up the first substantial body of terminology via the adopt + crowdsource strategy in `populating-the-initial-release.md`.
+- [~] **R1 - Populate the initial release** - [measure coverage](coverage.md) and stand up the first substantial body of terminology via the adopt + crowdsource strategy in `populating-the-initial-release.md`. The recording frequency benchmark is complete. Clinical adoption still requires evidence and human review.
 - [ ] **R5 - Provenance register** - a per-concept record of adopted-vs-crowdsourced origin and, for adopted content, the upstream source and licence. Make it a required, tested field.
 - [ ] **R3 - Agentic mapping/gap-analysis pipeline** - scaled de-duplication, gap analysis, and translation triage that propose to humans and never author clinical content.
 

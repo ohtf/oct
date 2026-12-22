@@ -1,0 +1,190 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Aggregate English GP recording frequency, isolated from OCT authorship."""
+
+import csv
+import re
+from bisect import bisect_left
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass
+from itertools import accumulate
+from pathlib import Path
+
+HEADER = ["SNOMED_Concept_ID", "Description", "Usage", "Active_at_Start", "Active_at_End"]
+TAGS = {
+    "disorder", "finding", "observable entity", "procedure",
+    "record artifact", "regime/therapy", "situation",
+}
+CUTS = (10, 100, 1000, 5000, 10000, 20000, 50000)
+TARGETS = (50, 80, 90, 95, 99, 99.5, 99.9)
+SUFFIX = re.compile(r" \(([^()]+)\)$")
+
+
+@dataclass(frozen=True, slots=True)
+class Addition:
+    identifier: str
+    count: int | None
+    group: str
+    active_at_end: bool
+
+    @property
+    def estimate(self) -> float:
+        return self.count if self.count is not None else 2.5
+
+
+def read_usage(path: Path) -> list[Addition]:
+    """Retain only an opaque comparison key, count, status and broad stratum."""
+    seen = set()
+    additions = []
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        records = csv.reader(stream, delimiter="\t", quoting=csv.QUOTE_NONE)
+        if next(records, None) != HEADER:
+            raise ValueError(f"{path}: expected the NHS England annual SNOMED usage header")
+        for line, fields in enumerate(records, 2):
+            if len(fields) != len(HEADER):
+                raise ValueError(f"{path}:{line}: malformed row")
+            code, description, raw, start, end = fields
+            if not re.fullmatch(r"[0-9]+", code) or code in seen:
+                raise ValueError(f"{path}:{line}: invalid or repeated identifier")
+            if not description.strip() or {start, end} - {"0", "1"}:
+                raise ValueError(f"{path}:{line}: missing description or invalid activity flag")
+            if raw != "*" and not re.fullmatch(r"[1-9][0-9]*0", raw):
+                raise ValueError(f"{path}:{line}: expected a positive count rounded to tens or *")
+            seen.add(code)
+            match = SUFFIX.search(description.rstrip())
+            group = match[1] if match and match[1] in TAGS else "other"
+            additions.append(Addition(code, None if raw == "*" else int(raw), group, end == "1"))
+    if not additions:
+        raise ValueError(f"{path}: no observations")
+    return sorted(additions, key=lambda row: (-row.estimate, row.identifier))
+
+
+@dataclass(frozen=True)
+class Volume:
+    numeric_rows: int
+    published: int
+    suppressed: int
+
+    @classmethod
+    def from_rows(cls, rows: Iterable[Addition]) -> "Volume":
+        numeric = total = suppressed = 0
+        for row in rows:
+            if row.count is None:
+                suppressed += 1
+            else:
+                numeric += 1
+                total += row.count
+        return cls(numeric, total, suppressed)
+
+    @property
+    def estimate(self) -> float:
+        return self.published + 2.5 * self.suppressed
+
+    @property
+    def low(self) -> int:
+        return self.published - self.numeric_rows * 5 + self.suppressed
+
+    @property
+    def high(self) -> int:
+        return self.published + self.numeric_rows * 5 + self.suppressed * 4
+
+    def subset(self, rows: Iterable[Addition]) -> dict:
+        part = self.from_rows(rows)
+        # Use opposite extremes for the selected set and its disjoint complement.
+        return {
+            "identifiers": part.numeric_rows + part.suppressed,
+            "published_additions": part.published,
+            "estimated_additions": part.estimate,
+            "estimated_outside": self.estimate - part.estimate,
+            "percent": 100 * part.estimate / self.estimate,
+            "lower_percent": 100 * part.low / (part.low + self.high - part.high),
+            "upper_percent": 100 * part.high / (part.high + self.low - part.low),
+        }
+
+
+def profile(rows: list[Addition], cuts: tuple[int, ...] = CUTS) -> dict:
+    """Rows must be in descending usage order; rank ties are broken by ID string."""
+    volume = Volume.from_rows(rows)
+    cumulative = list(accumulate(row.estimate for row in rows))
+    return {
+        "identifiers": len(rows),
+        "inactive_at_end": sum(not row.active_at_end for row in rows),
+        "suppressed": volume.suppressed,
+        "published_additions": volume.published,
+        "estimated_additions": volume.estimate,
+        "first_rank_by_percent": {
+            str(goal): 1 + bisect_left(cumulative, volume.estimate * goal / 100)
+            for goal in TARGETS
+        },
+        "top": {
+            str(k): {
+                **volume.subset(rows[:k]),
+                "tie_at_cut": k < len(rows) and rows[k - 1].estimate == rows[k].estimate,
+            }
+            for k in cuts if 0 < k <= len(rows)
+        },
+    }
+
+
+def balanced_selection(rows: list[Addition], k: int) -> set[str]:
+    """Take the next most frequent item in the least represented suffix group."""
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row.group].append(row)
+    totals = {g: Volume.from_rows(items).estimate for g, items in groups.items()}
+    chosen = set()
+    counts = dict.fromkeys(groups, 0)
+    sums = dict.fromkeys(groups, 0.0)
+    for _ in range(k):
+        available = (g for g in groups if counts[g] < len(groups[g]))
+        group = min(available, key=lambda g: (sums[g] / totals[g], g))
+        item = groups[group][counts[group]]
+        chosen.add(item.identifier)
+        counts[group] += 1
+        sums[group] += item.estimate
+    return chosen
+
+
+def compare(baseline: list[Addition], target: list[Addition], k: int = 20000) -> dict:
+    if not 0 < k <= min(len(baseline), len(target)):
+        raise ValueError("rank cut must be within both datasets")
+    frozen = {row.identifier for row in baseline[:k]}
+    balanced = balanced_selection(baseline, k)
+    current = {row.identifier for row in target[:k]}
+    groups = defaultdict(list)
+    for row in target:
+        groups[row.group].append(row)
+    total = Volume.from_rows(target)
+    cuts = tuple(sorted(set(CUTS) | {k}))
+    base_rank = {row.identifier: rank for rank, row in enumerate(baseline, 1)}
+
+    def transfer(rows: list[Addition], volume: Volume) -> dict:
+        return {
+            str(cut): volume.subset(
+                r for r in rows if base_rank.get(r.identifier, len(baseline) + 1) <= cut
+            )
+            for cut in cuts if cut <= len(baseline)
+        }
+
+    strata = {}
+    for group, rows in sorted(groups.items()):
+        volume = Volume.from_rows(rows)
+        strata[group] = {
+            **profile(rows, ()),
+            "percent_of_all_additions": 100 * volume.estimate / total.estimate,
+            "within_current_top": volume.subset(r for r in rows if r.identifier in current),
+            "within_frozen_top": transfer(rows, volume),
+            "within_frozen_balanced": volume.subset(r for r in rows if r.identifier in balanced),
+        }
+    return {
+        "unit": "additions to participating English GP records",
+        "suppression": "1 to 4, midpoint 2.5; published numbers varied by +/-5",
+        "baseline": profile(baseline, cuts),
+        "target": profile(target, cuts),
+        "cut": k,
+        "common_identifiers_in_top_sets": len(frozen & current),
+        "frozen_top_on_target": transfer(target, total),
+        "frozen_balanced_on_target": total.subset(r for r in target if r.identifier in balanced),
+        "target_by_description_suffix": strata,
+    }

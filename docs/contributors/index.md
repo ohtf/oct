@@ -1,15 +1,8 @@
 # Contributors
 
-This section is for people who want to contribute to Open Clinical Terminology (`oct`).
+Start with [how to contribute](how-to-contribute.md) and the [code of conduct](../code-of-conduct.md). Clinicians can help assess source evidence and design independent tests. Developers can work on the [reference tool](../developers/tooling.md). New clinical content awaits the [R12 decision](https://github.com/ohtf/oct/blob/main/spec/contributions.md).
 
-Topics we can cover here:
-
-- Project goals and governance
-- How to propose new concepts or changes
-- Review and decision-making processes
-- Communication channels and meeting notes
-
-> TODO: Flesh this out with concrete contribution workflows and links to issues, discussion forums, and governance documents.
+For general discussion use [Open Health Hub](https://openhealthhub.org/c/oct/58). Report suspected vulnerabilities [privately](https://openhealthtechnology.org/community/security/). Never share patient data.
 
 ## Contributors
 

@@ -50,3 +50,16 @@ path = "docs/assets/fonts/**"
 precedence = "override"
 SPDX-FileCopyrightText = ["2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next)", "2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono)"]
 SPDX-License-Identifier = "OFL-1.1"
+
+# These adaptations and shared assets keep their own licences.
+[[annotations]]
+path = "docs/code-of-conduct.md"
+precedence = "override"
+SPDX-FileCopyrightText = ["Contributor Covenant contributors", "2026 Open Health Technology Foundation contributors"]
+SPDX-License-Identifier = "CC-BY-SA-4.0"
+
+[[annotations]]
+path = "docs/stylesheets/fonts.css"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
+SPDX-License-Identifier = "CC-BY-SA-4.0"

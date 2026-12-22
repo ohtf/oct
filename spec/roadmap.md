@@ -47,7 +47,7 @@ See [snomed-convergence.md](snomed-convergence.md) for the strategic context: th
 
 ## Governance / content
 
-- [ ] **R12 - Contributor Covenant / CLA** - formalise the contribution-licensing terms the README describes, so external content PRs (e.g. GitHub #24) have a clear provenance and licensing gate before merge.
+- [~] **R12 - Contributor Covenant / CLA** - [DCO and terminology evidence proposal](contributions.md), reviewer checklist and interim CI hold in place. Project lead and OHTF decision pending (Q-GOV-5), including for existing proposals such as GitHub #24.
 
 ## House-Style Audit
 
@@ -65,7 +65,7 @@ The agent guides point to one set of instructions. The spec separates the namesp
 ### P2 - Contributor workflow and documentation
 
 - [ ] **HS-5 - Fix and test documentation navigation.** `mkdocs.yml` links to `README.md`, producing a missing `./README.md` target on the built home page. Eight Markdown files are absent from the nav, including `docs/specification/README.md`. Done when the specification link resolves to the intended current document and CI checks navigation, built links and justified exclusions, including the archived conversation.
-- [ ] **HS-6 - Make the contribution checks visible.** `docs/contributors/how-to-contribute.md` is a placeholder. Document the OHTF DCO, private reporting route, R12 status and R5 provenance requirements. Done when a contributor can prepare a scoped, signed-off change and a reviewer can identify the human evidence needed before accepting terminology. Link the organisation’s existing security policy.
+- [x] **HS-6 - Make the contribution checks visible.** [Contributor instructions](../docs/contributors/how-to-contribute.md) cover the OHTF DCO, private reporting, R12 status and independent checks on R5 evidence.
 - [ ] **HS-7 - Make setup reproducible from a clone.** `README.md` shows the docs install alone, `docs/developers/tooling.md` is unfinished and R11 points to an ignored `tools/.spec.md`. Done when a clean checkout has a tested CLI quick start with prerequisites and expected output, a link to the public docs and a tracked reference for the planned commands. Keep the early status and intended use prominent.
 - [x] **HS-8 - Correct cross-references in the spec.** [The population plan](populating-the-initial-release.md) links to the content policy, Q-POP queries, representation (R9) and population (R1).
 - [x] **HS-9 - Keep disposable files out of contributions.** `.gitignore` covers the editor history and Caddy artefacts from PR #24, worktrees, local agent output, browser output and `.private/`. `agent-instructions.md` records the local Git workflow.

@@ -131,11 +131,11 @@ When redistributing or building on `oct` materials under CC-BY 4.0, attribution 
 
 > “This work includes content from the Open Clinical Terminology (`oct`) project (https://github.com/openterminology/oct), licensed under CC-BY 4.0.”
 
-## Community Contributions <kbd>[RFC](#rfcs)</kbd>
+## Community contributions <kbd>[RFC](#rfcs)</kbd>
 
-All contributions — whether terminology entries, code, or documentation — are made under the same licenses as the corresponding component (Apache 2.0 for code, CC-BY 4.0 for data).
+Sign off each commit under the [OHTF Developer Certificate of Origin](https://openhealthtechnology.org/community/dco/) using `git commit -s`. Contributors retain copyright and license their original work under the relevant project licence. The [Contributor Covenant](docs/code-of-conduct.md) covers conduct.
 
-In order to safeguard the project and its overall licensing terms, contributors relinquish any and all claims to their contributions, and agree that their contributions may be redistributed and incorporated under these licenses. A Contributor Covenant will be established to clarify expectations and responsibilities.
+New terminology contributions are on hold pending the [R12 evidence and licensing decision](spec/contributions.md). Discuss the scope first. Keep unverified or restricted wording private. See [how to contribute](docs/contributors/how-to-contribute.md) and the [safety limitations](SAFETY.md).
 
 ## Decision-Making <kbd>[RFC](#rfcs)</kbd>
 

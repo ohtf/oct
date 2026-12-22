@@ -13,6 +13,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 7. [registry.md](registry.md) - design notes for the Clinical Knowledge Artefact registry and package manager (roadmap `R14`).
 8. [coverage.md](coverage.md) - a reproducible English primary care benchmark and the limits of frequency as a measure of clinical coverage.
 9. [pilot.md](pilot.md) - the open-source harvest, provenance, review queue and aggregate comparisons with GP recording and dispensing.
+10. [contributions.md](contributions.md) - OHTF sign-off, the proposed review process and the temporary R12 hold. See also [clinical safety](../SAFETY.md).
 
 ## How this folder relates to the rest of the repo
 

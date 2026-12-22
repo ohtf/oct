@@ -57,10 +57,10 @@ The agent guides point to one set of instructions. The spec separates the namesp
 
 ### P1 - Identifier integrity and CI
 
-- [ ] **HS-1 - Prevent identifier reuse across locales.** In `tools/oct.py`, `new` checks only the target path and calls `touch()` after checking. Under NS001 and NS003, minting must respect the whole namespace and historical assignments. Done when isolated tests force collisions in another locale, in `terms/terms` alone and during concurrent creation, and prove only one assignment per identifier. Cover `--directory` explicitly and keep translation separate from minting.
-- [ ] **HS-2 - Run checks before merge.** The only workflow, `.github/workflows/deploy-docs-to-ghpages.yml`, runs after a push to `main`. GitHub reports `main` unprotected. Done when read-only PR CI runs REUSE, Zensical, workflow lint and Python tests without publishing, and branch rules require passing checks and prevent deletion and force pushes. Include a regression for the joined log entries in PR #24.
-- [ ] **HS-3 - Limit Pages permissions.** The Pages workflow grants `pages: write` and `id-token: write` to the build and leaves checkout credentials in place. Done when only deployment has those write permissions, checkout disables credential persistence and a Pages run succeeds. Limit automatic builds to site inputs and allow manual runs.
-- [ ] **HS-4 - Cover both Python environments in dependency updates.** `.github/dependabot.yml` covers only Actions. The root `requirements.txt` leaves Zensical unpinned and `tools/requirements.txt` supplies only lower bounds. Done when clean builds use reproducible resolutions and Dependabot covers both pip directories and Actions with weekly minor and patch groups, at least seven days of cooldown for routine updates and separate major updates.
+- [x] **HS-1 - Prevent identifier reuse across locales.** `tools/oct.py` serialises creation within a checkout and checks historical assignments and locale files. `tests/test_mint.py` covers concurrent writers and custom destinations. Separate clones still require integration review.
+- [x] **HS-2 - Run checks before merge.** `.github/workflows/ci.yml` checks REUSE, Zensical, workflows and Python tests including the joined records from PR #24. The GitHub ruleset `Protect main` requires both jobs and blocks deletion and force pushes.
+- [x] **HS-3 - Limit Pages permissions.** `.github/workflows/deploy-docs-to-ghpages.yml` restricts write permissions to deployment, disables credential persistence and supports manual runs and site-specific path filters.
+- [x] **HS-4 - Cover both Python environments in dependency updates.** Both `requirements.txt` files contain pinned resolutions. `.github/dependabot.yml` covers both pip directories and Actions with weekly minor and patch groups, cooldowns and separate major updates.
 
 ### P2 - Contributor workflow and documentation
 

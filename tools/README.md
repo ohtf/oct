@@ -4,7 +4,7 @@ This directory contains the Python-based command-line tool for managing the Open
 
 ## Installation
 
-1. Install Python 3.7 or higher
+1. Install Python 3.13
 2. Install dependencies:
    ```bash
    pip install -r requirements.txt
@@ -27,7 +27,7 @@ Creates a new concept file with a unique 6-character lowercase Crockford Base32 
 ```
 
 Options:
-- `-d, --directory`: Specify a custom directory (defaults to `../terms/`)
+- `-d, --directory`: Write to a custom directory. The checkout’s shared creation log and namespace checks still apply. Concurrent writers must share the same checkout and a filesystem that supports file locks.
 
 Example:
 ```bash

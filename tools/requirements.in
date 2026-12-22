@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+click==8.5.1
+filelock==4.7.0
+scikit-learn==1.10.0

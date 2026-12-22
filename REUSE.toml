@@ -31,6 +31,8 @@ path = [
     "CNAME",
     ".gitignore",
     "LICENSE.md",
+    "requirements.txt",
+    "tools/requirements.txt",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2022-2026 Dr Marcus Baw and Baw Medical Ltd"

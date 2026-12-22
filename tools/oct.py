@@ -9,6 +9,7 @@ A command-line tool for managing the Open Clinical Terminology.
 
 import click
 import secrets
+from filelock import FileLock, Timeout
 from datetime import datetime, timezone
 from pathlib import Path
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -39,27 +40,45 @@ def get_terms_directory():
     return terms_dir
 
 
-def log_term_creation(identifier):
-    """Append a creation log entry for the new term."""
-    terms_dir = get_terms_directory()
-    log_path = terms_dir / "terms"
+def read_assignments(log):
+    """Reject ambiguous history rather than risk reissuing an identifier."""
+    assigned = set()
+    separator = ""
+    for line_number, line in enumerate(log, 1):
+        fields = line.split()
+        if len(fields) != 2 or len(fields[1]) != 6 or any(
+            c not in CROCKFORD_BASE32 for c in fields[1]
+        ):
+            raise click.ClickException(f"Invalid creation log entry at line {line_number}")
+        assigned.add(fields[1])
+        separator = "" if line.endswith("\n") else "\n"
+    return assigned, separator
 
-    timestamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
-    log_path.parent.mkdir(parents=True, exist_ok=True)
-
-    # Guard against a log whose last entry lacks a trailing newline, which
-    # would otherwise merge two entries onto one line.
-    needs_separator = (
-        log_path.exists()
-        and log_path.stat().st_size > 0
-        and not log_path.read_bytes().endswith(b"\n")
-    )
-
-    with log_path.open("a", encoding="utf-8") as log_file:
-        if needs_separator:
-            log_file.write("\n")
-        log_file.write(f"{timestamp} {identifier}\n")
+def mint_concept(target_dir):
+    """Serialise namespace checks and creation, including custom destinations."""
+    root = get_terms_directory()
+    root.mkdir(parents=True, exist_ok=True)
+    target_dir.mkdir(parents=True, exist_ok=True)
+    with FileLock(root / ".mint.lock", timeout=10):
+        with (root / "terms").open("a+", encoding="utf-8") as log:
+            log.seek(0)
+            assigned, separator = read_assignments(log)
+            locales = [path for path in root.iterdir() if path.is_dir()]
+            for _ in range(1000):
+                identifier = generate_crockford_base32_id()
+                name = f"{identifier}.oct"
+                if identifier in assigned or any((path / name).exists() for path in locales):
+                    continue
+                filepath = target_dir / name
+                try:
+                    filepath.touch(exist_ok=False)
+                except FileExistsError:
+                    continue
+                timestamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+                log.write(f"{separator}{timestamp} {identifier}\n")
+                return filepath
+    raise click.ClickException("Could not generate a unique identifier after 1000 attempts")
 
 
 @click.group()
@@ -85,36 +104,15 @@ def cli():
 def new(directory, language):
     """Create a new concept file with a unique Crockford Base32 identifier."""
 
-    # Determine target directory
-    if directory:
-        target_dir = Path(directory)
-    else:
-        target_dir = get_terms_directory() / language
-
-    # Ensure target directory exists
-    target_dir.mkdir(parents=True, exist_ok=True)
-
-    # Generate unique identifier
-    max_attempts = 1000
-    for attempt in range(max_attempts):
-        identifier = generate_crockford_base32_id()
-        filepath = target_dir / f"{identifier}.oct"
-        
-        # Check if file already exists
-        if not filepath.exists():
-            # Create empty file
-            filepath.touch()
-            log_term_creation(identifier)
-            click.echo(f"Created new concept file: {filepath}")
-            click.echo(f"Concept ID: {identifier}")
-            return
-
-    # If we get here, we couldn't generate a unique ID
-    click.echo(
-        f"Error: Could not generate unique identifier after {max_attempts} attempts",
-        err=True,
-    )
-    exit(1)
+    target_dir = Path(directory) if directory else get_terms_directory() / language
+    try:
+        filepath = mint_concept(target_dir)
+    except Timeout as exc:
+        raise click.ClickException("Another process is creating a concept") from exc
+    except (OSError, UnicodeError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    click.echo(f"Created new concept file: {filepath}")
+    click.echo(f"Concept ID: {filepath.stem}")
 
 
 # ----------------------------------------------------------------

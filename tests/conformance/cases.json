@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "files": {
+    "terms": "2026-01-01T00:00:00+00:00 bbbbbb\n2026-01-02T00:00:00Z aaaaaa\n",
+    "en-GB/aaaaaa.oct": "Alpha\nBeta\n",
+    "ja-JP/aaaaaa.oct": "赤",
+    "en-GB/bbbbbb.oct": "Gamma\r\n",
+    "provenance/aaaaaa.json": {
+      "active": true,
+      "origin": {"kind":"crowdsourced", "contributor":"Example", "evidence":"https://example.org/one"},
+      "credits": [
+        {"language":"en-GB","position":1,"sha256":"b1a96dd646bccaa24cef7a3db22a6f995f05658f4f1c3272913e258c03e6fb24"},
+        {"language":"en-GB","position":2,"sha256":"703390318bd55aef50b7823d2b90a846debff99e6e3d401a24a921b733912a6d"},
+        {"language":"ja-JP","position":1,"sha256":"d6765296ee89e6a046727b755944e3c880ed8575861c0abb1df07cffeb231e02",
+         "origin":{"kind":"crowdsourced","contributor":"Other","evidence":"https://example.org/two"}}
+      ]
+    },
+    "provenance/bbbbbb.json": {
+      "active": false,
+      "origin": {
+        "kind":"adopted","source":"Test","source_id":"002","release":"1","url":"https://example.org/data",
+        "sha256":"a8ab3d5805c9214bc66b794f599cbccd5a5958dc5a6a322ee81e3a68344c6db7",
+        "field":"example","licence":"CC0-1.0","licence_url":"https://example.org/rights",
+        "attribution":"Example","retrieved":"2025-12-01","transformation":"verbatim",
+        "human_authorship_evidence":"https://example.org/history"
+      },
+      "credits":[{"language":"en-GB","position":1,"sha256":"a8ab3d5805c9214bc66b794f599cbccd5a5958dc5a6a322ee81e3a68344c6db7"}]
+    }
+  },
+  "cases": [
+    {"name":"one assignment across languages","args":["validate"],"expected":{"valid":true,"concepts":2,"active":1}},
+    {"name":"alternate wording","args":["find","--lang","en-GB","beTA"],"expected":[{"identifier":"aaaaaa","language":"en-GB","preferred":"Alpha","matched":"Beta","active":true}]},
+    {"name":"Unicode","args":["find","赤","--lang","ja-JP"],"expected":[{"identifier":"aaaaaa","language":"ja-JP","preferred":"赤","matched":"赤","active":true}]},
+    {"name":"missing exact locale","args":["find","Alpha","--lang","en"],"expected":[]},
+    {"name":"inactive hidden","args":["find","bbbbbb"],"expected":[]},
+    {"name":"inactive addressable","args":["find","--include-inactive","BBBBBB"],"expected":[{"identifier":"bbbbbb","language":"en-GB","preferred":"Gamma","matched":"Gamma","active":false}]},
+    {"name":"translation triage","args":["missing","--lang","es-419"],"expected":["aaaaaa"]},
+    {"name":"already translated","args":["missing","--lang","ja-JP"],"expected":[]},
+    {"name":"joined log","args":["validate"],"replace":{"terms":"2026-01-01T00:00:00Z aaaaaa2026-01-02T00:00:00Z bbbbbb\n"},"error":"line 1"},
+    {"name":"duplicate assignment","args":["validate"],"replace":{"terms":"2026-01-01T00:00:00Z aaaaaa\n2026-01-02T00:00:00Z aaaaaa\n"},"error":"repeated identifier"},
+    {"name":"non-UTC","args":["validate"],"replace":{"terms":"2026-01-01T00:00:00+01:00 aaaaaa\n"},"error":"UTC"},
+    {"name":"invalid calendar date","args":["validate"],"replace":{"terms":"2026-02-29T00:00:00Z aaaaaa\n"},"error":"timestamp"},
+    {"name":"forbidden letter","args":["validate"],"replace":{"terms":"2026-01-01T00:00:00Z aalaaa\n"},"error":"identifier"},
+    {"name":"malformed UTF-8","args":["build"],"replace":{"en-GB/aaaaaa.oct":[255,254]},"error":"UTF-8"},
+    {"name":"empty draft","args":["build"],"replace":{"en-GB/aaaaaa.oct":""},"error":"empty description"},
+    {"name":"invisible control","args":["validate"],"replace":{"ja-JP/aaaaaa.oct":"a\u202eb"},"error":"invalid description"},
+    {"name":"empty alternative","args":["validate"],"replace":{"ja-JP/aaaaaa.oct":"A\n\n"},"error":"invalid description"},
+    {"name":"orphan wording","args":["validate"],"replace":{"en-GB/cccccc.oct":"Test"},"error":"orphan description"},
+    {"name":"unrepresented identifier","args":["validate"],"replace":{"en-GB/bbbbbb.oct":null},"error":"missing descriptions"},
+    {"name":"missing provenance","args":["validate"],"replace":{"provenance/bbbbbb.json":null},"error":"missing provenance"},
+    {"name":"orphan provenance","args":["validate"],"replace":{"provenance/cccccc.json":{}},"error":"orphan provenance"},
+    {"name":"silent edit","args":["validate"],"replace":{"en-GB/bbbbbb.oct":"Changed"},"error":"stale provenance"},
+    {"name":"missing credits for edit","args":["build"],"replace":{"en-GB/aaaaaa.oct":"Alpha\nBeta\nGamma"},"error":"missing description provenance"},
+    {"name":"unexpected directory","args":["validate"],"replace":{"EN/aaaaaa.oct":"Test"},"error":"invalid locale"},
+    {"name":"unexpected provenance field","args":["validate"],"replace":{"provenance/aaaaaa.json":{"typo":true}},"error":"invalid provenance"}
+  ]
+}

@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+[workspace]
+members = ["tools/bindings"]
+
+[workspace.package]
+version = "0.1.1"
+edition = "2024"
+license = "Apache-2.0"
+repository = "https://github.com/ohtf/oct"
+
+[package]
+name = "oct"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Local authoring and validation tools for Open Clinical Terminology"
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive", "env"] }
+clap_complete = "4.6.12"
+getrandom = { version = "0.4.4", features = ["std"] }
+schemars = "1.2.3"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+time = { version = "0.3.55", features = ["formatting", "macros", "parsing"] }
+unicode-normalization = "0.1.26"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2.192"
+
+[dev-dependencies]
+tempfile = "3.27.0"

@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["maturin==1.17.0"]
+build-backend = "maturin"
+
+[project]
+name = "oct-terminology"
+dynamic = ["version"]
+description = "Local Python bindings for Open Clinical Terminology (research only)"
+requires-python = ">=3.13"
+license = "Apache-2.0"
+
+[tool.maturin]
+manifest-path = "bindings/Cargo.toml"
+module-name = "oct_terminology._native"
+python-source = "python"
+locked = true

@@ -1,64 +1,97 @@
 # SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
 # SPDX-License-Identifier: Apache-2.0
+"""Test the installed wheel against the same cases as the reference binary."""
+
+import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Barrier
-from unittest.mock import patch
 
-from click.testing import CliRunner
-
-from tools import oct
+import oct_terminology as oct
 
 
-class MintTests(unittest.TestCase):
+def write_fixture(root, files):
+    for path, content in files.items():
+        target = root / path
+        if not target.resolve().is_relative_to(root.resolve()):
+            raise ValueError("fixture outside temporary directory")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if content is None:
+            target.unlink()
+        elif isinstance(content, list):
+            target.write_bytes(bytes(content))
+        elif isinstance(content, str):
+            target.write_bytes(content.encode("utf-8"))
+        else:
+            target.write_text(json.dumps(content), encoding="utf-8")
+
+
+class BindingTests(unittest.TestCase):
     def setUp(self):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "terms"
-        self.root.mkdir()
         self.log = self.root / "terms"
-        self.enterContext(patch.object(oct, "get_terms_directory", return_value=self.root))
+        self.suite = json.loads((Path(__file__).parent / "conformance/cases.json").read_text("utf-8"))
 
-    def test_custom_destination_respects_files_and_history(self):
-        locale = self.root / "en-GB"
-        locale.mkdir()
-        (locale / "aaaaaa.oct").touch()
-        self.log.write_text("2025-01-01T00:00:00+00:00 bbbbbb", encoding="utf-8")
+    def test_conformance(self):
+        self.assertEqual(self.suite["schema"], 1)
+        for case in self.suite["cases"]:
+            with self.subTest(case=case["name"]), TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                write_fixture(root, self.suite["files"])
+                write_fixture(root, case.get("replace", {}))
+                if "error" in case:
+                    with self.assertRaises(ValueError) as raised:
+                        oct.run("--terms", root, *case["args"])
+                    self.assertIn(case["error"], str(raised.exception))
+                else:
+                    self.assertEqual(oct.run("--terms", root, *case["args"]), case["expected"])
+
+    def test_lookup_and_baseline(self):
+        write_fixture(self.root, self.suite["files"])
+        self.assertEqual(oct.validate(self.root, baseline_log=self.log)["active"], 1)
+        self.assertEqual(oct.build(self.root)["concepts"][1]["active"], False)
+        self.assertEqual(oct.find(self.root, "Beta")[0]["preferred"], "Alpha")
+        self.assertEqual(oct.find(self.root, "Gamma", include_inactive=True)[0]["identifier"], "bbbbbb")
+        self.assertEqual(oct.find(self.root, "赤", lang="ja-JP")[0]["matched"], "赤")
+        self.assertEqual(oct.missing(self.root, "es-419"), ["aaaaaa"])
+        self.assertEqual(oct.search(self.root, "Alpha")[0]["text"], "Alpha\nBeta")
+        self.assertAlmostEqual(oct.similar(self.root, "Alpha Beta")[0]["score"], 1)
+        with self.assertRaises(ValueError):
+            oct.find(self.root, "Alpha", lang="../../invalid")
+        with self.assertRaises(ValueError):
+            oct.run("no-such-command")
+        self.assertEqual(oct.run("version")["name"], "oct")
+
+    def test_custom_destination_preserves_unterminated_history(self):
         custom = self.root.parent / "custom"
-        custom.mkdir()
-        (custom / "cccccc.oct").touch()
-        with patch.object(oct, "generate_crockford_base32_id",
-                          side_effect=["aaaaaa", "bbbbbb", "cccccc", "dddddd"]):
-            result = CliRunner().invoke(oct.cli, ["new", "--directory", str(custom)])
-        self.assertEqual(result.exit_code, 0, result.output)
-        self.assertTrue((custom / "dddddd.oct").exists())
+        self.assertTrue(oct.new(self.root, directory=custom, dry_run=True)["dry_run"])
+        self.assertFalse(self.root.exists())
+        self.assertFalse(custom.exists())
+        self.root.mkdir()
+        self.log.write_text("2025-01-01T00:00:00+00:00 bbbbbb", encoding="utf-8")
+        result = oct.new(self.root, directory=custom)
+        self.assertTrue((custom / f"{result['identifier']}.oct").exists())
         old, new = self.log.read_text(encoding="utf-8").splitlines()
         self.assertEqual(old, "2025-01-01T00:00:00+00:00 bbbbbb")
         timestamp, identifier = new.split()
-        self.assertEqual(identifier, "dddddd")
+        self.assertEqual(identifier, result["identifier"])
         self.assertEqual(datetime.fromisoformat(timestamp).utcoffset(), timedelta())
 
     def test_joined_records_block_creation(self):
+        self.root.mkdir()
         self.log.write_text("2025-01-01 aaaaaa2025-01-02 bbbbbb\n", encoding="utf-8")
-        result = CliRunner().invoke(oct.cli, ["new"])
-        self.assertEqual(result.exit_code, 1)
-        self.assertIn("line 1", result.output)
+        with self.assertRaisesRegex(ValueError, "line 1"):
+            oct.new(self.root)
         self.assertFalse(list(self.root.rglob("*.oct")))
 
-    def test_concurrent_locales_retry_same_identifier(self):
-        start = Barrier(2)
-
-        def create(locale):
-            start.wait(timeout=5)
-            return oct.mint_concept(self.root / locale)
-
-        with patch.object(oct, "generate_crockford_base32_id",
-                          side_effect=["aaaaaa", "aaaaaa", "bbbbbb"]):
-            with ThreadPoolExecutor(2) as pool:
-                paths = list(pool.map(create, ["en-GB", "ja-JP"]))
-        self.assertEqual({p.stem for p in paths if p.exists()}, {"aaaaaa", "bbbbbb"})
-        lines = self.log.read_text(encoding="utf-8").splitlines()
-        self.assertEqual([line.split()[1] for line in lines], ["aaaaaa", "bbbbbb"])
+    def test_simultaneous_creations(self):
+        with ThreadPoolExecutor(4) as pool:
+            results = list(pool.map(lambda lang: oct.new(self.root, lang=lang), ["en-GB", "ja-JP"] * 4))
+        expected = {entry["identifier"] for entry in results}
+        self.assertEqual(len(expected), 8)
+        self.assertEqual({p.stem for p in self.root.rglob("*.oct")}, expected)
+        self.assertEqual({line.split()[1] for line in self.log.read_text().splitlines()}, expected)

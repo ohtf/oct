@@ -11,20 +11,64 @@ permissions:
   contents: read
 
 jobs:
-  check:
-    name: OCT checks
+  test:
+    name: OCT reference tool and documentation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
       - run: pipx run --spec reuse==6.3.0 reuse lint
       - run: pip install -r requirements.txt -r tools/requirements.txt
-      - run: python -m unittest discover -s tests
+      - name: Set up pinned Rust toolchain
+        run: |
+          rustup toolchain install --no-self-update
+          rustup show active-toolchain
+          rustc --version
+          cargo --version
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: s/lint
+      - run: s/test
+      - run: s/test-python
+      - name: Preserve assignments from the first parent of the tested commit
+        run: |
+          git show HEAD^1:terms/terms > "$RUNNER_TEMP/previous-log"
+          ./oct validate --baseline-log "$RUNNER_TEMP/previous-log"
+          ./oct build --format json > "$RUNNER_TEMP/snapshot.json"
       - run: zensical build --clean
+
+  audit:
+    name: OCT dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          tool: cargo-audit@0.23.0
+          fallback: none
+      - run: cargo audit --file Cargo.lock
+
+  # Preserve the name required by the existing branch ruleset. A skipped
+  # dependency must never make this job appear to have succeeded.
+  check:
+    name: OCT checks
+    needs: [test, audit]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both jobs to have passed
+        env:
+          TEST: ${{ needs.test.result }}
+          AUDIT: ${{ needs.audit.result }}
+        run: test "$TEST" = success && test "$AUDIT" = success
 
   workflows:
     name: OCT workflow lint
@@ -33,10 +77,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
-          python-version: "3.13"
-      - run: pip install zizmor==1.33.1
+          tool: zizmor@1.33.1
+          fallback: none
       - run: zizmor --strict-collection .
         env:
           GH_TOKEN: ${{ github.token }}

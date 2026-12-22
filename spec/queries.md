@@ -15,6 +15,8 @@ Questions that need a human decision before the affected part of the spec become
 
 ## Concept representation (`Q-REPR-*`)
 
+The [experimental profile](standard.md#3-concept-representation) tests separate language files, a shared provenance record and a permanent log. Review homonyms, language tags, evidence for translations and the migration cost before adopting the profile.
+
 - **Q-REPR-1** - One file per locale (current: `terms/<locale>/<id>.oct`) or one file per concept holding all locales? The current layout implies the same identifier is duplicated across locale directories; reconcile with NS001/NS003.
 - **Q-REPR-2** - What is the internal `.oct` file format? Fields for descriptions, active/inactive status, and provenance.
 - **Q-REPR-3** - Is `terms/terms` (the creation log) the intended long-term record, or should creation/provenance live inside the concept file and/or Git history?
@@ -22,7 +24,7 @@ Questions that need a human decision before the affected part of the spec become
 ## Population and provenance (`Q-POP-*`)
 
 - **Q-POP-1** - Confirm the actual, current licence of any CTV3/Read Codes distribution before ingestion. Does the specific release grant OGL terms for the code file itself, or is OGL only assumed from Crown Copyright?
-- **Q-POP-2** - Is adopted-vs-crowdsourced provenance a *required, tested* per-concept field (see roadmap `R5`)?
+- **Q-POP-2** - The reference tool requires and tests adopted or crowdsourced provenance for every concept (R5). Should the final standard adopt these fields and licence checks? What evidence suffices for attestations covering whole releases?
 - **Q-POP-3** - Where CTV3 is adopted, is that acknowledged as an "adopt" path distinct from the clean-room crowdsourced content, so the clean-room claim remains precise?
 
 ## Licensing and governance (`Q-GOV-*`)

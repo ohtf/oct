@@ -1,0 +1,17 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "oct-terminology"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+oct = { path = "../.." }
+pyo3 = { version = "0.30.1", features = ["abi3-py313"] }

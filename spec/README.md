@@ -17,5 +17,5 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 ## How this folder relates to the rest of the repo
 
 - The normative rules that were historically embedded in the root `README.md` (the `NS0xx` requirements) are migrated here. The README remains the public-facing overview; `spec/standard.md` is the source of truth for the specification itself.
-- Behaviour that must hold across implementations (the Rust reference tool and any bindings) is defined as conformance data, not prose. See the roadmap for the conformance-suite item.
+- The [conformance suite](../tests/conformance/README.md) defines behaviour shared by the [Rust reference tool and Python bindings](../tools/README.md).
 - When code and spec disagree, that is a bug in one of them. Fix it in the same change, or record the divergence in [queries.md](queries.md).

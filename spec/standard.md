@@ -39,23 +39,39 @@ This keeps the guarantee `oct` most needs to make (permanent, stable identifiers
 
 ## 3. Concept representation
 
-> Status: partly implemented, partly `RFC`. This section documents current behaviour and flags the decisions still open in [queries.md](queries.md) (`Q-REPR-*`).
+> Status: experimental profile 1, implemented to test R9. The final choice remains open in [queries.md](queries.md) (`Q-REPR-*`). Do not distribute a clinical release under this profile.
 
-Concepts are stored as files under `terms/`. The present layout is:
+### Identity and descriptions
+
+One assignment in the creation log defines one concept. Each description file refers to that assignment by its filename. Translations share the identifier and the provenance record. Keeping text in separate directories lets translators work without changing other languages. Storing the activity flag once prevents conflicting states between languages. A single-file alternative would simplify whole-concept edits but put translations, credits and activity in one merge conflict. The JSON build supplies that joined view for testing.
 
 ```text
 terms/
-`-- <locale>/
+|-- terms
+|-- provenance/
+|   `-- <identifier>.json
+`-- <language>/
     `-- <identifier>.oct
 ```
 
-for example `terms/en-GB/r9j3jq.oct`. A running creation log is appended to `terms/terms`.
+`terms/terms` is append-only. Write one UTC RFC 3339 timestamp, a single space, the canonical identifier and a newline per assignment. The reader accepts a final record without a newline and both `Z` and `+00:00`. Preserve the order and contents of existing lines on integration. Git records changes to wording and provenance. A deleted file or a rewritten Git history cannot release an identifier for reuse. Before merging, compare the log with the target branch and check that each previous identifier still names the same meaning. A change of meaning requires a new assignment. Retain the old descriptions and mark the previous concept inactive.
 
-Known open decisions before this is normative:
+Each assigned identifier needs at least one `<language>/<identifier>.oct` file. Line 1 is preferred. Each subsequent line is an alternative description, in display order. Use UTF-8 without a byte order mark, one non-empty description per line, with LF or CRLF separators and an optional final newline. No surrounding whitespace or embedded control characters. The language directory uses a restricted BCP 47 spelling: two or three lower-case ASCII letters, an optional title-case four-letter script and an optional two-letter upper-case or three-digit region, separated by hyphens. Examples: `en-GB`, `ja`, `zh-Hant-TW`, `es-419`. Registration of the tag and the suitability of a translation require human review.
 
-- Whether a concept is one file per locale (current) or one file per concept holding all locales. Filing the identifier *under* a locale directory currently implies the same identifier would be duplicated across locale directories, which needs resolving against NS001/NS003.
-- The internal format of a `.oct` file (fields, encoding of descriptions, active/inactive status, provenance for adopted content).
-- How provenance (adopted vs crowdsourced, and the upstream licence for adopted content) is recorded per concept.
+`validate` rejects repeated descriptions within a file or across active concepts in a language after NFC, Unicode lowercasing and whitespace folding. This deliberately sends even legitimate homonyms for review. It cannot detect all synonyms or establish that two meanings coincide. The provisional rule needs a review of ambiguity and case-sensitive units before clinical use. `find` uses this same key and only the requested language. `missing` lists active concepts without that exact language.
+
+### Provenance register
+
+`terms/provenance/<identifier>.json` records `active` (Boolean), `origin` and a complete `credits` array. Use `./oct provenance --schema` for the structural JSON Schema and `./oct provenance <identifier>` for the blank template with computed description hashes. `--adopted` selects the adopted template. Only a human can decide which origin applies and complete the evidence. The [existing record](../terms/provenance/r9j3jq.json) credits the original Git contributor. Its wording is byte-identical to the [first recorded contribution](https://github.com/ohtf/oct/commit/b1dea1ca2b0fe65ce4d05240dc5389828a87ad59). The log timestamp dates the assignment record, which came later.
+
+| `origin.kind` | Required evidence |
+| --- | --- |
+| `crowdsourced` | `contributor` and public HTTPS `evidence` of the human contribution. Keep attribution separate from the contribution agreement. |
+| `adopted` | `source`, `source_id`, `release`, `url`, original download `sha256`, selected `field`, `licence`, `licence_url`, `attribution`, `retrieved` (actual `YYYY-MM-DD`), `transformation` (write `verbatim` if unchanged) and public HTTPS `human_authorship_evidence`. |
+
+Every credit identifies `language` and one-based line `position`, with lower-case `sha256` of that line's exact UTF-8 bytes excluding LF or CRLF. An optional credit `origin` overrides the concept origin for a separately sourced description or translation. Every description must have exactly one matching credit. The validator rejects orphan records, unknown fields, blank evidence, changed wording without updated hashes and malformed source data. Nothing here permits AI-authored descriptions.
+
+The provisional licence list is `CC0-1.0`, `CC-BY-4.0`, `OGL-UK-3.0`. A licence string alone cannot clear the release, database rights, third-party material or authorship. Check the actual field, any transformations and the required notices before merging. Keep other cases, including the US public-domain question, in the [private pilot](pilot.md) until reviewed. `active` describes namespace state only. It conveys no clinical assurance.
 
 ## 4. Encoding
 
@@ -63,6 +79,6 @@ All terminology files are **UTF-8**. Tooling MUST verify this and MUST reject or
 
 ## 5. Reference implementation and tooling `RFC`
 
-The `oct` CLI is the reference implementation of operations over the terminology (mint identifier, search, similarity, validate, build, find-by-language). Per the project's wider move to Rust, the CLI target is a **Rust** binary following house `rust-cli` conventions (thin `main.rs` over a reusable `lib.rs`, `clap` derive, `--format text|json`), with a **Python FFI / bindings** surface offered for the existing Python ecosystem and for contributors who prefer Python. The current Python/Click implementation in `tools/oct.py` is the interim reference until the Rust port lands (roadmap `R2`).
+The [Rust reference tool](../tools/README.md) and Python bindings share a single library. Its JSON build contains `schema: 1`, `status: "research-only"` and an array of `concepts`, sorted by canonical identifier. Each contains `identifier`, `created`, `descriptions` (language to ordered lines), `active`, `origin` and `credits`. A failed validation emits no partial snapshot. The text view is a TSV for local inspection and omits provenance. Keep the complete register with any reviewed data.
 
-The behaviour the tool must guarantee is defined as a conformance suite (roadmap `R4`) so the Rust implementation and any other can be validated against shared fixtures rather than by hand.
+The [conformance suite](../tests/conformance/README.md) defines expectations shared by the executable and the installed Python wheel.

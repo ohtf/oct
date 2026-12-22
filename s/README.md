@@ -1,5 +1,16 @@
 # Development scripts
 
+## Reference tool
+
+Run from the checkout, with Rust installed via rustup. For the Python tests activate a Python 3.13 virtual environment with the [development requirements](../tools/README.md).
+
+| Command | Effect |
+| --- | --- |
+| `s/build` | Build the locked `oct` executable. Add `--release` for optimisation. |
+| `s/lint` | Check formatting and run Clippy across the workspace. |
+| `s/test` | Run the Rust and command-line tests. |
+| `s/test-python` | Build and unpack a fresh wheel in a temporary directory, run the Python tests against it and remove it. Add `-v` for individual names. |
+
 ## Preview with Docker Compose
 
 Use Bash and Docker with the Compose plugin. Start the Docker daemon and run these scripts from the checkout. They forward arguments and return the Compose exit status.

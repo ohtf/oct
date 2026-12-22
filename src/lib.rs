@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+// SPDX-License-Identifier: Apache-2.0
+//! Read and validate an OCT checkout without modifying its namespace.
+
+pub mod assignments;
+pub mod cli;
+mod completions;
+pub mod lookup;
+pub mod namespace;
+pub mod provenance;

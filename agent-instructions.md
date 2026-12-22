@@ -32,26 +32,30 @@ This file is the entry point for AI coding agents. Read it before changing anyth
 
 ## Workflow
 
-The current tooling is interim Python (`tools/oct.py`, exposed via the `./oct` wrapper); the target is a Rust port with a Python FFI (roadmap `R2`).
+The Rust reference tool and the `oct_terminology` Python wheel share one library. Read [the command reference](tools/README.md) and [shared cases](tests/conformance/README.md) before changing behaviour.
 
-- `./oct new` / `./oct search` / `./oct similar` - current CLI commands.
+- `./oct validate`, `./oct build --format json`, `./oct find --lang en-GB r9j3jq` - read-only operations. Use `./oct new --dry-run` for an allocation preview. Never reserve an identifier just to test it. Use temporary namespaces for tests.
 - `s/up` / `s/down` - run the Zensical docs server via Docker Compose (or `zensical serve` directly).
-- Python tests cover identifier creation. The broader conformance suite and `validate`/`build` commands remain R4 and R11.
+- Preserve the existing creation log as a prefix. Each identifier has one provenance record. Check credit hashes, human authorship and rights for every description. The representation remains experimental pending `Q-REPR-*`.
 - Keep local inputs and review queues in the ignored `.private/` directory, outside `terms/` and `docs/`. Never use patient data.
 - Work on a descriptive branch off current `main`. Review the diff and commit each validated change locally with a conventional message and the OHTF DCO sign-off (`git commit -s`). Get approval before pushing or opening a PR. `main` is protected. After merge, verify the exact branch and preserve any local work before seeking approval to delete it.
 
 ## Before every commit
 
-Use Python 3.13 and install `requirements.txt` and `tools/requirements.txt`. For dependency changes, update the corresponding `.in` file and run `uv pip compile --universal --python-version 3.13 --no-header requirements.in -o requirements.txt` from the repository root, prefixing both paths with `tools/` for the CLI.
+Use rustup with the committed toolchain and a Python 3.13 virtual environment with `requirements.txt` and `tools/requirements.txt`. For Python dependency changes, update the corresponding `.in` file and run `uv pip compile --universal --python-version 3.13 --no-header requirements.in -o requirements.txt` from the repository root, prefixing both paths with `tools/` for the bindings.
 
 ```sh
 reuse lint            # licensing/SPDX coverage, if REUSE is installed
-python -m unittest discover -s tests
+s/lint                # cargo fmt --all --check and workspace Clippy with -D warnings
+s/test                # cargo test --workspace --locked
+s/test-python         # builds and tests a fresh local wheel
+./oct validate
+cargo audit
 zizmor --strict-collection .
 zensical build --clean # docs build succeeds
 ```
 
-When the Rust CLI lands, the usual `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test` become mandatory and CI-enforced.
+For changes to `terms/`, also run `git show main:terms/terms > .private/previous-log` in a checkout with `.private/` prepared, then `./oct validate --baseline-log .private/previous-log`. Compare meanings during review. CI checks the first parent of its test merge.
 
 ## Assurance
 

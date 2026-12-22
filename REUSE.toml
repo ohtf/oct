@@ -11,7 +11,6 @@ path = [
     "spec/**.md",
     "s/README.md",
     "tools/README.md",
-    "tools/.spec.md",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2022-2026 Dr Marcus Baw and Baw Medical Ltd"
@@ -36,6 +35,12 @@ path = [
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2022-2026 Dr Marcus Baw and Baw Medical Ltd"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["Cargo.lock", "tests/conformance/**.json"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
 SPDX-License-Identifier = "Apache-2.0"
 
 # Self-hosted OHTF typefaces, copied unchanged from the openhealthtechnology.org

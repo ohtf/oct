@@ -3,7 +3,7 @@
 `oct` combines software components with domain knowledge and terminology. To clarify permitted use, `oct` is offered under two complementary licenses:
 
 1. **Software (code, scripts, and configuration)** – Licensed under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0).
-2. **Terminology and knowledge assets** – Licensed under the [Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by-sa/4.0/).
+2. **Terminology and knowledge assets** – Licensed under the [Creative Commons Attribution 4.0 International License (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
 
 If you use both the software and the terminology together, you must comply with both licenses. The sections below explain what each license covers and how to attribute properly.
 
@@ -224,7 +224,7 @@ Under CC BY 4.0 you are free to:
 - **Adapt** – remix, transform, and build upon the material for any purpose, even commercially.
 
 You must:
-- **Provide appropriate credit** to Open Clinical Terminology (`oct`) as described in `attribution.md`.
+- **Provide appropriate credit** to Open Clinical Terminology (`oct`) as described in the [attribution guide](docs/attribution.md).
 - **Indicate if changes were made** when distributing modified terminology or knowledge.
 
 ## 3) Third-Party Materials
@@ -233,4 +233,4 @@ Some files may be derived from or incorporate third-party works. Such files will
 
 ## 4) Attribution Quick Start
 
-For a ready-to-use attribution block, see [`attribution.md`](./attribution.md). Use that text whenever you publish or distribute Open Clinical Terminology (`oct`) software or terminology so that your attribution meets the requirements of both Apache License 2.0 and CC BY 4.0.
+For a ready-to-use attribution block, see the [attribution guide](docs/attribution.md). Use that text whenever you publish or distribute Open Clinical Terminology (`oct`) software or terminology so that your attribution meets the requirements of both Apache License 2.0 and CC BY 4.0.

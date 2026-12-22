@@ -1,0 +1,182 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Restricted, release-specific projections for human screening."""
+
+import re
+import xml.etree.ElementTree as ET
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
+from zipfile import ZipFile
+
+from . import releases
+
+
+@dataclass(frozen=True)
+class Source:
+    title: str
+    release: str
+    asset: releases.Asset
+    licence: str
+    licence_url: str
+    field: str
+    language: str
+    attribution: str
+    history: releases.Asset | None = None
+
+
+SOURCES = {
+    "SYMP": Source(
+        "Symptom Ontology", "v2026-07-30", releases.SYMP, "CC0-1.0",
+        "https://github.com/DiseaseOntology/SymptomOntology/blob/v2026-07-30/License",
+        "Term.name", "en", "Symptom Ontology, Disease Ontology team.", releases.SYMP_2019,
+    ),
+    "DOID": Source(
+        "Human Disease Ontology", "v2026-11-30", releases.DOID, "CC0-1.0",
+        "https://github.com/DiseaseOntology/HumanDiseaseOntology/blob/v2026-11-30/LICENSE",
+        "Term.name", "en", "Human Disease Ontology, Disease Ontology team.", releases.DOID_2019,
+    ),
+    "ORPHA": Source(
+        "Orphanet nomenclature", "July 2026", releases.ORPHANET, "CC-BY-4.0",
+        "https://www.orphacode.org/legal-notice/", "DisorderList/Disorder/Name", "en",
+        "ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. "
+        "© INSERM 1999. Available on https://www.orphacode.org/ Data versions July 2019 and July 2026. "
+        "Orphanet © 2019, 2026. English preferred names selected verbatim. Other fields omitted. "
+        "https://creativecommons.org/licenses/by/4.0/ Outputs may not reflect Orphanet data accurately. "
+        "Orphanet is not responsible for their quality.", releases.ORPHANET_2019,
+    ),
+    "RXNORM": Source(
+        "RxNorm Current Prescribable Content", "2026-12-07", releases.RXNORM, "US public domain",
+        "https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html",
+        "rrf/RXNCONSO.RRF:STR", "en-US",
+        "Historical snapshot. Does not reflect the most current/accurate data available from NLM. "
+        "This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), "
+        "National Institutes of Health, Department of Health and Human Services; NLM is not responsible "
+        "for the product and does not endorse or recommend this or any other product. "
+        "Nelson SJ et al. Normalized names for clinical drugs: RxNorm at 6 years. "
+        "J Am Med Inform Assoc. 2011;18(4):441-8. doi:10.1136/amiajnl-2011-000116.",
+    ),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Candidate:
+    source: str
+    source_id: str
+    description: str
+    same_in_2019: bool | None
+    atom: str | None = None
+    kind: str | None = None
+
+    @property
+    def key(self) -> str:
+        return f"{self.source}:{self.source_id}"
+
+
+def checked_text(value: str) -> str:
+    # Two July 2026 Orphanet names contain an internal no-break space. Keep it
+    # verbatim in provenance and flag it for review instead of changing the name.
+    if not value or value != value.strip() or not value.replace("\u00a0", " ").isprintable():
+        raise ValueError("expected one non-empty printable description")
+    return value
+
+
+def obo_names(path: Path, prefix: str) -> dict[str, str]:
+    """Read only the plain name syntax in the pinned releases. Never import aliases."""
+    names = {}
+    seen = set()
+    for stanza in re.split(r"(?m)^\[", path.read_text(encoding="utf-8")):
+        if not stanza.startswith("Term]\n"):
+            continue
+        fields = {}
+        for line in stanza.splitlines()[1:]:
+            tag, _, value = line.partition(": ")
+            if tag in {"id", "name", "is_obsolete"}:
+                if tag in fields:
+                    raise ValueError(f"{path}: repeated {tag}")
+                fields[tag] = value
+        code = fields.get("id", "")
+        if not code.startswith(prefix + ":"):
+            if not code:
+                raise ValueError(f"{path}: missing class identifier")
+            continue
+        local = code.removeprefix(prefix + ":")
+        if not re.fullmatch("[0-9]+", local) or local in seen:
+            raise ValueError(f"{path}: bad or repeated native identifier")
+        seen.add(local)
+        obsolete = fields.get("is_obsolete", "false")
+        if obsolete not in {"true", "false"}:
+            raise ValueError(f"{path}: invalid obsolete flag")
+        if obsolete == "false":
+            name = checked_text(fields.get("name", ""))
+            if any(c in name for c in "\\!{}"):
+                raise ValueError(f"{path}: unsupported OBO syntax in name")
+            names[local] = name
+    if not names:
+        raise ValueError(f"{path}: missing native classes")
+    return names
+
+
+def orpha_names(path: Path, *, historical: bool) -> dict[str, str]:
+    """Read exact archive members after release verification; ignore all associations."""
+    member = "ORPHAnomenclature_en.xml" if historical else "ORPHAnomenclature_en_2026.xml"
+    with ZipFile(path) as archive, archive.open("Orphanet_Nomenclature_Pack_EN/" + member) as stream:
+        records = ET.parse(stream).find("DisorderList")
+    if records is None or not len(records) or str(len(records)) != records.get("count"):
+        raise ValueError("unexpected Orphanet record count")
+    names = {}
+    seen = set()
+    for record in records:
+        code = record.findtext("OrphaNumber" if historical else "OrphaCode", "")
+        if record.tag != "Disorder" or not re.fullmatch("[0-9]+", code) or code in seen:
+            raise ValueError("missing or repeated Orphanet identifier")
+        seen.add(code)
+        if not historical and (
+            record.findtext("Totalstatus") != "Active"
+            or record.findtext("FlagValue") != "1"
+            or record.findtext("ClassificationLevel/Name") != "Disorder"
+        ):
+            continue
+        labels = record.findall("Name")
+        if len(labels) != 1 or labels[0].get("lang") != "en" or len(labels[0]):
+            raise ValueError("expected a single English preferred name")
+        names[code] = checked_text(labels[0].text or "")
+    return names
+
+
+def rxnorm(path: Path) -> Iterator[Candidate]:
+    """Allow only NLM normalised generic fields in the prescribable subset."""
+    with ZipFile(path) as archive, archive.open("rrf/RXNCONSO.RRF") as stream:
+        for n, raw in enumerate(stream, 1):
+            row = raw.decode("utf-8").rstrip("\r\n").split("|")
+            if len(row) != 19 or row[-1]:
+                raise ValueError(f"malformed RRF at line {n}")
+            if (row[11] != "RXNORM" or row[1] != "ENG" or row[16] != "N"
+                    or row[12] not in {"IN", "PIN", "MIN", "DF", "SCD"}):
+                continue
+            if not all(re.fullmatch("[0-9]+", row[i]) for i in (0, 7)):
+                raise ValueError(f"invalid RxNorm identifiers at line {n}")
+            yield Candidate("RXNORM", row[0], checked_text(row[14]), None, row[7], row[12])
+
+
+def harvest(directory: Path) -> list[Candidate]:
+    candidates = []
+    for prefix, source in SOURCES.items():
+        current = source.asset.checked(directory)
+        if prefix == "RXNORM":
+            candidates.extend(rxnorm(current))
+            continue
+        old = source.history.checked(directory)
+        if prefix == "ORPHA":
+            names = orpha_names(current, historical=False)
+            history = orpha_names(old, historical=True)
+        else:
+            names = obo_names(current, prefix)
+            history = obo_names(old, prefix)
+        candidates.extend(
+            Candidate(prefix, code, name, history.get(code) == name)
+            for code, name in names.items()
+        )
+    if len({c.key for c in candidates}) != len(candidates):
+        raise ValueError("multiple descriptions for an upstream identifier")
+    return sorted(candidates, key=lambda c: c.key)

@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Deterministic screening of open candidates. No clinical equivalence assertions."""
+
+import hashlib
+import json
+import re
+import unicodedata
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from dataclasses import asdict
+from datetime import date
+from pathlib import Path
+
+from .releases import digest
+from .sources import SOURCES, Candidate
+
+
+def spelling(text: str) -> str:
+    """A retrieval key only: retain accents, units, punctuation and original text."""
+    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+
+
+def token_key(text: str) -> tuple[str, ...]:
+    return tuple(sorted(spelling(text).split()))
+
+
+def sample(rows: list[Candidate], count: int) -> list[Candidate]:
+    """Round-robin across sources, deterministic shuffle within each source."""
+    if not 1 <= count <= len(rows):
+        raise ValueError("sample size must be between one and the number of candidates")
+    buckets = defaultdict(list)
+    for row in rows:
+        buckets[row.source].append(row)
+    for items in buckets.values():
+        items.sort(key=lambda r: hashlib.sha256(r.key.encode()).digest(), reverse=True)
+    chosen = []
+    while len(chosen) < count:
+        for source in sorted(buckets):
+            if buckets[source]:
+                chosen.append(buckets[source].pop())
+                if len(chosen) == count:
+                    break
+    return chosen
+
+
+class Index:
+    """Index the full pool before selecting a sample, so neighbours remain visible."""
+
+    def __init__(self, rows: list[Candidate]):
+        self.exact = defaultdict(list)
+        self.tokens = defaultdict(list)
+        self.by_source = Counter()
+        self.historical = Counter()
+        for row in rows:
+            self.exact[spelling(row.description)].append(row.key)
+            self.tokens[token_key(row.description)].append(row.key)
+            self.by_source[row.source] += 1
+            if row.same_in_2019:
+                self.historical[row.source] += 1
+
+    def summary(self) -> dict:
+        return {
+            "candidate_rows": sum(self.by_source.values()),
+            "rows_by_source": self.by_source,
+            "unchanged_id_and_description_at_2019_endpoint": self.historical,
+            "distinct_normalised_spellings": len(self.exact),
+            "spellings_with_multiple_candidates": sum(len(ids) > 1 for ids in self.exact.values()),
+            "reviewed_meanings": None,
+        }
+
+    def proposals(self, rows: list[Candidate]) -> Iterator[dict]:
+        for row in rows:
+            same = set(self.exact[spelling(row.description)])
+            reordered = set(self.tokens[token_key(row.description)]) - same
+            yield {
+                "key": row.key,
+                **asdict(row),
+                "same_spelling": sorted(same - {row.key}),
+                "reordered_tokens": sorted(reordered),
+                "non_breaking_space": "\u00a0" in row.description,
+                "state": "needs_human_review",
+            }
+
+
+def write_jsonl(path: Path, records: Iterator[dict]) -> None:
+    with path.open("x", encoding="utf-8", newline="\n") as stream:
+        for record in records:
+            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidate], index: Index) -> Path:
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        raise ValueError("use a lower-case slug for the new review directory")
+    if retrieved > date.today():
+        raise ValueError("retrieval date cannot be in the future")
+    output = directory / name
+    output.mkdir(mode=0o700)  # Never overwrite a clinician's existing decisions.
+    queue = output / "candidates.jsonl"
+    write_jsonl(queue, index.proposals(rows))
+    manifest = {
+        "schema": 1,
+        "purpose": "Unverified candidates only. Do not use for patient care or publish.",
+        "retrieved": retrieved.isoformat(),
+        "transformation": "Verbatim preferred descriptions. No definitions, aliases or maps.",
+        "sources": {key: asdict(source) for key, source in SOURCES.items()},
+        "queue_sha256": digest(queue),
+        "rows": len(rows),
+    }
+    (output / "manifest.json").write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return output

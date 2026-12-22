@@ -1,0 +1,116 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Pinned public inputs. Fetching is explicit and independent of the test suite."""
+
+import hashlib
+import os
+import tempfile
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Asset:
+    filename: str
+    url: str
+    sha256: str
+    size: int
+
+    def checked(self, directory: Path) -> Path:
+        path = directory / self.filename
+        if path.is_symlink() or path.stat().st_size != self.size or digest(path) != self.sha256:
+            raise ValueError(f"{self.filename}: unexpected input, review the release and rights")
+        return path
+
+    def fetch(self, directory: Path) -> Path:
+        path = directory / self.filename
+        if path.exists():
+            return self.checked(directory)
+        with tempfile.NamedTemporaryFile(dir=directory) as tmp:
+            with urllib.request.urlopen(self.url, timeout=90) as response:
+                if not response.geturl().startswith("https://"):
+                    raise ValueError("expected HTTPS")
+                while chunk := response.read(1024 * 1024):
+                    if tmp.tell() + len(chunk) > self.size:
+                        raise ValueError(f"{self.filename}: unexpected size, review upstream release")
+                    tmp.write(chunk)
+            tmp.flush()
+            if tmp.tell() != self.size or digest(Path(tmp.name)) != self.sha256:
+                raise ValueError(f"{self.filename}: checksum mismatch")
+            os.link(tmp.name, path)  # No replacement of existing files.
+        return path
+
+
+def digest(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def workspace() -> Path:
+    """Do not follow a redirected private workspace into a public tree."""
+    directory = Path(__file__).resolve().parents[2]
+    for name in (".private", "pilot"):
+        directory /= name
+        if directory.is_symlink():
+            raise ValueError(f"{directory}: expected a private directory, not a link")
+        directory.mkdir(mode=0o700, exist_ok=True)
+    return directory
+
+
+DO = "https://raw.githubusercontent.com/DiseaseOntology/"
+ORPHA = "https://www.orphacode.org/data/"
+BSA = "https://opendata.nhsbsa.net/dataset/"
+
+SYMP = Asset(
+    "symp.obo", DO + "SymptomOntology/v2026-07-30/src/ontology/symp.obo",
+    "09ac08ff1595e671826c6a4b8a5141f4609bea7f71e8393a1fea997bceabcc2b", 231641,
+)
+SYMP_2019 = Asset(
+    "symp-2019.obo", DO + "SymptomOntology/3e608fc859ddac8aa09b4b370845ea295ed81323/symp.obo",
+    "c0b4fe3bd85bf5c6e95ed4f8a4fd9341f01985ee2e60ddfda825792e6ab98bdd", 173683,
+)
+DOID = Asset(
+    "doid-base.obo", DO + "HumanDiseaseOntology/v2026-11-30/src/ontology/doid-base.obo",
+    "a523b71c85de855451cc70f0b19a2c244af642dcfed4f22539b130df0b629438", 7117693,
+)
+DOID_2019 = Asset(
+    "doid-2019.obo",
+    DO + "HumanDiseaseOntology/db7df3ba24270dcb20368beeeec79b9004173f8f/src/ontology/HumanDO.obo",
+    "2304836929fbeec0f77ffb04c36476fd741d40904d9e0b22b1d916593aa282b8", 5153555,
+)
+ORPHANET = Asset(
+    "orpha-2026.zip", ORPHA + "packs/Orphanet_Nomenclature_Pack_EN.zip",
+    "c05745e148d6cdb61f0261257550f5b752662b2fdb8a0903767a25b5baa84e6e", 8504723,
+)
+ORPHANET_2019 = Asset(
+    "orpha-2019.zip", ORPHA + "previous_versions/Orphanet_Nomenclature_Pack_EN_2019.zip",
+    "c4f8828cf647b497dc2abf27cab78798a581969bfd63bbaad535ba70f9bea663", 3473606,
+)
+RXNORM = Asset(
+    "rxnorm-2026-12.zip", "https://download.nlm.nih.gov/rxnorm/RxNorm_full_prescribe_12072026.zip",
+    "aed29ece757239fb5fab943ae4ac779576b781c13631b497ad0f370885389487", 75153777,
+)
+GP_2024 = Asset(
+    "gp-2024-25.tsv", "https://files.digital.nhs.uk/9F/527A2C/SNOMED_code_usage_2024-25.txt",
+    "d3ee08e22be0d647d920463fde33a4896dcc4338e954c0aa567b36487c8d2b0e", 10626396,
+)
+GP_2025 = Asset(
+    "gp-2025-26.tsv", "https://files.digital.nhs.uk/A6/20567E/SNOMED_code_usage_2025-26.txt",
+    "32db7f2b7153d74c634221a24662281b9770f401f29080234a2b14383465c101", 11827813,
+)
+PCA = Asset(
+    "pca-2026-10.csv",
+    BSA + "358e443c-b299-4370-aed4-eca63ce3ba68/resource/bf9dc54f-4496-4eb3-93d5-48d358d49c99/download/pca_202610.csv",
+    "3218cbcddbfb5213a89789f0ed8cabad5b9d6d533f4a01e8d1df0d3aa16d86ea", 231977591,
+)
+PRESCRIBING_MAP = Asset(
+    "prescribing-map-2026-10.csv",
+    BSA + "ba1799d5-fac1-4432-8f76-ab7dfbb3e2f8/resource/d22c19d5-d610-4a9a-bfb0-9ce4a11f3929/download/bnf_snomed_mapping_data_202610.csv",
+    "e01baff79933f78281fbd90d6e8ddd295053d08ee30381cf2774fffcfa46ae34", 99393976,
+)
+GROUPS = {
+    "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
+    "gp": (GP_2024, GP_2025),
+    "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
+}

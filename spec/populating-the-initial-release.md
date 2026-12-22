@@ -6,7 +6,7 @@ How `oct` gets its first substantial tranche of concepts **without infringing th
 
 Two rules pull in opposite directions and must both hold:
 
-1. **No LLM-authored clinical content** (README, `standard.md` PR003). LLM training data is assumed to contain copyrighted terminology, so an LLM cannot be the *source* of a concept or description.
+1. **No LLM-authored clinical content** ([project policy](../README.md#use-of-aillms-rfc)). An LLM cannot be the source of a concept or description.
 2. We still want to move fast and at scale.
 
 The resolution: **LLMs orchestrate; humans and licence-compatible corpora author.** Every concept and its canonical description must trace to either a human contributor (clean-room) or a licence-compatible source (adopted). LLMs do clustering, mapping, gap-finding, routing, and lint - never invention of clinical meaning.
@@ -16,12 +16,12 @@ The resolution: **LLMs orchestrate; humans and licence-compatible corpora author
 Candidates to *adopt* from, each requiring a provenance record and a licence check on the **current** release before use (do not assume yesterday's licence still applies):
 
 - **CTV3 / Read Codes** (Crown Copyright, potentially OGL) - a strong English clinical spine. Caveat: historically distributed via NHS TRUD under terms that are not automatically OGL; confirm the exact licence on the specific file before adopting.
-- **NHS Data Dictionary, dm+d** (Crown / OGL) - good for the medicines and devices axis.
-- **OBO Foundry ontologies** - HPO, MONDO, Uberon, DOID and others are frequently CC-BY, which is inbound-compatible with CC-BY-4.0 outbound. Take labels/descriptions, not the hierarchy (that lives in the ontology layer).
-- **Wikidata** (CC0) - broad clinical labels with multilingual descriptions and no attribution burden; useful for description drafting and translation candidates.
-- **ICD-10 / ICD-11** (WHO) - browsable but **not** automatically open; ICD-11 API terms need reading before any adoption.
+- **NHS Data Dictionary and dm+d** - inspect the [exceptions for Information Standards](https://www.datadictionary.nhs.uk/notices/terms_and_conditions.html), [TRUD account condition](https://isd.digital.nhs.uk/trud/users/guest/filters/0/licence/1) and third-party rights separately. A public statistical extract does not clear the underlying dictionary.
+- **OBO Foundry ontologies** - verify each release, its imported content and each selected field. [The pilot](pilot.md) screens native preferred names in two CC0 releases. No hierarchy enters the namespace.
+- **Wikidata** - use structured CC0 data to locate primary evidence. Check revisions for automated contributions and copied descriptions.
+- **WHO classifications and LOINC** - exclude from development unless expressly authorised. Check the [WHO digital agreement](https://icd.who.int/en/docs/icd11-license.pdf) and [LOINC licence](https://loinc.org/kb/license) before considering any other use.
 
-**Not** adoptable: SNOMED CT (SNOMED International licence), and any source whose terms remain the licensor's property. These may be *mapped to* by third parties, but their content must not be copied into `oct`.
+Exclude SNOMED CT and GPS from authoring. A cross-map or curated subset may itself be subject to licensing conditions even if descriptions are removed. Check both endpoints and distribution rights separately.
 
 ## B. Where LLMs and agents are safe (and powerful)
 
@@ -34,13 +34,13 @@ What LLMs must **not** do: originate a concept, or write a canonical description
 
 ## C. Provenance discipline
 
-Every adopted concept records, at minimum: source name, source identifier, source licence, retrieval date, and whether the content was taken verbatim or transformed (and how). This is what makes the CC-BY-4.0 redistribution defensible and keeps the clean-room contributions cleanly separable from adopted content (see queries Q3).
+Every adopted concept records, at minimum: source name, source identifier, source licence, retrieval date, and whether the content was taken verbatim or transformed (and how). Keep clean-room contributions separable from adopted content (see [Q-POP-2 and Q-POP-3](queries.md#population-and-provenance-q-pop-)).
 
 ## D. Suggested sequence
 
-1. Resolve the `.oct` schema (R7) so there is somewhere structured to put adopted concepts and their provenance.
-2. Pick **one** unambiguously licence-clean corpus (most likely dm+d or a CC-BY OBO ontology - lower licence risk than CTV3) and adopt a bounded slice end-to-end as a worked example.
-3. Build the agent-assisted mapping/gap pipeline against that slice, with a human review gate.
-4. Only then take on CTV3, once its licence position is confirmed in writing.
+1. Test the [candidate pilot](pilot.md) and [coverage benchmark](coverage.md) in isolation. Neither mints a permanent identifier.
+2. Confirm the [representation](standard.md#3-concept-representation) (R9), provenance register (R5) and contribution agreement (R12).
+3. Trace a bounded set of candidates to human authors and confirm the rights and intended meaning of each before adoption. Measure time, disagreements and exclusions.
+4. Consider CTV3 once the exact release and downstream rights have been confirmed in writing (Q-POP-1).
 
-The headline milestone is roadmap **R10**.
+The population milestone is [R1](roadmap.md#terminology-population).

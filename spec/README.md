@@ -12,6 +12,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 6. [snomed-convergence.md](snomed-convergence.md) - strategic notes on the SNOMED GPS release and a possible SNOMED-official namespace + codelists + registry effort, and what `oct` should build that holds value on either path.
 7. [registry.md](registry.md) - design notes for the Clinical Knowledge Artefact registry and package manager (roadmap `R14`).
 8. [coverage.md](coverage.md) - a reproducible English primary care benchmark and the limits of frequency as a measure of clinical coverage.
+9. [pilot.md](pilot.md) - the open-source harvest, provenance, review queue and aggregate comparisons with GP recording and dispensing.
 
 ## How this folder relates to the rest of the repo
 

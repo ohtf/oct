@@ -4,20 +4,20 @@
 
 import argparse
 import csv
-import hashlib
 import json
+from datetime import date
 from pathlib import Path
 
-from . import usage
+from . import dispensing, releases, sources, triage, usage
 
 
-def digest(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+def fetch(args: argparse.Namespace) -> dict:
+    directory = releases.workspace()
+    return {asset.filename: str(asset.fetch(directory)) for asset in releases.GROUPS[args.group]}
 
 
 def gp(args: argparse.Namespace) -> dict:
-    checksums = {"baseline": digest(args.baseline), "target": digest(args.target)}
+    checksums = {"baseline": releases.digest(args.baseline), "target": releases.digest(args.target)}
     if checksums["baseline"] == checksums["target"]:
         raise ValueError("choose a different year for the hold-out")
     return {
@@ -26,14 +26,55 @@ def gp(args: argparse.Namespace) -> dict:
     }
 
 
+def candidates(args: argparse.Namespace) -> dict:
+    if bool(args.queue) != bool(args.retrieved) or (args.sample is not None and not args.queue):
+        raise ValueError("saving a sample requires --queue NAME and --retrieved YYYY-MM-DD")
+    directory = releases.workspace()
+    rows = sources.harvest(directory)
+    index = triage.Index(rows)
+    result = index.summary()
+    if args.queue:
+        chosen = triage.sample(rows, args.sample) if args.sample is not None else rows
+        result["queue"] = str(triage.write_queue(directory, args.queue, args.retrieved, chosen, index))
+        result["queued"] = len(chosen)
+    return result
+
+
+def overlap(_args: argparse.Namespace) -> dict:
+    directory = releases.workspace()
+    index = triage.Index(sources.harvest(directory))
+    target = releases.GP_2025.checked(directory)
+
+    def count(text: str) -> int:
+        return len(index.exact.get(triage.spelling(text), ()))
+
+    return {
+        "measure": "normalised wording overlap only; no clinical equivalence tested",
+        "candidate_pool": index.summary(),
+        "gp_2025_26": usage.overlap(usage.read_usage(target, count)),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
+    download = commands.add_parser("fetch", help="Download and verify a pinned set of public inputs")
+    download.add_argument("group", choices=releases.GROUPS)
+    download.set_defaults(run=fetch)
+    stage = commands.add_parser("candidates", help="Count or stage unreviewed open descriptions")
+    stage.add_argument("--queue", help="New directory name under .private/pilot")
+    stage.add_argument("--retrieved", type=date.fromisoformat, help="Actual retrieval date, YYYY-MM-DD")
+    stage.add_argument("--sample", type=int, help="Sample across sources for a timed review")
+    stage.set_defaults(run=candidates)
     compare = commands.add_parser("gp", help="Compare two NHS England annual GP usage files")
     compare.add_argument("baseline", type=Path)
     compare.add_argument("target", type=Path)
     compare.add_argument("--cut", type=int, default=20000)
     compare.set_defaults(run=gp)
+    screen = commands.add_parser("overlap", help="Measure aggregate GP wording overlap")
+    screen.set_defaults(run=overlap)
+    drugs = commands.add_parser("dispensing", help="Measure aggregate NHSBSA catalogue links")
+    drugs.set_defaults(run=lambda _: dispensing.analyse(releases.workspace()))
     args = parser.parse_args()
     try:
         print(json.dumps(args.run(args), indent=2, allow_nan=False))

@@ -6,7 +6,7 @@ import csv
 import re
 from bisect import bisect_left
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from itertools import accumulate
 from pathlib import Path
@@ -27,13 +27,14 @@ class Addition:
     count: int | None
     group: str
     active_at_end: bool
+    wording_hits: int = 0
 
     @property
     def estimate(self) -> float:
         return self.count if self.count is not None else 2.5
 
 
-def read_usage(path: Path) -> list[Addition]:
+def read_usage(path: Path, count_matches: Callable[[str], int] | None = None) -> list[Addition]:
     """Retain only an opaque comparison key, count, status and broad stratum."""
     seen = set()
     additions = []
@@ -54,10 +55,32 @@ def read_usage(path: Path) -> list[Addition]:
             seen.add(code)
             match = SUFFIX.search(description.rstrip())
             group = match[1] if match and match[1] in TAGS else "other"
-            additions.append(Addition(code, None if raw == "*" else int(raw), group, end == "1"))
+            hits = 0
+            if count_matches is not None:
+                # Remove a single trailing suffix, leaving inner qualifiers intact.
+                text = description[:match.start()] if match else description
+                hits = count_matches(text)
+            additions.append(Addition(code, None if raw == "*" else int(raw), group, end == "1", hits))
     if not additions:
         raise ValueError(f"{path}: no observations")
     return sorted(additions, key=lambda row: (-row.estimate, row.identifier))
+
+
+def overlap(rows: list[Addition], k: int = 20000) -> dict:
+    """Summarise a string-screening experiment without exposing matched rows."""
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row.group].append(row)
+    scopes = {"all": rows, f"top_{k}": rows[:k], **groups}
+    result = {}
+    for name, subset in scopes.items():
+        total = Volume.from_rows(subset)
+        result[name] = {
+            "identifiers": len(subset),
+            "any_wording_match": total.subset(r for r in subset if r.wording_hits),
+            "single_candidate": total.subset(r for r in subset if r.wording_hits == 1),
+        }
+    return result
 
 
 @dataclass(frozen=True)

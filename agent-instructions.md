@@ -36,14 +36,16 @@ The current tooling is interim Python (`tools/oct.py`, exposed via the `./oct` w
 
 - `./oct new` / `./oct search` / `./oct similar` - current CLI commands.
 - `s/up` / `s/down` - run the Zensical docs server via Docker Compose (or `zensical serve` directly).
-- There is no test suite or `validate`/`build` command yet - that is roadmap `R11`/`R4`. Do not claim validation that does not exist.
+- Python tests cover identifier creation. The broader conformance suite and `validate`/`build` commands remain R4 and R11.
 
 ## Before every commit
 
-There is no Rust toolchain or test gate yet. Until `R2`/`R11` land, the applicable checks are:
+Use Python 3.13 and install `requirements.txt` and `tools/requirements.txt`. For dependency changes, update the corresponding `.in` file and run `uv pip compile --universal --python-version 3.13 --no-header requirements.in -o requirements.txt` from the repository root, prefixing both paths with `tools/` for the CLI.
 
 ```sh
 reuse lint            # licensing/SPDX coverage, if REUSE is installed
+python -m unittest discover -s tests
+zizmor --strict-collection .
 zensical build --clean # docs build succeeds
 ```
 

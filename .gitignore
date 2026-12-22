@@ -1,4 +1,5 @@
 .spec.md
+/terms/.mint.lock
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

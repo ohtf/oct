@@ -7,7 +7,7 @@ import hashlib
 import json
 import unittest
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -151,7 +151,7 @@ class PairTests(unittest.TestCase):
             with self.subTest(field=name), self.assertRaisesRegex(ValueError, "exact assignment"):
                 self.vote("author", 0, "hold", evidence_sha256=self.record(row | {name: changed}))
                 self.run_pairs(check="pairs", route="bad")
-        for changes in ({"when": "20250102"}, {"when": str(date.today() + timedelta(days=1))},
+        for changes in ({"when": "20250102"}, {"when": str(date.max)},
                         {"batch": "different"}, {"notes": b"\t\n"}, {"notes": b"\x00a"}, {"notes": b"x" * 65536}):
             with self.subTest(changes=changes.keys()), self.assertRaisesRegex(ValueError, "date|exact|oversized"):
                 self.vote("author", 0, "hold", evidence_sha256=self.record(row, **changes))

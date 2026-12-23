@@ -163,7 +163,7 @@ def summary(rows: list[dict], start: int) -> dict:
 
 def analyse(directory: Path, queue: str | None, route: str | None, retrieved: date | None) -> dict:
     if ((route is None) != (retrieved is None) or (route is not None and not queue)
-            or (retrieved and retrieved > date.today())):
+            or (retrieved and retrieved > releases.today())):
         raise ValueError("saving a trace requires the review name, --route and the additional inputs' --retrieved date")
     result = {
         "scope": "Publication leads only. No assertion of authorship, rights, clinical suitability or approval.",
@@ -217,10 +217,9 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
     first = json.loads((folder / "manifest.json").read_bytes())["retrieved"]
     frozen.check()
     if route is not None:
-        dates = {y: first if y in (2019, 2026) else retrieved.isoformat() for y in releases.ORPHA_SERIES}
-        if (any(dates[y] < info["extracted"] for y, info in result["packs"].items())
-                or any(retrieved.isoformat() < info["published"] for info in result["papers"].values())):
-            raise ValueError("retrieval predates source extraction or publication")
+        dates = history.retrieval_dates(result["packs"], first, retrieved)
+        if any(retrieved.isoformat() < info["published"] for info in result["papers"].values()):
+            raise ValueError("retrieval predates publication")
         dest = releases.private_folder(folder, route, create=True)
         output = dest / "locations.jsonl"
         triage.write_jsonl(output, iter(rows))

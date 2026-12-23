@@ -33,7 +33,7 @@ The project lead and OHTF need to agree scope, oversight, the [limits on model a
 
 ## Rehearse the paperwork
 
-Run from a trusted checkout with Python 3.13. Only the custodian runs these commands. The private folders are direct children of `.private/pilot/`. Use new names and an independent, restricted evidence archive. Use [the original record format](authoring.md#check-the-original-records): UTF-8, LF, literal tabs, exact header, then substantive private supporting notes. Where a citation block is required, put it immediately after the header and end it with one empty line, even for no citations. Retain actual dates as `YYYY-MM-DD`, every file's exact lower-case SHA-256 and the original signature. Use the digest as the archive filename. Keep private records, hashes, outputs and error messages out of public channels.
+Run from a trusted checkout with Python 3.13. Only the custodian runs these commands. The private folders are direct children of `.private/pilot/`. Use new names and an independent, restricted evidence archive. Use [the original record format](authoring.md#check-the-original-records): UTF-8, LF, literal tabs, exact header, then substantive private supporting notes. Where a citation block is required, put it immediately after the header and end it with one empty line, even for no citations. Retain actual UTC dates as `YYYY-MM-DD`, every file's exact lower-case SHA-256 and the original signature. Use the digest as the archive filename. Keep private records, hashes, outputs and error messages out of public channels.
 
 ### Register the brief and participants
 

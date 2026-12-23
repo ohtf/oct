@@ -138,6 +138,9 @@ class OboHistoryTests(unittest.TestCase):
             folder = triage.write_queue(self.root, "sample", date(2024, 1, 1), rows, triage.Index(rows))
             review.prepare(folder, rows)
             original = {p: releases.digest(p) for p in folder.iterdir()}
+            with (patch.dict(sources.LATER_DATES, {("SYMP", "v2022-11-30"): date(2023, 1, 1)}),
+                  self.assertRaisesRegex(ValueError, "predates")):
+                obo_history.analyse(self.root, "sample", "rejected", date(2022, 12, 31))
             result = obo_history.analyse(self.root, "sample", "trace", date(2025, 1, 1))
             self.assertEqual(result["sources"]["SYMP"]["review_subset"]["current"], 1)
             self.assertNotIn("SYMP:01", json.dumps(result))
@@ -153,11 +156,11 @@ class OboHistoryTests(unittest.TestCase):
             self.assertEqual(manifest["retrieved"]["2026"], "2024-01-01")
             self.assertEqual(manifest["retrieved"]["editor"], "2025-01-01")
             with self.assertRaises(FileExistsError):
-                obo_history.analyse(self.root, "sample", "trace", date.today())
-            for when in (None, date(2022, 11, 29), date.today() + timedelta(days=1)):
+                obo_history.analyse(self.root, "sample", "trace", releases.today())
+            for when in (None, date(2022, 11, 29), releases.today() + timedelta(days=1)):
                 with self.assertRaises(ValueError):
                     obo_history.analyse(self.root, "sample", "rejected", when)
             self.edit.write_text(EDIT + "\n")
             with self.assertRaisesRegex(ValueError, "unexpected input"):
-                obo_history.analyse(self.root, "sample", "rejected", date.today())
+                obo_history.analyse(self.root, "sample", "rejected", releases.today())
             self.assertFalse((folder / "rejected").exists())

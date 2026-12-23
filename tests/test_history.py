@@ -88,7 +88,7 @@ class HistoryTests(unittest.TestCase):
         folder = triage.write_queue(self.root, "sample", date(2025, 1, 1), rows, triage.Index(rows))
         review.prepare(folder, rows)
         original = {p: releases.digest(p) for p in folder.iterdir()}
-        today = date.today()
+        today = releases.today()
         with (patch.object(sources, "harvest", return_value=rows),
               patch.object(history, "snapshot", return_value=({"01": ITEM}, {"extracted": "2025-01-01"}))):
             result = history.analyse(self.root, "sample", "evidence", today)
@@ -105,9 +105,13 @@ class HistoryTests(unittest.TestCase):
             self.assertEqual(review.summarise(self.root, "sample", rows)["states"], {"pending": 1})
             with self.assertRaises(FileExistsError):
                 history.analyse(self.root, "sample", "evidence", today)
-            for when in (None, date(2024, 1, 2), today + timedelta(days=1)):
+            for when in (None, date(2024, 1, 2), date(2025, 7, 1), today + timedelta(days=1)):
                 with self.assertRaises(ValueError):
                     history.analyse(self.root, "sample", "rejected", when)
+            try:
+                history.analyse(self.root, "sample", "oldest", date(2025, 7, 2))
+            except ValueError as exc:
+                self.fail(f"the last pack date should be accepted: {exc}")
             for trace in (b"ORPHA:02\n", b"ORPHA:01", b"ORPHA:01\r\n"):
                 (folder / "trace-first.txt").write_bytes(trace)
                 with self.assertRaisesRegex(ValueError, "stale"):

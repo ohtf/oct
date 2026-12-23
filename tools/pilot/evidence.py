@@ -36,7 +36,7 @@ def day(value: str) -> date:
         result = date.fromisoformat(value)
     except ValueError:
         raise ValueError("use an actual date in YYYY-MM-DD format") from None
-    if value != result.isoformat() or result > date.today():
+    if value != result.isoformat() or result > releases.today():
         raise ValueError("use an actual date in YYYY-MM-DD format")
     return result
 
@@ -44,6 +44,8 @@ def day(value: str) -> date:
 def source_checks(directory: Path, name: str, subset: list[sources.Candidate], retrieved: str) -> tuple[str, dict, dict]:
     """Check release dates and locate any historical external wording annotations."""
     earliest = sources.release_date(name)
+    if day(retrieved) < sources.review_from(name):
+        raise ValueError("retrieval predates this source")
     notices = defaultdict(dict)
     extra = {}
     if name == "NCIT":
@@ -58,8 +60,6 @@ def source_checks(directory: Path, name: str, subset: list[sources.Candidate], r
             for code, entry in entries.items():
                 if entry.same_text_elements:
                     notices[code][edition] = list(entry.same_text_elements)
-    if day(retrieved) < day(earliest):
-        raise ValueError("retrieval predates this source")
     return earliest, extra, dict(notices)
 
 
@@ -152,7 +152,7 @@ def statements(folder: Path, packets: dict, archive: Archive) -> dict:
             if row["applies_to"] != "field" and not any(r["key"] == row["applies_to"] for r in packet["rows"]):
                 raise ValueError("expected field or an exact key in this source selection")
             forms.alias(row["issuer"])
-            if day(row["issued"]) < day(packet["earliest"]):
+            if day(row["issued"]) < sources.review_from(packet["source"]):
                 raise ValueError("statement predates the source")
             review.evidence(row["url"])
             archive.check(row["statement_sha256"])

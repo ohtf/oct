@@ -9,10 +9,15 @@ import tempfile
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import BinaryIO
 from urllib.parse import urlsplit
+
+
+def today() -> date:
+    """Use the same UTC calendar day as the documented retrieval and review commands."""
+    return datetime.now(UTC).date()
 
 
 @dataclass(frozen=True)

@@ -184,5 +184,5 @@ class MeasurementTests(unittest.TestCase):
         for prefix in ("CMO", "MMO", "MAXO", "UO"):
             rows = [item("1", "Marker", prefix)]
             with self.subTest(prefix=prefix), self.assertRaises(ValueError):
-                triage.write_queue(self.root, "queue", date.today(), rows, triage.Index(rows))
+                triage.write_queue(self.root, "queue", date(2026, 12, 7), rows, triage.Index(rows))
             self.assertFalse((self.root / "queue").exists())

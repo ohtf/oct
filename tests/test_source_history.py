@@ -7,7 +7,7 @@ import json
 import os
 import unittest
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -278,6 +278,10 @@ class GitHistoryTests(unittest.TestCase):
         self.assertEqual({p.name for p in self.queue.iterdir() if p.is_dir()}, set())
 
     def test_reproduce_private_locations_and_detect_any_change(self):
+        with (patch.dict(sources.LATER_DATES, {("SYMP", "v2024-02-01"): date(2024, 3, 2)}),
+              self.assertRaisesRegex(ValueError, "download date")):
+            self.compare(route="too-early", retrieved=date(2024, 3, 1))
+        self.assertFalse((self.queue / "too-early").exists())
         previous = {f: releases.digest(f) for f in self.queue.iterdir()}
         when = date(2024, 3, 1)
         result = self.compare(route="trace", retrieved=when)
@@ -325,7 +329,7 @@ class GitHistoryTests(unittest.TestCase):
                         {"anchors": (sha(self.middle), sha(self.old), sha(self.now))}]:
             with patch.dict(source_git.SERIES, {"symp-obo": replace(self.series, **changes)}):
                 with self.subTest(changes=changes), self.assertRaises(ValueError):
-                    self.compare(route="other", retrieved=date.today())
+                    self.compare(route="other", retrieved=releases.today())
         self.assertFalse((self.queue / "other").exists())
         self.first.write_bytes(self.now)
         ambiguous = self.commit("both paths")
@@ -361,7 +365,7 @@ class GitHistoryTests(unittest.TestCase):
             record, contents = source_git.snapshot(self.repo, head, self.series)
         except ValueError as exc:
             self.fail(f"reading the source required an unrelated renamed file: {exc}")
-        self.assertEqual(metadata[:2], ("2024-03-01", [base]))
+        self.assertEqual(metadata[:2], (datetime.fromisoformat(self.stamp), [base]))
         self.assertEqual((record["other_message_numbers"], contents), ([42], self.now))
         remove_blob(self.series.paths[-1])
         with self.assertRaises(ValueError):
@@ -382,14 +386,55 @@ class GitHistoryTests(unittest.TestCase):
         self.assertEqual(result["population"]["later_first_with_matching_proposal_and_number"], 0)
         self.assertEqual(result["population"]["distinct_proposal_numbers"], 0)
 
+    def test_use_utc_for_checks_but_keep_commit_dates_in_the_original_zone(self):
+        # All four commits are dated 1 March at +02:00, still February in UTC.
+        when = date(2024, 2, 29)
+        triage.write_queue(self.root, "earliest", when, self.rows, triage.Index(self.rows))
+        try:
+            result = self.compare("earliest", route="trace", retrieved=when)
+        except ValueError as exc:
+            self.fail(f"the release was already committed in UTC: {exc}")
+        self.assertEqual(result["release_committed"], "2024-03-01")
+        trace = self.root / "earliest/trace"
+        self.assertEqual(json.loads((trace / "manifest.json").read_bytes())["retrieved"], str(when))
+        ledger = (trace / "snapshots.jsonl").read_bytes().splitlines()
+        self.assertEqual([json.loads(r)["committed"] for r in ledger], ["2024-03-01"] * 3)
+        # A date still reading 1 March in the west can be 2 March in UTC.
+        with patch.dict(os.environ, {"GIT_COMMITTER_DATE": "2024-03-01T22:00:00-0700"}):
+            newer = replace(self.series, release=self.commit("subsequent release"))
+        with patch.dict(source_git.SERIES, {"symp-obo": newer}):
+            with self.assertRaisesRegex(ValueError, "download date"):
+                self.compare(route="too-early", retrieved=date(2024, 3, 1))
+            with self.assertRaisesRegex(ValueError, "review retrieval"):
+                self.compare(route="too-early", retrieved=date(2024, 3, 2))
+        self.assertFalse((self.queue / "too-early").exists())
+
+    def test_intermediate_revision_cannot_postdate_the_download_even_if_release_is_earlier(self):
+        with patch.dict(os.environ, {"GIT_COMMITTER_DATE": "2024-03-01T22:00:00-0700"}):
+            self.last.write_bytes(self.middle)
+            changed = self.commit("dated ahead of the release")
+        self.last.write_bytes(self.now)
+        restored = self.commit("return to published file")
+        ledger = [(self.base, "symp.obo", self.old), (self.changed, "symp.obo", self.middle),
+                  (self.merged, "src/ontology/symp.obo", self.now), (changed, "src/ontology/symp.obo", self.middle),
+                  (restored, "src/ontology/symp.obo", self.now)]
+        checksum = sha("".join(f"{commit} {path} {sha(data)}\n" for commit, path, data in ledger).encode())
+        series = replace(self.series, release=restored, count=5, sha256=checksum,
+                         anchors=(sha(self.old), sha(self.now), sha(self.now)))
+        with patch.dict(source_git.SERIES, {"symp-obo": series}):
+            with self.assertRaisesRegex(ValueError, "predates a source revision"):
+                self.compare(route="too-early", retrieved=date(2024, 3, 1))
+            self.assertEqual(self.compare(route="accepted", retrieved=date(2024, 3, 2))["snapshots"], 5)
+        self.assertFalse((self.queue / "too-early").exists())
+
     def test_original_review_and_download_dates_must_be_consistent(self):
-        for kwargs in [{"route": "new"}, {"retrieved": date.today()}, {"expect": "0" * 64},
-                       {"route": "new", "retrieved": date(2024, 2, 29)},
-                       {"route": "new", "retrieved": date.today() + timedelta(days=1)}]:
+        for kwargs in [{"route": "new"}, {"retrieved": releases.today()}, {"expect": "0" * 64},
+                       {"route": "new", "retrieved": date(2024, 2, 28)},
+                       {"route": "new", "retrieved": releases.today() + timedelta(days=1)}]:
             with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
                 self.compare(**kwargs)
         with self.assertRaises(ValueError):
-            self.compare(None, route="new", retrieved=date.today())
+            self.compare(None, route="new", retrieved=releases.today())
         with patch.dict(os.environ, {"GIT_COMMITTER_DATE": "2024-03-02T00:00:00Z"}):
             newer = replace(self.series, release=self.commit("later release, unchanged file"))
         triage.write_queue(self.root, "later", date(2024, 3, 2), self.rows, triage.Index(self.rows))
@@ -404,7 +449,7 @@ class GitHistoryTests(unittest.TestCase):
 
         with patch.object(source_history, "observations", side_effect=edit_trace):
             with self.assertRaisesRegex(ValueError, "trace"):
-                self.compare(route="new", retrieved=date.today())
+                self.compare(route="new", retrieved=releases.today())
         (self.queue / "trace-first.txt").write_bytes(b"")
 
         def change(*args):
@@ -413,10 +458,10 @@ class GitHistoryTests(unittest.TestCase):
 
         with patch.object(source_history, "observations", side_effect=change):
             with self.assertRaisesRegex(ValueError, "review changed"):
-                self.compare(route="new", retrieved=date.today())
+                self.compare(route="new", retrieved=releases.today())
         with self.assertRaisesRegex(ValueError, "stale source"):
-            self.compare(route="new", retrieved=date.today())
+            self.compare(route="new", retrieved=releases.today())
         self.assertFalse((self.queue / "new").exists())
-        triage.write_queue(self.root, "early", date(2024, 2, 29), self.rows, triage.Index(self.rows))
+        triage.write_queue(self.root, "early", date(2024, 2, 28), self.rows, triage.Index(self.rows))
         with self.assertRaisesRegex(ValueError, "predates"):
             self.compare("early")

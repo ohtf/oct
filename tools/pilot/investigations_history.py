@@ -239,9 +239,9 @@ def trace(series: Series, candidate: sources.Candidate, history: Events | None, 
 
 
 def analyse(directory: Path, queue: str | None, route: str | None, retrieved: date | None) -> dict:
-    latest = date.fromisoformat(max(releases.NCIT_SERIES))
+    latest = sources.pool_date(sources.INVESTIGATIONS)
     if ((route is None) != (retrieved is None) or (route is not None and not queue)
-            or (retrieved and not latest <= retrieved <= date.today())):
+            or (retrieved and not latest <= retrieved <= releases.today())):
         raise ValueError("saving evidence requires a review name, --route and the additional files' --retrieved date")
     paths = {asset: asset.checked(directory) for asset in releases.GROUPS["investigations-history"]}
     candidates = sources.harvest(directory, "investigations")

@@ -204,7 +204,7 @@ def run(directory: Path, action: str, name: str, pins: list[tuple[str, str]], ar
     if action not in {"prepare", "check"} or (action == "prepare" and (route is not None or expect is not None)):
         raise ValueError("use --route and --expect only with check")
     start = evidence.day(prepared)
-    if include_pools and any(start < evidence.day(sources.release_date(s)) for s in sources.ALL_SOURCES):
+    if include_pools and start < sources.pool_date(sources.ALL_SOURCES):
         raise ValueError("review predates a candidate release")
     names = [n for n, _ in pins]
     records = clean_room.replay(directory, archive, rooms, names) if rooms is not None else []
@@ -293,7 +293,7 @@ def register(commands) -> None:
                        help="Replay a signed commission, repeating to cover all batches exactly once")
     mode.add_argument("--unregistered-fixture", action="store_true", help="Rehearse the legacy standalone forms")
     cmd.add_argument("--round", help="Retained round_sha256 from clean-room ready, required for multiple commissions")
-    cmd.add_argument("--prepared", required=True, help="Actual preparation date of this round, YYYY-MM-DD")
+    cmd.add_argument("--prepared", required=True, help="Actual UTC preparation date of this round, YYYY-MM-DD")
     cmd.add_argument("--include-pools", action="store_true", help="Also compare both complete open candidate pools")
     cmd.add_argument("--route", help="Save private statuses in a new directory under this review")
     cmd.add_argument("--expect", help="Independently retained inputs_sha256 from a previous check")

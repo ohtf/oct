@@ -5,7 +5,7 @@
 import hashlib
 import json
 import unittest
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -227,7 +227,7 @@ class AuthoringTests(unittest.TestCase):
         rows = self.submit(("Test", None))
         path = self.folder / "authors.tsv"
         for change in ({"person": ""}, {"status": "adopted"},
-                       {"date": (date.today() + timedelta(days=1)).isoformat()}, {"date": "20250104"},
+                       {"date": date.max.isoformat()}, {"date": "20250104"},
                        {"nation": "uk"}, {"domain": "unknown"}, {"setting": "home"},
                        {"draft_sha256": "1" * 64}, {"evidence_sha256": ""}, {"wait_seconds": "-1"},
                        {"evidence_sha256": rows[0]["draft_sha256"]}):

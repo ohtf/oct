@@ -5,7 +5,6 @@
 import argparse
 import csv
 import json
-from datetime import date
 from pathlib import Path
 
 from . import (
@@ -105,7 +104,7 @@ def main() -> None:
     download.set_defaults(run=fetch)
     stage = commands.add_parser("candidates", help="Count or stage unreviewed open descriptions")
     stage.add_argument("--queue", help="New directory name under .private/pilot")
-    stage.add_argument("--retrieved", type=date.fromisoformat, help="Actual retrieval date, YYYY-MM-DD")
+    stage.add_argument("--retrieved", type=evidence.day, help="Actual UTC retrieval date, YYYY-MM-DD")
     stage.add_argument("--sample", type=int, help="Sample across sources for a timed review")
     stage.set_defaults(run=candidates)
     decisions = commands.add_parser("review", help="Check evidence forms, timings and unresolved disagreements")
@@ -121,7 +120,7 @@ def main() -> None:
         command.add_argument("--pool", choices=sources.POOLS, default="initial")
     languages = commands.add_parser("translations", help="Triage published Orphanet names by declared language")
     languages.add_argument("--queue", help="New directory name under .private/pilot")
-    languages.add_argument("--retrieved", type=date.fromisoformat, help="Actual retrieval date, YYYY-MM-DD")
+    languages.add_argument("--retrieved", type=evidence.day, help="Actual UTC retrieval date, YYYY-MM-DD")
     languages.set_defaults(run=lambda args: translations.analyse(releases.workspace(), args.queue, args.retrieved))
     for name, description, files, analyse in [
         ("orpha-history", "Compare eight annual Orphanet releases and check trace-first",
@@ -138,7 +137,7 @@ def main() -> None:
         trace = commands.add_parser(name, help=description)
         trace.add_argument("queue", nargs="?", help="Existing review directory for this source pool")
         trace.add_argument("--route", help="New directory inside the review for key-level checks")
-        trace.add_argument("--retrieved", type=date.fromisoformat, help=f"Download date of the {files}")
+        trace.add_argument("--retrieved", type=evidence.day, help=f"UTC download date of the {files}, YYYY-MM-DD")
         trace.set_defaults(run=lambda args, check=analyse: check(
             releases.workspace(), args.queue, args.route, args.retrieved))
     compare = commands.add_parser("gp", help="Compare two NHS England annual GP usage files")

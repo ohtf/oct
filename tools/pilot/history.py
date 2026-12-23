@@ -151,8 +151,17 @@ def trace(series: Series, key: str) -> dict:
     return {"key": key, "years": rows, "state": "needs_human_review"}
 
 
+def retrieval_dates(inputs: dict, original: str, retrieved: date) -> dict[int, str]:
+    """The 2025 ZIP includes a 2 July pack description, later than the XML extraction."""
+    dates = {y: original if y in (2019, 2026) else retrieved.isoformat() for y in releases.ORPHA_SERIES}
+    if retrieved < date(2025, 7, 2) or any(dates[y] < info["extracted"] for y, info in inputs.items()):
+        raise ValueError("retrieval predates source extraction or archive")
+    return dates
+
+
 def analyse(directory: Path, queue: str | None, route: str | None, retrieved: date | None) -> dict:
-    if (bool(route) != bool(retrieved) or (route and not queue) or (retrieved and retrieved > date.today())):
+    if ((route is None) != (retrieved is None) or (route is not None and not queue)
+            or (retrieved and retrieved > releases.today())):
         raise ValueError("saving evidence requires a review name, --route and the archive --retrieved date")
     series, inputs = {}, {}
     for year in releases.ORPHA_SERIES:
@@ -180,10 +189,8 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
     result["review_subset"] = agreement(series, codes)
     original = json.loads((folder / "manifest.json").read_bytes())["retrieved"]
     frozen.check()
-    if route:
-        dates = {y: original if y in (2019, 2026) else retrieved.isoformat() for y in series}
-        if any(dates[y] < info["extracted"] for y, info in inputs.items()):
-            raise ValueError("retrieval predates source extraction")
+    if route is not None:
+        dates = retrieval_dates(inputs, original, retrieved)
         output = releases.private_folder(folder, route, create=True)
         evidence = output / "history.jsonl"
         triage.write_jsonl(evidence, (trace(series, key) for key in keys))

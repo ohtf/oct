@@ -50,7 +50,8 @@ def screen(path: Path, language: str, english: dict[str, str]) -> dict[str, dict
 
 
 def analyse(directory: Path, name: str | None, retrieved: date | None) -> dict:
-    if bool(name) != bool(retrieved) or (retrieved and retrieved > date.today()):
+    if ((name is None) != (retrieved is None) or name == ""
+            or (retrieved and not sources.review_from("ORPHA") <= retrieved <= releases.today())):
         raise ValueError("saving translations requires --queue NAME and the actual --retrieved date")
     english = sources.orpha_names(releases.ORPHANET.checked(directory), historical=False)
     other = {

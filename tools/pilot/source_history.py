@@ -6,7 +6,7 @@ import json
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import asdict
-from datetime import date
+from datetime import UTC, date
 from pathlib import Path
 
 from . import doid_editor, evidence, forms, investigations, releases, review, source_files, source_git, sources, triage
@@ -16,8 +16,8 @@ Names = dict[str, str]
 Editors = dict[str, tuple[str, ...]]
 
 
-def observations(repo: Path, series: source_git.Series):
-    for info, raw in source_git.snapshots(repo, series):
+def observations(repo: Path, series: source_git.Series, retrieved: date | None = None):
+    for info, raw in source_git.snapshots(repo, series, retrieved):
         if series.source == "DOID" and info["path"].endswith(".owl"):
             yield info, doid_editor.read(info, raw)
         else:
@@ -195,9 +195,9 @@ def analyse(directory: Path, name: str, repo: Path, queue: str | None = None, *,
     if ((route is not None and check is not None) or saving != (retrieved is not None)
             or (saving and not queue) or (expect is not None and check is None)):
         raise ValueError("use --route or --check with a review and --retrieved; --expect requires --check")
-    released = date.fromisoformat(source.release.removeprefix("v"))
-    committed = date.fromisoformat(source_git.metadata(repo, series.release)[0])
-    if retrieved and not max(released, committed) <= retrieved <= date.today():
+    committed = source_git.metadata(repo, series.release)[0]
+    earliest = max(sources.review_from(prefix, source), committed.astimezone(UTC).date())
+    if retrieved and not earliest <= retrieved <= releases.today():
         raise ValueError("use an actual download date on or after the release")
     editors = {}
     if prefix == "OBI":
@@ -213,15 +213,15 @@ def analyse(directory: Path, name: str, repo: Path, queue: str | None = None, *,
         before = forms.fingerprint(folder, inputs)
         pool = "investigations" if prefix == "OBI" else "initial"
         selected = review.verified(folder, sources.harvest(directory, pool))
-        if evidence.day(json.loads(inputs[0].read_bytes())["retrieved"]) < max(released, committed):
+        if evidence.day(json.loads(inputs[0].read_bytes())["retrieved"]) < earliest:
             raise ValueError("review retrieval predates the release")
         sample = {c.source_id for c in selected if c.source == prefix}
         if (not sample or len(selected) > 1000 or
                 any(c.description != names.get(c.source_id) for c in selected if c.source == prefix)):
             raise ValueError("expected a matching source sample within a review of at most 1,000 candidates")
 
-    summary, ledger, rows = compare(series, observations(repo, series), names, editors, sample)
-    result = {"scope": SCOPE, "series": name, "pins": asdict(series), "release_committed": committed.isoformat(),
+    summary, ledger, rows = compare(series, observations(repo, series, retrieved), names, editors, sample)
+    result = {"scope": SCOPE, "series": name, "pins": asdict(series), "release_committed": committed.date().isoformat(),
               "source": asdict(source), **summary}
     if queue is not None:
         if forms.fingerprint(folder, inputs) != before:
@@ -229,8 +229,6 @@ def analyse(directory: Path, name: str, repo: Path, queue: str | None = None, *,
         review.verified_trace(folder, selected)
     if not saving:
         return result
-    if retrieved.isoformat() < max(x["committed"] for x in ledger):
-        raise ValueError("retrieval predates a source revision")
     files = {"snapshots.jsonl": b"".join(map(triage.json_line, ledger)),
              "history.jsonl": b"".join(map(triage.json_line, rows))}
     meta = {"schema": 1, **result, "retrieved": retrieved.isoformat(), "review_inputs_sha256": before,
@@ -259,7 +257,7 @@ def register(commands) -> None:
     mode = cmd.add_mutually_exclusive_group()
     mode.add_argument("--route", help="New private directory inside the review")
     mode.add_argument("--check", help="Reproduce this private history in memory and check its bytes")
-    cmd.add_argument("--retrieved", type=evidence.day, help="Actual retrieval date of the Git objects, YYYY-MM-DD")
+    cmd.add_argument("--retrieved", type=evidence.day, help="Actual UTC retrieval date of the Git objects, YYYY-MM-DD")
     cmd.add_argument("--expect", help="Independently retained manifest_sha256 for --check")
     cmd.set_defaults(run=lambda a: analyse(releases.workspace(), a.series, a.repo.expanduser(), a.queue,
                                            route=a.route, check=a.check, retrieved=a.retrieved, expect=a.expect))

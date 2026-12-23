@@ -129,7 +129,7 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(index.summary()["spellings_with_multiple_candidates"], 1)
         self.assertEqual(triage.sample(rows, 3), triage.sample(rows[::-1], 3))
         self.assertEqual(len({r.source for r in triage.sample(rows, 3)}), 3)
-        queue = triage.write_queue(self.root, "sample-1", date.today(), rows[:1], index)
+        queue = triage.write_queue(self.root, "sample-1", date(2026, 12, 7), rows[:1], index)
         entry = json.loads((queue / "candidates.jsonl").read_text())
         self.assertEqual(entry["key"], "SYMP:01")
         self.assertEqual(entry["description"], rows[0].description)
@@ -141,9 +141,9 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(manifest["queue_sha256"], releases.digest(queue / "candidates.jsonl"))
         self.assertEqual(manifest["sources"][entry["source"]]["licence"], "CC0-1.0")
         with self.assertRaises(FileExistsError):
-            triage.write_queue(self.root, "sample-1", date.today(), rows, index)
+            triage.write_queue(self.root, "sample-1", date(2026, 12, 7), rows, index)
         with self.assertRaises(ValueError):
-            triage.write_queue(self.root, "../terms", date.today(), rows, index)
+            triage.write_queue(self.root, "../terms", date(2026, 12, 7), rows, index)
 
     def test_overlap_preserves_denominator_and_removes_only_one_suffix(self):
         path = self.root / "target.tsv"

@@ -139,7 +139,7 @@ def trace(series: Series, candidate: sources.Candidate) -> dict:
 
 def analyse(directory: Path, queue: str | None, route: str | None, retrieved: date | None) -> dict:
     if ((route is None) != (retrieved is None) or (route is not None and not queue)
-            or (retrieved and retrieved > date.today())):
+            or (retrieved and retrieved > releases.today())):
         raise ValueError("saving evidence requires a review name, --route and the additional files' --retrieved date")
     source = sources.SOURCES["RXNORM"]
     if queue is not None:
@@ -150,7 +150,7 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
             raise ValueError("no RxNorm rows in this review")
         manifest = folder / "manifest.json"
         original = date.fromisoformat(json.loads(manifest.read_text("utf-8"))["retrieved"])
-        if original.isoformat() < source.release or (retrieved and any(
+        if original < sources.review_from("RXNORM", source) or (retrieved and any(
                 day > retrieved.isoformat() for day in releases.RX_SERIES if day != source.release)):
             raise ValueError("retrieval predates release")
     series = read_series(directory)

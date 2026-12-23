@@ -180,7 +180,7 @@ class PlanningTests(unittest.TestCase):
                                   rxnorm_history=False)
         with TemporaryDirectory() as tmp, patch.object(planning.releases, "workspace", return_value=Path(tmp)), \
                 patch.object(sources, "harvest", side_effect=[initial, other]) as harvest:
-            folder = triage.write_queue(Path(tmp), "review", date.today(), initial[:1], triage.Index(initial))
+            folder = triage.write_queue(Path(tmp), "review", date(2026, 12, 7), initial[:1], triage.Index(initial))
             review.prepare(folder, initial[:1])
             plan = planning.run(args)
             self.assertEqual(harvest.call_count, 2)

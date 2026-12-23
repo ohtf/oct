@@ -5,7 +5,7 @@
 import json
 import unittest
 from dataclasses import replace as changed
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import call, patch
@@ -146,6 +146,11 @@ class OriginalReview(unittest.TestCase):
         self.harvest.side_effect = lambda path, pool: pools[pool]
         checked = self.enterContext(patch.object(releases.Asset, "checked", autospec=True))
         options = {"include_pools": True, "prepared": "2026-12-07"}
+        with (patch.dict(sources.LATER_DATES, {("OBI", "2026-11-03"): date(2026, 12, 8)}),
+              self.assertRaisesRegex(ValueError, "predates a candidate")):
+            self.run_review("prepare", **options)
+        self.harvest.assert_not_called()
+        self.assertFalse(self.folder.exists())
         result = self.run_review("prepare", **options)
         self.assertEqual(self.harvest.call_args_list, [call(self.root, "initial"), call(self.root, "investigations")])
         self.assertEqual(checked.call_args_list, [call(asset, self.root)
@@ -375,7 +380,7 @@ class OriginalReview(unittest.TestCase):
         for changes in (
             {"decision": "approve"}, {"reason": "compared"}, {"decision": "hold"}, {"active_seconds": "0"},
             {"wait_seconds": ""}, {"person": "A"}, {"reviewed": "20250207"}, {"notes": b""},
-            {"reviewed": "2025-02-04"}, {"reviewed": str(date.today() + timedelta(days=1))},
+            {"reviewed": "2025-02-04"}, {"reviewed": str(date.max)},
             {"review_sha256": self.drafts.brief}, {"review_sha256": "f" * 64}, {"review_sha256": ""},
         ):
             self.vote(index=0, **changes)

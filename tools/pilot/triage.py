@@ -13,7 +13,7 @@ from itertools import islice
 from pathlib import Path
 
 from .forms import Frozen
-from .releases import digest, private_folder, regular
+from .releases import digest, private_folder, regular, today
 from .sources import Candidate, catalogue
 
 
@@ -112,7 +112,7 @@ def route(folder: Path, name: str, inputs: Frozen, statuses: list[dict]) -> None
 
 
 def manifest(retrieved: date, count: int, checksum: str, prefixes: set[str]) -> dict:
-    if retrieved > date.today():
+    if retrieved > today():
         raise ValueError("retrieval date cannot be in the future")
     return {
         "schema": 1,
@@ -140,7 +140,7 @@ def trace_bytes(rows: list[Candidate]) -> bytes:
 
 
 def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidate], index: Index) -> Path:
-    if retrieved > date.today() or not rows:
+    if retrieved > today() or not rows:
         raise ValueError("expected a non-empty queue with an actual retrieval date")
     prefixes = set(index.by_source)
     if not {row.source for row in rows} <= catalogue(prefixes, retrieved).keys():

@@ -4,7 +4,7 @@
 
 import json
 import unittest
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -86,7 +86,7 @@ class DraftEvidenceTests(unittest.TestCase):
         rows[1]["date"] = "2025-02-05"
         replace(path, authoring.AUTHOR, rows)
         authoring.run(self.root, "freeze", "batch")
-        for stamp in ("", "20250204", "2025-02-04", str(date.today() + timedelta(days=1))):
+        for stamp in ("", "20250204", "2025-02-04", str(date.max)):
             self.drafts.votes("batch", "reviewer-a", stamp=stamp)
             with self.subTest(stamp=stamp), self.assertRaises(ValueError):
                 self.check()

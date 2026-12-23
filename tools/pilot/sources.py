@@ -102,7 +102,7 @@ ALL_SOURCES = {**SOURCES, **INVESTIGATIONS}
 
 
 def release_date(name: str, source: Source | None = None) -> str:
-    """Earliest known date. The custodian must check actual availability."""
+    """Nominal edition date retained in the original schema 1 scope fingerprints."""
     source = source or ALL_SOURCES[name]
     if name == "NCIT":
         latest = max(releases.NCIT_SERIES)
@@ -114,12 +114,33 @@ def release_date(name: str, source: Source | None = None) -> str:
     return source.release.removeprefix("v")
 
 
+# Edition-specific publication and archive checks, separate from the frozen
+# manifests and historical series keys. See spec/pilot.md#dates-for-the-pinned-files.
+LATER_DATES = {
+    ("SYMP", "v2026-07-30"): date(2026, 7, 31),
+    ("ORPHA", "July 2026"): date(2026, 9, 11),
+    ("OBI", "2026-11-03"): date(2026, 11, 18),
+    ("NCIT", "26.11e"): date(2026, 12, 2),
+}
+
+
+def review_from(name: str, source: Source | None = None) -> date:
+    """Minimum for these bytes. A custodian still checks availability and actual dates."""
+    source = source or ALL_SOURCES[name]
+    nominal = date.fromisoformat(release_date(name, source))
+    return max(nominal, LATER_DATES.get((name, source.release), nominal))
+
+
+def pool_date(entries: dict[str, Source]) -> date:
+    return max(review_from(k, s) for k, s in entries.items())
+
+
 def catalogue(prefixes: set[str], retrieved: date) -> dict[str, Source]:
     """A review has a single set of releases and a single retrieval date."""
     for entries in POOLS.values():
         if prefixes and prefixes <= entries.keys():
             # The manifest covers the full pool, including unsampled neighbours.
-            if any(retrieved < date.fromisoformat(release_date(k, s)) for k, s in entries.items()):
+            if retrieved < pool_date(entries):
                 raise ValueError("retrieval predates a candidate release")
             return entries
     raise ValueError("choose a single registered source pool for each review")

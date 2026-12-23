@@ -68,7 +68,7 @@ Keep the records together in a controlled archive separate from the working file
 | Each submitted draft | **original**, batch directory name, `brief_sha256`, `draft`, **en-GB**, `person`, `date`, `setting`, `domain`, `nation`, `draft_sha256`, **CC-BY-4.0** |
 | Each panel decision, including holds and adjudication | **panel**, `manifest_sha256`, `draft`, `role`, `person`, `decision`, `reason`, date reviewed |
 
-Use actual dates in `YYYY-MM-DD` form. All work, including withdrawals, must be on or after the date of the brief. Panel decisions must be on or after the last slot was accounted for. Adjudication must follow both assessments. Dates can coincide. Verify the order within a day independently.
+Use actual UTC dates in `YYYY-MM-DD` form. All work, including withdrawals, must be on or after the date of the brief. Panel decisions must be on or after the last slot was accounted for. Adjudication must follow both assessments. Dates can coincide. Verify the order within a day independently.
 
 ```bash
 python -m tools.pilot authoring check authoring-2026 --unregistered-fixture --archive /path/to/archive
@@ -84,7 +84,7 @@ For a registered batch the fingerprint also includes `commission.json` after the
 An unflagged proposal in one batch can duplicate a draft in another. Once **all writing and first reviews have finished**, a separate team can check the records and neighbouring meanings. Keep all their material from the writers. This is a proposed private process. Only synthetic submissions have been tested.
 
 ```bash
-prepared=$(date +%F)
+prepared=$(date -u +%F)
 python -m tools.pilot draft-review prepare round-1 --unregistered-fixture --archive /path/to/archive --prepared "$prepared" \
   --batch first "$FIRST_SHA256" --batch second "$SECOND_SHA256"
 python -m tools.pilot draft-review check round-1 --unregistered-fixture --archive /path/to/archive --prepared "$prepared" \

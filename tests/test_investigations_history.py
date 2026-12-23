@@ -219,7 +219,7 @@ class InvestigationHistoryTests(unittest.TestCase):
               patch.object(h, "read_series", return_value=(series, {})),
               patch.object(h, "events", return_value=({"C01": []}, {}))):
             self.assertNotIn("review_subset", h.analyse(self.root, None, None, None)["sources"]["OBI"])
-            for when in (None, base - timedelta(days=1), date.today() + timedelta(days=1)):
+            for when in (None, base - timedelta(days=1), releases.today() + timedelta(days=1)):
                 with self.assertRaises(ValueError):
                     h.analyse(self.root, "sample", "failed", when)
             result = h.analyse(self.root, "sample", "history", base + timedelta(days=1))

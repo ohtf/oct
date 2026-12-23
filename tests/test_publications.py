@@ -165,7 +165,7 @@ class PublicationTests(unittest.TestCase):
                 records["621"] = node("Other", synonyms=["Marker 6-2-1"])
             return records, {"extracted": "2025-09-09"}
 
-        today = date.today()
+        today = releases.today()
         with (patch.object(sources, "harvest", return_value=rows), patch.dict(releases.ORPHA_PAPERS, papers),
               patch.object(history, "pack", side_effect=pack)):
             self.assertNotIn("review", pub.analyse(self.root, None, None, None))

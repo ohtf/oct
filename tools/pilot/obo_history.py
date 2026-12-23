@@ -139,7 +139,7 @@ def trace(series: Series, candidate: sources.Candidate, line: int) -> dict:
 
 def analyse(directory: Path, queue: str | None, route: str | None, retrieved: date | None) -> dict:
     if ((route is None) != (retrieved is None) or (route is not None and not queue)
-            or (retrieved and retrieved > date.today())):
+            or (retrieved and retrieved > releases.today())):
         raise ValueError("saving evidence requires a review name, --route and the additional files' --retrieved date")
     result = {
         "scope": "Locations of source evidence only. No assertion of authorship, meaning, rights or approval.",
@@ -176,7 +176,7 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
                 raise ValueError("review differs from current release")
             info["review_subset"] = evidence(series, {c.source_id for c in selected})
             records.extend(trace(series, c, lines[c.source_id]) for c in selected)
-            released = date.fromisoformat(source.release.removeprefix("v"))
+            released = sources.review_from(prefix, source)
             if original < released or (retrieved and retrieved < released):
                 raise ValueError("retrieval predates release")
     if queue is not None and not records:

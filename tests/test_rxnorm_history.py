@@ -147,8 +147,8 @@ class RxNormTests(unittest.TestCase):
             for text in ("Example", "Earlier"):
                 self.assertNotIn(text, path.read_text() + json.dumps(manifest) + json.dumps(result))
             with self.assertRaises(FileExistsError):
-                history.analyse(self.root, "sample", "evidence", date.today())
-            for when in (None, date(2019, 12, 1), date.today() + timedelta(days=1)):
+                history.analyse(self.root, "sample", "evidence", releases.today())
+            for when in (None, date(2019, 12, 1), releases.today() + timedelta(days=1)):
                 with self.assertRaises(ValueError):
                     history.analyse(self.root, "sample", "rejected", when)
             snapshots = history.read_series
@@ -158,9 +158,9 @@ class RxNormTests(unittest.TestCase):
                 return snapshots(directory)
 
             with patch.object(history, "read_series", side_effect=change), self.assertRaisesRegex(ValueError, "changed"):
-                history.analyse(self.root, "sample", "rejected", date.today())
+                history.analyse(self.root, "sample", "rejected", releases.today())
             (folder / "trace-first.txt").write_bytes(b"")
             (folder / "candidates.jsonl").write_text("")
             with self.assertRaisesRegex(ValueError, "stale"):
-                history.analyse(self.root, "sample", "rejected", date.today())
+                history.analyse(self.root, "sample", "rejected", releases.today())
             self.assertFalse((folder / "rejected").exists())

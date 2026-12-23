@@ -6,7 +6,7 @@ import hashlib
 import json
 import unittest
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -283,7 +283,7 @@ class EvidenceTests(unittest.TestCase):
                 self.check()
         save(self.statements, ev.STATEMENT, [self.record])
         for changes in ({"reviewed": "2024-01-31"}, {"reviewed": "20240201"}, {"decision": "approve"},
-                        {"reviewed": str(date.today() + timedelta(days=1))}, {"active_seconds": "0"},
+                        {"reviewed": str(date.max)}, {"active_seconds": "0"},
                         {"person": "author"}, {"reason": "unknown"}, {"review_sha256": self.record["statement_sha256"]}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 self.fill(**changes)

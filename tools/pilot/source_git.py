@@ -6,7 +6,7 @@ import hashlib
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from ..git_objects import git, require_history
@@ -83,25 +83,28 @@ def blob(repo: Path, identity: str) -> bytes:
     return data
 
 
-def metadata(repo: Path, commit: str) -> tuple[str, list[str], bytes]:
+def metadata(repo: Path, commit: str) -> tuple[datetime, list[str], bytes]:
     # Even `show -s` can try to detect renames of unrelated, unfetched blobs.
     header, _, message = git(repo, "log", "--no-walk", "--no-patch", "--no-renames", "--no-show-signature", "--no-notes",
-                             "--format=%cs %P%n%B", commit).partition(b"\n")
-    day, *parents = header.decode("ascii").split()
+                             "--format=%cI %P%n%B", commit).partition(b"\n")
+    stamp, *parents = header.decode("ascii").split()
     if len(parents) not in (1, 2):
         raise ValueError("expected a source commit with one or two parents")
-    return date.fromisoformat(day).isoformat(), parents, message
+    return datetime.fromisoformat(stamp), parents, message
 
 
-def snapshot(repo: Path, commit: str, series: Series) -> tuple[dict, bytes]:
+def snapshot(repo: Path, commit: str, series: Series, retrieved: date | None = None) -> tuple[dict, bytes]:
     """Keep only dates, object references and possible discussion numbers from metadata."""
     row = tree(repo, commit, series)
     mode, kind, oid, path = row.decode("ascii").split()
     if mode not in ("100644", "100755") or kind != "blob" or path not in series.paths:
         raise ValueError("expected a regular source file")
-    day, parents, message = metadata(repo, commit)
+    stamp, parents, message = metadata(repo, commit)
+    if retrieved and retrieved < stamp.astimezone(UTC).date():
+        raise ValueError("retrieval predates a source revision")
     data = blob(repo, oid)
-    info = {"commit": commit, "committed": day, "path": path,
+    # Preserve the committer's local calendar date in schema 1, including on replay.
+    info = {"commit": commit, "committed": stamp.date().isoformat(), "path": path,
             "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
     numbers = {int(n) for n in re.findall(rb"(?<![\w/])#([1-9][0-9]{0,8})\b", message)}
     if len(parents) == 2:
@@ -114,7 +117,7 @@ def snapshot(repo: Path, commit: str, series: Series) -> tuple[dict, bytes]:
     return info, data
 
 
-def snapshots(repo: Path, series: Series) -> Iterator[tuple[dict, bytes]]:
+def snapshots(repo: Path, series: Series, retrieved: date | None = None) -> Iterator[tuple[dict, bytes]]:
     """The caller must exhaust this iterator before returning or writing any result."""
     require_history(repo)
     if (not series.anchors
@@ -127,7 +130,7 @@ def snapshots(repo: Path, series: Series) -> Iterator[tuple[dict, bytes]]:
     checksum = hashlib.sha256()
     anchors = []
     for commit in [series.start, *changed]:
-        info, data = snapshot(repo, commit, series)
+        info, data = snapshot(repo, commit, series, retrieved)
         digest = info["sha256"]
         checksum.update(f"{commit} {info['path']} {digest}\n".encode("ascii"))
         if digest in series.anchors:

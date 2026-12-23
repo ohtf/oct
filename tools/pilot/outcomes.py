@@ -8,6 +8,7 @@ from statistics import median
 
 EXACT = {"exact_single", "exact_composed"}
 SELECTIONS = EXACT | {"broader", "narrower", "related", "ambiguous", "wrong"}
+PREPARATION = ("author", "rubric_a", "rubric_b", "rubric_adjudicator")
 
 
 def check_grade(row: dict, answer: dict, task: dict) -> None:
@@ -95,21 +96,37 @@ def paired_counts(rows: list[Result]) -> dict:
             by_task.setdefault(row.task["task"], {})[row.attempt["system"]] = row.exact
     pairs = Counter((p["oct"], p["comparator"]) for p in by_task.values())
     difference = pairs[True, False] - pairs[False, True]
+    discordant = pairs[True, False] + pairs[False, True]
     return {
         "both_exact": pairs[True, True],
         "oct_only_exact": pairs[True, False],
         "comparator_only_exact": pairs[False, True],
         "neither_exact": pairs[False, False],
+        "discordant": discordant,
+        "discordant_percent": 100 * discordant / len(by_task),
         "oct_minus_comparator_points": 100 * difference / len(by_task),
     }
 
 
-def summary(settings: tuple, tasks: dict, key: dict, votes: dict, paired: bool) -> dict:
+def concentration(tasks: list[dict]) -> dict:
+    """Count tasks, not system attempts. Repeated sites and families need separate assessment."""
+    answerable = [task for task in tasks if task["kind"] == "answerable"]
+    result = {}
+    for field in ("author", "site", "family"):
+        counts = Counter(task[field] for task in answerable)
+        result[field] = {
+            "distinct": len(counts), "largest": max(counts.values()),
+            "mean_group_size_per_task": sum(n * n for n in counts.values()) / len(answerable),
+        }
+    return result
+
+
+def summary(settings: tuple, tasks: dict, answers: dict, votes: dict, paired: bool) -> dict:
     results = []
-    for token, answer in key.items():
-        grades = tuple(votes[role][token] for role in ("assessor-a", "assessor-b", "adjudicator")
-                       if token in votes[role])
-        search = votes["expert"].get(token, {}).get("search")
+    for attempt, answer in answers.items():
+        grades = tuple(votes[role][attempt] for role in ("assessor-a", "assessor-b", "adjudicator")
+                       if attempt in votes[role])
+        search = votes["expert"].get(attempt, {}).get("search")
         results.append(Result(tasks[answer["task"]], answer, grades, search))
     systems = ("oct", "comparator") if paired else ("oct",)
     groups = {}
@@ -120,6 +137,11 @@ def summary(settings: tuple, tasks: dict, key: dict, votes: dict, paired: bool) 
             groups[setting]["paired"] = paired_counts(group)
     seconds = {role: sum(int(row["seconds"]) for row in entries.values()) for role, entries in votes.items()}
     seconds["operators"] = sum(int(r.attempt["seconds"]) for r in results)
+    people = {role: len({row["person"] for row in entries.values()}) for role, entries in votes.items()}
+    people["operators"] = 2 * len(settings)
+    for role in PREPARATION:
+        seconds[role] = sum(int(t[role + "_seconds"]) for t in tasks.values() if t[role])
+        people[role] = len({t[role] for t in tasks.values() if t[role]})
     return {
         "scope": "Fictional tasks only. No population estimate, finding of equivalence or clinical approval.",
         "mode": "paired" if paired else "oct",
@@ -127,7 +149,12 @@ def summary(settings: tuple, tasks: dict, key: dict, votes: dict, paired: bool) 
         "attempts": len(results),
         "task_counts_by_nation": Counter(t["nation"] for t in tasks.values()),
         "unique": {field: len({t[field] for t in tasks.values()}) for field in ("author", "site", "family")},
+        "answerable_concentration": {
+            s: concentration([t for t in tasks.values() if t["setting"] == s]) for s in settings
+        },
         "person_seconds": seconds,
+        "people_by_role": people,
+        "rubric_disputes": sum(t["rubric_dispute"] == "yes" for t in tasks.values()),
         "disputes": len(votes["adjudicator"]),
         "severe_flags": severe_count(votes),
         "lowest_exact_count": {s: min(g[s]["exact"] for g in groups.values()) for s in systems},

@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Open-source candidate pilot
 
-Six sources yielded 46,585 unreviewed rows with 45,294 distinct normalised spellings. Only 883 of the most frequent 20,000 English GP identifiers had a wording match. Even after adding [investigations and findings](#investigations-and-findings), matches accounted for less than 0.1% of additions in each of the `observable entity` and `procedure` groups. Test UK sources and independently commissioned work next.
+Six sources yielded 46,585 unreviewed rows with 45,294 distinct normalised spellings. Only 883 of the most frequent 20,000 English GP identifiers had a wording match. Even after adding [investigations and findings](#investigations-and-findings), matches accounted for less than 0.1% of additions in each of the `observable entity` and `procedure` groups. A [separate test on Scottish laboratory lists](laboratories.md) found nine matching spellings out of 112, seven in RxNorm.
 
 **For local research only.** No row has been approved for adoption. None of these commands allocates an `oct` identifier, edits `terms/` or transfers a review to a server. Do not add patient data. Never commit the downloads, the queue or material derived from protected comparator content.
 

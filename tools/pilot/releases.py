@@ -7,8 +7,10 @@ import os
 import re
 import tempfile
 import urllib.request
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 
 @dataclass(frozen=True)
@@ -24,6 +26,10 @@ class Asset:
             raise ValueError(f"{self.filename}: unexpected input, review the release and rights")
         return path
 
+    def chunks(self, response: BinaryIO) -> Iterator[bytes]:
+        while chunk := response.read(1024 * 1024):
+            yield chunk
+
     def fetch(self, directory: Path) -> Path:
         path = directory / self.filename
         if path.exists():
@@ -32,7 +38,7 @@ class Asset:
             with urllib.request.urlopen(self.url, timeout=90) as response:
                 if not response.geturl().startswith("https://"):
                     raise ValueError("expected HTTPS")
-                while chunk := response.read(1024 * 1024):
+                for chunk in self.chunks(response):
                     if tmp.tell() + len(chunk) > self.size:
                         raise ValueError(f"{self.filename}: unexpected size, review upstream release")
                     tmp.write(chunk)
@@ -41,6 +47,29 @@ class Asset:
                 raise ValueError(f"{self.filename}: checksum mismatch")
             os.link(tmp.name, path)  # No replacement of existing files.
         return path
+
+
+@dataclass(frozen=True)
+class ReportSection(Asset):
+    """Pin an exact section of a gov.scot publication. Other page bytes vary between requests."""
+
+    modified: str
+    start: str
+    following: str
+
+    def chunks(self, response: BinaryIO) -> Iterator[bytes]:
+        limit = 512 * 1024
+        page = response.read(limit + 1)
+        marker = self.start.encode()
+        if (len(page) > limit or page.count(marker) != 1
+                or f'name="dc.date.modified" content="{self.modified}"'.encode() not in page
+                or b'/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>' not in page):
+            raise ValueError(f"{self.filename}: review publication, date and licence")
+        begin = page.index(marker)
+        end = begin + self.size
+        if not page.startswith(self.following.encode(), end):
+            raise ValueError(f"{self.filename}: changed report section boundary")
+        yield page[begin:end]
 
 
 def digest(path: Path) -> str:
@@ -201,6 +230,25 @@ CDC_2026 = Asset(
     "cdc-2026-27.csv", CDC + "12/CDC-Activity-by-Provider-2026-27_October.csv",
     "aa1be13cb8f00280de55976208f315d47c36e8489c22507b032745446e01fa09", 1116355,
 )
+SCOTLAND = "https://www.gov.scot/publications/"
+LABORATORIES = {
+    "phase_2": ReportSection(
+        "ndog-phase-2-table-1.html", SCOTLAND + "demand-optimisation-laboratory-medicine-phase-ii-report/pages/5/",
+        "a6411533ad8b642bd06ff104f1f403b0b447fcf7b448fdf0723fa33d3dba4631", 6307,
+        "2019-11-22 09:30", "<table border=", " \n  <p>Data on individual",
+    ),
+    "phase_3": ReportSection(
+        "ndog-phase-3-appendix-b.html", SCOTLAND + "national-demand-optimisation-group-ndog-phase-3-report/pages/10/",
+        "f3f4c317b0cabc548148e9f6f7070b28cf46c484200b7467cc789d89d6049c18", 3566,
+        "2021-03-24 09:00", "<h3>10.2 Appendix B", "<h3>10.3 Appendix C",
+    ),
+    "phase_4": ReportSection(
+        "ndog-phase-4-annex-g.html",
+        SCOTLAND + "national-demand-optimisation-group-ndog-demand-optimisation-laboratory-medicine-phase-iv-report/pages/14/",
+        "38c187fb2b00bf1579ca0d16fed84f59e3d0930c9283f845804c42f2e1f7b90b", 2530,
+        "2021-10-11 09:00", "<h3>Level 2", "</div>",
+    ),
+}
 
 
 def _hospital(path: str, checksum: str, size: int) -> Asset:
@@ -267,6 +315,7 @@ GROUPS = {
     "gp-series": GP_SERIES,
     "emergency": (ECDS_2023, ECDS_2025, *GP_SERIES[1:]),
     "centres": (CDC_2025, CDC_2026),
+    "laboratories": tuple(LABORATORIES.values()),
     "hospital": tuple(asset for years in HOSPITAL.values() for pair in years.values() for asset in pair),
     "orpha-history": tuple(ORPHA_SERIES.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),

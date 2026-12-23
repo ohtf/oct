@@ -21,6 +21,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 15. [review-time.md](review-time.md) - assumptions about throughput, adjudication and maintenance, and how to use a timed sample.
 16. [centres.md](centres.md) - how a national selection transfers between diagnostic centres and how much local lists can vary.
 17. [hospital.md](hospital.md) - how rankings change with primary and secondary coding, day cases and bed days in admitted care.
+18. [laboratories.md](laboratories.md) - how the six sources compare with three Scottish laboratory lists and which UK sources remain on hold.
 
 ## How this folder relates to the rest of the repo
 

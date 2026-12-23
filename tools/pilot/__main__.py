@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    centres, dispensing, emergency, gaps, gps, history, hospital, planning, releases, review, sources,
+    centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, planning, releases, review, sources,
     study, translations, trends, triage, usage,
 )
 
@@ -114,6 +114,8 @@ def main() -> None:
     sites.set_defaults(run=lambda _: centres.analyse(releases.workspace()))
     admissions = commands.add_parser("hospital", help="Compare hospital recording by position and measure")
     admissions.set_defaults(run=lambda _: hospital.analyse(releases.workspace()))
+    labs = commands.add_parser("laboratories", help="Compare Scottish report wording with both candidate pools")
+    labs.set_defaults(run=lambda _: laboratories.analyse(releases.workspace()))
     lookup = commands.add_parser("gps", help="Count exact GP identifiers present in the January 2026 GPS")
     lookup.add_argument("file", type=Path, help="Unchanged GPS text file obtained separately")
     lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))

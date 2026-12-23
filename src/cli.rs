@@ -109,6 +109,12 @@ impl Drafts {
 enum Command {
     /// Validate and emit a deterministic research snapshot on stdout.
     Build(Data),
+    /// Compare with a previous namespace and list changes for human review.
+    Changes {
+        /// Separate directory containing a complete, validated copy of the earlier namespace.
+        #[arg(value_parser = path, value_hint = ValueHint::DirPath)]
+        previous: PathBuf,
+    },
     /// Compose a local draft .codelist without validating clinical content or releases.
     Codelist {
         #[arg(value_parser = path, value_hint = ValueHint::FilePath)]
@@ -216,6 +222,13 @@ impl Cli {
                     }
                     out
                 })
+            }
+            Command::Changes { previous } => {
+                let report = crate::changes::compare(root, previous)?;
+                match self.format {
+                    Format::Text => Ok(serde_json::to_string_pretty(&report)?),
+                    Format::Json => Ok(serde_json::to_string(&report)?),
+                }
             }
             Command::Codelist { file } => {
                 let list = crate::codelist::resolve(file)?;

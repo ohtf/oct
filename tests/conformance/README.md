@@ -13,6 +13,10 @@ SPDX-License-Identifier: CC-BY-4.0
 
 `cargo test --locked --test conformance` exercises the Rust executable. With the [wheel installed](../../tools/README.md), `python -m unittest discover -s tests -p test_mint.py` exercises the Python API in process. Both use the same Rust implementation. A separate implementation can use the fixture without Rust or Python. Review proposed changes to the expectations with the specification. No automatic golden regeneration or external data is required.
 
+## Revisions
+
+For each case in [revisions.json](revisions.json), put the `files` from `cases.json` in two separate temporary directories. Apply `replace` only to the current directory. Use `--terms CURRENT changes PREVIOUS --format json`. Check `changes` against `expected` or require the specified failure with no partial output. Verify the log and snapshot digests against the [documented bytes](../../tools/README.md#reviewing-a-revision). All strings and evidence are synthetic. Both adapters run these cases.
+
 ## Codelists
 
 The hand-written [synthetic lists](codelists/) exercise [CL001 to CL008](../../spec/codelists.md). The expected rows give the qualified reference, display, source slug and one-based physical line, in effective membership order. No numeric string is asserted to be an assigned SCTID. Run `s/test --test conformance` and `s/test-python` to exercise these expectations. With the wheel and an independent `sct` installed, run `python -m tools.check_sct` to compare the classic list and check that older readers reject the extension. It reads only fixtures and needs no clinical database.

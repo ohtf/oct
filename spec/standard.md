@@ -87,4 +87,6 @@ All terminology files are **UTF-8**. Tooling MUST verify this and MUST reject or
 
 The [Rust reference tool](../tools/README.md) and Python bindings share a single library. Its JSON build contains `schema: 1`, `status: "research-only"` and an array of `concepts`, sorted by canonical identifier. Each contains `identifier`, `created`, `descriptions` (language to ordered lines), `active`, `origin` and `credits`. A failed validation emits no partial snapshot. The text view is a TSV for local inspection and omits provenance. Keep the complete register with any reviewed data.
 
+`changes PREVIOUS` compares the selected namespace with a separate earlier directory. It validates both, checks that the creation log preserves the earlier assignments and [reports changes](../tools/README.md#reviewing-a-revision) for human review. A current description can have a valid credit even if its intended meaning has changed. Always review both versions.
+
 The [conformance suite](../tests/conformance/README.md) defines expectations shared by the executable and the installed Python wheel.

@@ -16,7 +16,7 @@ use time::{Date, OffsetDateTime, macros::format_description};
 use crate::{assignments, namespace};
 
 /// The provisional record for a single concept. Checks across files require `oct validate`.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Record {
     pub active: bool,
@@ -25,7 +25,7 @@ pub struct Record {
     pub credits: Vec<Credit>,
 }
 
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Credit {
     #[schemars(regex(pattern = r"^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2}|-[0-9]{3})?$"))]
@@ -39,7 +39,7 @@ pub struct Credit {
     pub origin: Option<Origin>,
 }
 
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema, PartialEq)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Origin {
     Crowdsourced {
@@ -52,7 +52,7 @@ pub enum Origin {
 }
 
 /// Each licence still requires a human check of exclusions and field-level rights.
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema, PartialEq)]
 pub enum Licence {
     #[serde(rename = "CC0-1.0")]
     Cc0,
@@ -62,7 +62,7 @@ pub enum Licence {
     OglUk,
 }
 
-#[derive(Debug, Deserialize, Serialize, JsonSchema)]
+#[derive(Debug, Deserialize, Serialize, JsonSchema, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Source {
     #[schemars(length(min = 1))]

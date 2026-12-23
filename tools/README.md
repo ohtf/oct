@@ -19,6 +19,7 @@ Use `--terms PATH` to select a different namespace, then `OCT_TERMS` if no flag 
 | Command | Behaviour |
 | --- | --- |
 | `oct build` | Validate everything before emitting a TSV for inspection. `--format json` includes the full provenance register, inactive concepts and `research-only` status. Use `--baseline-log PATH` to check history. |
+| `oct changes PREVIOUS` | Compare the selected namespace with a separate earlier namespace directory. Print the identifiers, activity and description or evidence changes that need review. See [reviewing a revision](#reviewing-a-revision). |
 | `oct codelist FILE` | Compose an offline [draft `.codelist`](../spec/codelists.md) and print JSON. `oct_terminology.codelist(path)` returns the same result. This structural check ignores `--terms` and never looks up a clinical release. |
 | `oct completions install --shell zsh` | Create `~/.zfunc/_oct`. Put `fpath=(~/.zfunc $fpath)` before `compinit` in your shell setup. Omit `--shell` for detection, use `--dir PATH` for a different location or `--dry-run` to preview. Existing files and shell profiles are left alone. `oct completions bash` prints the script. Also supports fish, PowerShell and Elvish. |
 | `oct find --lang en-GB QUERY` | Validate, then match a substring of the identifier or any description. Return at most one hit per active concept in that exact language. Use `--include-inactive` for historical lookup. |
@@ -34,6 +35,19 @@ Use `--terms PATH` to select a different namespace, then `OCT_TERMS` if no flag 
 `--format json` gives structured data on stdout. The default is `--format text`. Failures write a diagnostic to stderr. The executable exits 0 on success (including no hits), 1 on an operation failure and 2 on invalid arguments. `search` and `similar` default to `en-GB` and accept `--lang` or `--directory`. Both fail on unreadable input. Similarity ignores unrelated files. Unlike the former Python implementation, the tool rejects invalid language tags and unparseable or duplicate assignments before writing.
 
 Use `build --format json` for interchange. Keep identifiers as strings. The text view is for terminal inspection. In spreadsheets disable formula evaluation, set columns to text before importing and check the export against the original. [Number detection can silently change an identifier](../spec/namespace-decisions.md#spreadsheet-interchange), even in a quoted field.
+
+## Reviewing a revision
+
+Take two frozen, complete profile 1 directories from independently checked revisions. Use `./oct --terms CURRENT changes PREVIOUS --format json` or `oct_terminology.changes(current, previous)`. Both directories must validate. A missing assignment, edited earlier log line or invalid credit stops comparison. The [first historical contribution](../spec/standard.md#provenance-register) predates this profile. Use its Git history and the earlier log directly for that initial check.
+
+The report gives SHA-256 of each exact log (`log_sha256`) and each `build --format json` output including the final LF (`build_sha256`). The pilot's private `snapshot_sha256` uses a different encoding, with sorted JSON keys. Keep the correct hashes with the Git revisions and the review. A digest only identifies the bytes. Restrict access to the report, which contains identifiers and may disclose changes to a private proposal.
+
+- `active_before: null` indicates a new assignment. A Boolean change indicates withdrawal or reactivation. Existing inactive concepts count too.
+- `origin_changed` on a concept flags a change to its own evidence. `credit_sequence_changed` flags a change in the sequence of language and position pairs in the credits array.
+- Each changed description has a language, one-based position and `wording` (`added`, `removed`, `replaced` or `unchanged`). Position 1 is preferred. A change in order can replace several positions. `origin_changed` here compares the evidence for this position, including whether it inherits the concept origin. Adding or removing a position changes its evidence.
+- For a new or replaced active description and on reactivation, `previous_identifiers` lists other assignments that had the same [folded spelling](../spec/standard.md#identity-and-descriptions) in that language in the earlier directory. This includes inactive assignments. Earlier releases, synonyms and other languages still need checking.
+
+Review both complete records with `resolve` and inspect the Git diff. The comparison ignores JSON formatting and description line endings. It cannot detect a change of intended meaning with no change to the records. A successful comparison, even with no changes, provides no clinical or rights decision. The [R12 hold](../spec/contributions.md#current-enforcement) remains in force.
 
 ## Working with a draft
 

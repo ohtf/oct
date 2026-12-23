@@ -13,7 +13,7 @@ use unicode_normalization::UnicodeNormalization;
 use crate::assignments::{self, require_plain, valid_id};
 use crate::provenance::Record;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, PartialEq)]
 pub struct Concept {
     pub identifier: String,
     pub created: String,
@@ -145,6 +145,11 @@ pub fn folded(text: &str) -> String {
 impl Snapshot {
     /// Read all inputs before exposing any output. A failed validation yields no partial build.
     pub fn load(root: &Path, baseline: Option<&Path>) -> Result<Self> {
+        Self::load_with_log(root, baseline).map(|(snapshot, _)| snapshot)
+    }
+
+    /// Keep the exact log used to build the snapshot when comparing two frozen directories.
+    pub(crate) fn load_with_log(root: &Path, baseline: Option<&Path>) -> Result<(Self, String)> {
         require_plain(root)?;
         let log = read_text(&root.join("terms"))?;
         let assigned = assignments::checked_history(&log, baseline)?;
@@ -211,10 +216,11 @@ impl Snapshot {
                 record,
             });
         }
-        Ok(Self {
+        let snapshot = Self {
             schema: 1,
             status: "research-only",
             concepts,
-        })
+        };
+        Ok((snapshot, log))
     }
 }

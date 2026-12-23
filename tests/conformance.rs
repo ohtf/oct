@@ -118,6 +118,51 @@ fn portable_cases() -> Result<()> {
 }
 
 #[test]
+fn portable_revision_cases() -> Result<()> {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("conformance/revisions.json"))?;
+    let dir = tempfile::tempdir()?;
+    let prior = dir.path().join("previous");
+    let files = &suite()["files"];
+    setup(&prior, files)?;
+    for case in cases {
+        let current = tempfile::tempdir()?;
+        setup(current.path(), files)?;
+        setup(current.path(), &case["replace"])?;
+        let output = Command::new(env!("CARGO_BIN_EXE_oct"))
+            .arg("--terms")
+            .arg(current.path())
+            .args(["changes", "--format=json"])
+            .arg(&prior)
+            .output()?;
+        let name = &case["name"];
+        let error = String::from_utf8(output.stderr)?;
+        if let Some(expected) = case["error"].as_str() {
+            assert!(!output.status.success(), "{name}");
+            assert!(output.stdout.is_empty(), "{name}");
+            assert!(error.contains(expected), "{name}: {error}");
+        } else {
+            assert!(output.status.success(), "{name}: {error}");
+            let report: Value = serde_json::from_slice(&output.stdout)?;
+            assert_eq!(report["verification"], "structural-only");
+            assert_eq!(report["changes"], case["expected"], "{name}");
+            for (label, path) in [("previous", prior.as_path()), ("current", current.path())] {
+                let snapshot = Command::new(env!("CARGO_BIN_EXE_oct"))
+                    .arg("--terms")
+                    .arg(path)
+                    .args(["build", "--format=json"])
+                    .output()?;
+                assert!(snapshot.status.success());
+                assert_eq!(
+                    report[label]["build_sha256"],
+                    oct::provenance::hash(&snapshot.stdout)
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn snapshot_preserves_inactive_concepts_and_credits_in_identifier_order() -> Result<()> {
     let dir = tempfile::tempdir()?;
     setup(dir.path(), &suite()["files"])?;

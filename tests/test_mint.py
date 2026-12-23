@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Test the installed wheel against the same cases as the reference binary."""
 
+import hashlib
 import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -49,6 +50,91 @@ class BindingTests(unittest.TestCase):
                     self.assertIn(case["error"], str(raised.exception))
                 else:
                     self.assertEqual(oct.run("--terms", root, *case["args"]), case["expected"])
+
+    def test_revision_cases(self):
+        write_fixture(self.root, self.suite["files"])
+        cases = json.loads((Path(__file__).parent / "conformance/revisions.json").read_text("utf-8"))
+        for case in cases:
+            with self.subTest(case=case["name"]), TemporaryDirectory() as tmp:
+                current = Path(tmp)
+                write_fixture(current, self.suite["files"])
+                write_fixture(current, case["replace"])
+                if "error" in case:
+                    with self.assertRaisesRegex(ValueError, case["error"]):
+                        oct.changes(current, self.root)
+                    continue
+                result = oct.changes(current, self.root)
+                self.assertEqual(result["schema"], 1)
+                self.assertEqual(result["status"], "research-only")
+                self.assertEqual(result["verification"], "structural-only")
+                self.assertEqual(result["changes"], case["expected"])
+                for label, path in (("previous", self.root), ("current", current)):
+                    log = (path / "terms").read_bytes()
+                    snapshot = oct.build(path)
+                    payload = json.dumps(snapshot, ensure_ascii=False, separators=(",", ":")) + "\n"
+                    self.assertEqual(result[label], {
+                        "concepts": len(snapshot["concepts"]), "log_sha256": hashlib.sha256(log).hexdigest(),
+                        "build_sha256": hashlib.sha256(payload.encode()).hexdigest(),
+                    })
+                self.assertEqual(result, oct.changes(current, self.root))
+
+    def test_revisions_require_a_separate_valid_namespace(self):
+        write_fixture(self.root, self.suite["files"])
+        with self.assertRaisesRegex(ValueError, "separate previous"):
+            oct.changes(self.root, self.root / "en-GB" / "..")
+        previous = self.root.parent / "previous"
+        write_fixture(previous, self.suite["files"])
+        self.assertEqual(oct.changes(self.root, previous)["changes"], [])
+        (previous / "ja-JP/aaaaaa.oct").write_text("Invalid", "utf-8")
+        with self.assertRaisesRegex(ValueError, "previous namespace.*stale provenance"):
+            oct.changes(self.root, previous)
+
+    def test_credit_order_and_inheritance_on_prior_assignments(self):
+        write_fixture(self.root, self.suite["files"])
+        prior = self.root.parent / "prior"
+        write_fixture(prior, self.suite["files"])
+        path = "provenance/aaaaaa.json"
+        record = self.suite["files"][path]
+        record["credits"].reverse()
+        write_fixture(self.root, {path: record})
+        change, = oct.changes(self.root, prior)["changes"]
+        self.assertTrue(change["credit_sequence_changed"])
+        self.assertEqual(change["descriptions"], [])
+        record["credits"].reverse()
+        record["origin"]["contributor"] = "New"
+        write_fixture(self.root, {path: record})
+        change, = oct.changes(self.root, prior)["changes"]
+        self.assertTrue(change["origin_changed"])
+        self.assertFalse(change["credit_sequence_changed"])
+        self.assertEqual(change["descriptions"], [
+            {"language": "en-GB", "position": n, "origin_changed": True,
+             "wording": "unchanged", "previous_identifiers": []} for n in (1, 2)
+        ])
+        path = "provenance/bbbbbb.json"
+        record = self.suite["files"][path]
+        record["origin"]["licence"] = "CC-BY-4.0"
+        write_fixture(self.root, {path: record})
+        _, inactive = oct.changes(self.root, prior)["changes"]
+        self.assertEqual(inactive["identifier"], "bbbbbb")
+        self.assertFalse(inactive["active_after"])
+        self.assertTrue(inactive["origin_changed"])
+        self.assertTrue(inactive["descriptions"][0]["origin_changed"])
+
+    def test_reactivation_checks_previous_uses_even_if_no_text_changed(self):
+        files = self.suite["files"]
+        files["en-GB/bbbbbb.oct"] = "ALPHA"
+        files["provenance/bbbbbb.json"]["credits"][0]["sha256"] = hashlib.sha256(b"ALPHA").hexdigest()
+        previous = self.root.parent / "previous"
+        write_fixture(previous, files)
+        files["provenance/aaaaaa.json"]["active"] = False
+        files["provenance/bbbbbb.json"]["active"] = True
+        write_fixture(self.root, files)
+        withdrawn, active = oct.changes(self.root, previous)["changes"]
+        self.assertFalse(withdrawn["active_after"])
+        self.assertEqual(active["descriptions"], [
+            {"language": "en-GB", "position": 1, "wording": "unchanged", "origin_changed": False,
+             "previous_identifiers": ["aaaaaa"]}
+        ])
 
     def test_lookup_and_baseline(self):
         write_fixture(self.root, self.suite["files"])

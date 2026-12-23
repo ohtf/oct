@@ -25,6 +25,11 @@ def build(terms, *, baseline_log=None):
     return run("--terms", terms, "build", *options)
 
 
+def changes(terms, previous):
+    """Return changes since a separate, validated namespace for independent review."""
+    return run("--terms", terms, "changes", "--", previous)
+
+
 def codelist(path):
     """Compose local draft files. No release, clinical or rights checks."""
     return run("codelist", "--", path)

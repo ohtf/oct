@@ -3,6 +3,7 @@
 //! Read and validate an OCT checkout without modifying its namespace.
 
 pub mod assignments;
+pub mod changes;
 pub mod cli;
 pub mod codelist;
 mod completions;

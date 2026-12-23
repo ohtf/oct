@@ -1,0 +1,108 @@
+[
+  {
+    "name":"same descriptions with different line endings",
+    "replace":{"en-GB/aaaaaa.oct":"Alpha\r\nBeta"},
+    "expected":[]
+  },
+  {
+    "name":"do not reorder valid assignments",
+    "replace":{"terms":"2026-01-02T00:00:00Z aaaaaa\n2026-01-01T00:00:00+00:00 bbbbbb\n"},
+    "error":"previous assignments"
+  },
+  {
+    "name":"do not forget an inactive assignment",
+    "replace":{"terms":"2026-01-02T00:00:00Z aaaaaa\n","en-GB/bbbbbb.oct":null,"provenance/bbbbbb.json":null},
+    "error":"previous assignments"
+  },
+  {
+    "name":"validate before comparing either copy",
+    "replace":{"en-GB/aaaaaa.oct":"Alpha\nDelta"},
+    "error":"stale provenance"
+  },
+  {
+    "name":"changing preference and losing a language despite valid updated hashes",
+    "replace":{
+      "en-GB/aaaaaa.oct":"Beta\nAlpha\n",
+      "ja-JP/aaaaaa.oct":null,
+      "provenance/aaaaaa.json":{
+        "active":true,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/one"},
+        "credits":[
+          {"language":"en-GB","position":1,"sha256":"703390318bd55aef50b7823d2b90a846debff99e6e3d401a24a921b733912a6d"},
+          {"language":"en-GB","position":2,"sha256":"b1a96dd646bccaa24cef7a3db22a6f995f05658f4f1c3272913e258c03e6fb24"}
+        ]
+      }
+    },
+    "expected":[
+      {"identifier":"aaaaaa","active_before":true,"active_after":true,"origin_changed":false,"credit_sequence_changed":true,
+       "descriptions":[
+         {"language":"en-GB","position":1,"wording":"replaced","origin_changed":false,"previous_identifiers":[]},
+         {"language":"en-GB","position":2,"wording":"replaced","origin_changed":false,"previous_identifiers":[]},
+         {"language":"ja-JP","position":1,"wording":"removed","origin_changed":true,"previous_identifiers":[]}
+       ]}
+    ]
+  },
+  {
+    "name":"new identifier takes an inactive spelling in one language only",
+    "replace":{
+      "terms":"2026-01-01T00:00:00+00:00 bbbbbb\n2026-01-02T00:00:00Z aaaaaa\n2026-01-03T00:00:00Z 000001\n",
+      "en-GB/000001.oct":"Gamma",
+      "fr/000001.oct":"Gamma",
+      "provenance/000001.json":{
+        "active":true,"origin":{"kind":"crowdsourced","contributor":"Test","evidence":"https://example.org/test"},
+        "credits":[
+          {"language":"fr","position":1,"sha256":"a8ab3d5805c9214bc66b794f599cbccd5a5958dc5a6a322ee81e3a68344c6db7"},
+          {"language":"en-GB","position":1,"sha256":"a8ab3d5805c9214bc66b794f599cbccd5a5958dc5a6a322ee81e3a68344c6db7"}
+        ]
+      }
+    },
+    "expected":[
+      {"identifier":"000001","active_before":null,"active_after":true,"origin_changed":true,"credit_sequence_changed":true,
+       "descriptions":[
+         {"language":"en-GB","position":1,"wording":"added","origin_changed":true,"previous_identifiers":["bbbbbb"]},
+         {"language":"fr","position":1,"wording":"added","origin_changed":true,"previous_identifiers":[]}
+       ]}
+    ]
+  },
+  {
+    "name":"withdrawal and reuse under an earlier identifier",
+    "replace":{
+      "provenance/aaaaaa.json":{
+        "active":false,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/one"},
+        "credits":[
+          {"language":"en-GB","position":1,"sha256":"b1a96dd646bccaa24cef7a3db22a6f995f05658f4f1c3272913e258c03e6fb24"},
+          {"language":"en-GB","position":2,"sha256":"703390318bd55aef50b7823d2b90a846debff99e6e3d401a24a921b733912a6d"},
+          {"language":"ja-JP","position":1,"sha256":"d6765296ee89e6a046727b755944e3c880ed8575861c0abb1df07cffeb231e02",
+           "origin":{"kind":"crowdsourced","contributor":"Other","evidence":"https://example.org/two"}}
+        ]
+      },
+      "en-GB/bbbbbb.oct":"ALPHA",
+      "provenance/bbbbbb.json":{
+        "active":true,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/one"},
+        "credits":[{"language":"en-GB","position":1,"sha256":"73ab66a033c267e00b7429bb256f6deb2734ebc4cd4ff5b564a8c9f9b2c8a719"}]
+      }
+    },
+    "expected":[
+      {"identifier":"aaaaaa","active_before":true,"active_after":false,"origin_changed":false,"credit_sequence_changed":false,"descriptions":[]},
+      {"identifier":"bbbbbb","active_before":false,"active_after":true,"origin_changed":true,"credit_sequence_changed":false,
+       "descriptions":[{"language":"en-GB","position":1,"wording":"replaced","origin_changed":true,"previous_identifiers":["aaaaaa"]}]}
+    ]
+  },
+  {
+    "name":"evidence changes on a translation without changing the description",
+    "replace":{
+      "provenance/aaaaaa.json":{
+        "active":true,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/one"},
+        "credits":[
+          {"language":"en-GB","position":1,"sha256":"b1a96dd646bccaa24cef7a3db22a6f995f05658f4f1c3272913e258c03e6fb24"},
+          {"language":"en-GB","position":2,"sha256":"703390318bd55aef50b7823d2b90a846debff99e6e3d401a24a921b733912a6d"},
+          {"language":"ja-JP","position":1,"sha256":"d6765296ee89e6a046727b755944e3c880ed8575861c0abb1df07cffeb231e02",
+           "origin":{"kind":"crowdsourced","contributor":"Other","evidence":"https://example.org/revised"}}
+        ]
+      }
+    },
+    "expected":[
+      {"identifier":"aaaaaa","active_before":true,"active_after":true,"origin_changed":false,"credit_sequence_changed":false,
+       "descriptions":[{"language":"ja-JP","position":1,"wording":"unchanged","origin_changed":true,"previous_identifiers":[]}]}
+    ]
+  }
+]

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import BinaryIO
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True)
@@ -21,9 +22,17 @@ class Asset:
     sha256: str
     size: int
 
+    @property
+    def separate(self) -> bool:
+        # Preserve the original source in existing manifests. Until the linking
+        # terms are resolved, use these pack addresses for provenance only.
+        host = (urlsplit(self.url).hostname or "").rstrip(".")
+        return any(host == domain or host.endswith("." + domain)
+                   for domain in ("orphacode.org", "orphadata.com", "orpha.net"))
+
     def checked(self, directory: Path) -> Path:
         path = directory / self.filename
-        if path.is_symlink() or path.stat().st_size != self.size or digest(path) != self.sha256:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size != self.size or digest(path) != self.sha256:
             raise ValueError(f"{self.filename}: unexpected input, review the release and rights")
         return path
 
@@ -33,7 +42,9 @@ class Asset:
 
     def fetch(self, directory: Path) -> Path:
         path = directory / self.filename
-        if path.exists():
+        if self.separate and not path.is_file():
+            raise ValueError(f"{self.filename}: obtain separately, see spec/pilot.md#orphanet-packs and fetch --list")
+        if self.separate or path.exists() or path.is_symlink():
             return self.checked(directory)
         with tempfile.NamedTemporaryFile(dir=directory) as tmp:
             with urllib.request.urlopen(self.url, timeout=90) as response:

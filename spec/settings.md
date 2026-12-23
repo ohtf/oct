@@ -9,7 +9,7 @@ In the latest English comparison, the first **19,316 distinct identifiers** in a
 
 This tests exact identifier reuse within existing systems. An OCT concept might express more or less than one of these identifiers. The [candidate pools](pilot.md) have a different mix, and treating descriptions as equivalent on spelling alone would be unsafe. Use these budgets to decide what to test in the [independent clinical study](clinical-pilot.md). They cannot convert a [review rate](review-time.md) into a date for competitive clinical coverage.
 
-The same ranking missed [every reported mental health presenting complaint in the SNOMED section](mental-health.md). A separate retrospective test covers five settings and 18 groups. The new field had no history in its first year.
+The same ranking fell short for [mental health secondary diagnoses](mental-health.md). A separate retrospective test covers five settings and 18 groups. The new presenting complaint field had no history in its first year.
 
 ## Allocate 20,000 places
 
@@ -25,14 +25,14 @@ At each step take the group with the lowest fraction of its own earlier counts i
 
 | Places | Earlier ranking | GP additions | Weakest GP group | Weakest coded emergency field | All items | All stock pairs | Lowest stock share at 1,000+ products |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1,000 | 15 groups | 38.72% | 34.27% | 25.65% | 65.38% | 37.98% | 24.16% |
-| 5,000 | 15 groups | 82.07% | 79.55% | 79.24% | 77.40% | 81.94% | 68.44% |
-| 10,000 | 15 groups | 92.25% | 91.40% | 90.63% | 90.90% | 92.01% | 83.54% |
-| 20,000 | GP frequency | 99.30% | 94.90% | 80.05% | 71.11% | 19.77% | 12.05% |
-| 20,000 | 13 groups | 98.42% | 97.96% | 97.17% | 79.95% | 28.65% | 17.69% |
-| 20,000 | 8 groups | 98.40% | 88.83% | 95.70% | 97.67% | 97.81% | 94.94% |
-| 20,000 | 15 groups | 97.35% | 96.75% | 95.89% | 96.77% | 96.76% | 92.74% |
-| 50,000 | 15 groups | 99.40% | 99.03% | 98.64% | 98.48% | 98.73% | 97.13% |
+| 1,000 | 15 groups | 38.72% | 34.27% | 25.65% | 65.38% | 37.98% | 20-25% |
+| 5,000 | 15 groups | 82.07% | 79.55% | 79.24% | 77.40% | 81.94% | 65-70% |
+| 10,000 | 15 groups | 92.25% | 91.40% | 90.63% | 90.90% | 92.01% | 80-85% |
+| 20,000 | GP frequency | 99.30% | 94.90% | 80.05% | 71.11% | 19.77% | 10-15% |
+| 20,000 | 13 groups | 98.42% | 97.96% | 97.17% | 79.95% | 28.65% | 15-20% |
+| 20,000 | 8 groups | 98.40% | 88.83% | 95.70% | 97.67% | 97.81% | 90-95% |
+| 20,000 | 15 groups | 97.35% | 96.75% | 95.89% | 96.77% | 96.76% | 90-95% |
+| 50,000 | 15 groups | 99.40% | 99.03% | 98.64% | 98.48% | 98.73% | 95-100% |
 
 The 20,000 across 15 groups included 12,894 identifiers seen only in the earlier GP or emergency files, 3,085 only in the earlier medicines files and 4,021 in both. Overall 8,554 identifiers occurred in both sets of earlier files. Just 413 did so in the later files. Treat this change as a reason to recheck recording practice and the scope of each extract. The files do not explain the cause.
 
@@ -116,10 +116,20 @@ python -m tools.pilot maintenance > .private/pilot/results-maintenance.json
 
 Use Python 3.13. The [register](../tools/pilot/releases.py) pins 23 public files (1.71 GB). The [comparison](../tools/pilot/settings.py) reads them locally, checks the earlier emergency counts across releases and emits aggregates only. The NHSBSA portal totals agreed with the downloads for all five PCA item totals and all ten SCMD counts of pairs, organisations, distinct products, negative rows and zero rows. `holdouts` uses the scored start year. Keep all identifiers, source descriptions, selections and maps out of authoring.
 
-With `--gps /path/to/SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.txt` the second command also checks the [separately obtained January 2026 Global Patient Set](coverage.md#reproduce-with-a-separately-obtained-package) against the latest scored files. Including inactive entries, it contained **none of the 33,655 October 2025 PCA product identifiers or 8,405 final SCMD product identifiers**. This tests exact lookup in a different edition and month. It cannot establish whether another identifier could express a related meaning.
+With `--gps /path/to/SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.txt` the second command also checks the [separately obtained January 2026 Global Patient Set](coverage.md#reproduce-with-a-separately-obtained-package) against the latest scored files. Even including inactive entries, exact lookup fell short of 1% of identifiers in each October 2025 product file. This tests a different edition and month. It cannot establish whether another identifier could express a related meaning.
 
 The [maintenance comparison](../tools/pilot/maintenance.py) reuses the same files. `static` uses the first 20,000, `annual` uses that year's 20,000, `retained` scores their union to date and `staged` adds 5,000 each round. For `add_N` compare `initial_N` at the same cumulative size. The first round starts with empty history. See [synthetic cases](../tests/test_maintenance.py).
 
-Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terms and exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions). NHS Business Services Authority Open Data, England, PCA and provisional and finalised SCMD, October 2021 to October 2025, accessed 23 December 2026. NHSBSA Copyright 2021-2026 (PCA). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. Contact NHSBSA Data Services before publishing as requested by the publisher.
+Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terms and exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions).
 
 Global Patient Set © 2026 International Health Terminology Standards Development Organisation (SNOMED International), [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/). SNOMED CT® was originally created by the College of American Pathologists. The comparison used the unmodified package. No comparator data are distributed.
+
+### Medicines sources
+
+NHS Business Services Authority. NHS Business Services Authority Open Data, England. Each October from 2021 to 2025, accessed 23 December 2026:
+
+- [Prescription Cost Analysis (PCA) Monthly Administrative Data](https://opendata.nhsbsa.net/dataset/prescription-cost-analysis-pca-monthly-data). NHSBSA Copyright 2021-2026.
+- [Provisional Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/secondary-care-medicines-data-indicative-price).
+- [Finalised Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/finalised-secondary-care-medicines-data-scmd-with-indicative-price).
+
+[Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. See the [notification request](publication.md#nhsbsa).

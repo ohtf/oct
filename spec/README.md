@@ -34,6 +34,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 28. [community.md](community.md) - how often community care activities could carry a coded observation, value and unit together.
 29. [source-history.md](source-history.md) - changes between releases, editor annotations, conflicting identifiers and historical licences in SYMP, DOID and OBI.
 30. [mesh.md](mesh.md) - what ten English MeSH editions add to the spelling comparisons and which frequent matches lose uniqueness.
+31. [publication.md](publication.md) - how to check permissions, notices, denominators and what a reader could infer from several reports together.
 
 ## How this folder relates to the rest of the repo
 

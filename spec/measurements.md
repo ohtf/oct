@@ -17,14 +17,14 @@ The table shows the number of GP identifiers with matching wording and the perce
 | --- | ---: | ---: | ---: | ---: |
 | All 174,909 | 4,880 (1.804%) | 437 (14.048%) | 5,286 (15.849%) | 4,071 (11.429%) |
 | Most frequent 20,000 | 883 (1.796%) | 206 (14.104%) | 1,082 (15.898%) | 918 (11.463%) |
-| Observable entity, 11,199 | 12 (0.069%) | 156 (32.706%) | 167 (32.773%) | 143 (22.776%) |
+| Observable entity, 11,199 | Below 0.1% | About 33% | 167 (32.773%) | 143 (22.776%) |
 | Procedure, 36,737 | 154 (0.094%) | 256 (0.590%) | 383 (0.676%) | 328 (0.561%) |
-| Finding, 31,433 | 291 (2.743%) | 2 (below 0.001%) | 293 (2.743%) | 266 (2.628%) |
-| Disorder, 54,122 | 3,146 (33.368%) | 3 (0.005%) | 3,148 (33.373%) | 2,466 (28.658%) |
+| Finding, 31,433 | 291 (2.743%) | Below 0.1% | About 3% | 266 (2.628%) |
+| Disorder, 54,122 | 3,146 (33.368%) | Below 0.1% | About 33% | 2,466 (28.658%) |
 
-CMO matched 728,913,060 of 2,784,512,742.5 estimated observation additions. The [rounding and suppression test](coverage.md#english-general-practice) gives 26.1769% to 26.1779% rounded outwards. Requiring verbatim agreement after suffix removal left only one identifier with 1,870 additions. Folding the first character alone recovered all 144. With the same 2026 source held fixed, normalised matches ranged from 25.82% to 28.49% in the seven annual files starting in 2019. This uses later material retrospectively.
+CMO matched 728,913,060 of 2,784,512,742.5 estimated observation additions. The [rounding and suppression test](coverage.md#english-general-practice) gives 26.1769% to 26.1779% rounded outwards. Almost all matches depended on the treatment of initial capitalisation. With the same 2026 source held fixed, normalised matches ranged from 25.82% to 28.49% in the seven annual files starting in 2019. This uses later material retrospectively.
 
-MMO matched no observations and 0.255% of procedure additions. MAxO matched 0.408% of procedures. Its apparent 8.1843% of observation additions fell to 0.0005% with two-sided uniqueness. Seven observations sharing wording with MAxO's pattern file accounted for 8.1818 percentage points. None of the seven passed the uniqueness test. The separate 573 Unit Ontology names matched 47 GP identifiers, including no observations, and only 0.0020% of all additions. Never infer a test, result or unit from a shared spelling.
+MMO matched 0.255% of procedure additions and MAxO 0.408%. MAxO's apparent 8.18% of observation additions fell below 0.01% with two-sided uniqueness. Almost all this volume came from a few observations sharing wording with MAxO's pattern file. The separate 573 Unit Ontology names matched 47 GP identifiers and only 0.0020% of all additions. Never infer a test, result or unit from a shared spelling. Keep [small differences and overlaps](publication.md#disclosure-review) private.
 
 ## How much depends on the evidence rule?
 
@@ -44,11 +44,11 @@ For CMO alone, uniqueness reduced the 144 matches to 132 (22.7593%). Requiring s
 
 ## Emergency care and laboratory lists
 
-Apply the [same A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) to all five national fields in 2025-26, keeping missing displays in each coded denominator. The three sources added five of 52 investigation identifiers (546,472 of 59,794,972 counts, 0.914%) and two of 80 treatments (23,182 of 34,485,779, 0.067%). Only two investigations remained unique (242,035 counts, 0.405%). None of the three matched a chief complaint. Across nine sources, the first and secondary diagnosis shares were 22.81% and 29.01% respectively.
+Apply the [same A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) to all five national fields in 2025-26, keeping missing displays in each coded denominator. Across nine sources the matched shares stayed below 1% of coded investigations and treatments. The first and secondary diagnosis shares were about 23% and 29% respectively.
 
-MMO matched one of the [112 Scottish laboratory spellings](laboratories.md), already in the six-source result. CMO, MAxO and the unit control matched none. The combined result stayed at nine. Prioritise independently commissioned work on procedures and findings. Test method, specimen, unit, scale and whether a user is asking for a test or recording a result in the [clinical pilot](clinical-pilot.md).
+Across nine sources fewer than 10% of the [112 Scottish laboratory spellings](laboratories.md) matched. Prioritise independently commissioned work on procedures and findings. Test method, specimen, unit, scale and whether a user is asking for a test or recording a result in the [clinical pilot](clinical-pilot.md).
 
-The separate [alternative description test](alternatives.md#emergency-care-and-laboratory-lists) matched five further investigations, accounting for 24.98% of coded counts. One match in the MAxO pattern file accounted for 11.69 percentage points alone. Check the source of each alternative independently of the preferred name.
+The separate [alternative description test](alternatives.md#emergency-care-and-laboratory-lists) matched a few further investigations, accounting for about a quarter of coded counts. This includes wording from a pattern file. Check the source of each alternative independently of the preferred name.
 
 ## Reproduce privately
 
@@ -59,7 +59,7 @@ python3.13 -m tools.pilot fetch measurements
 python3.13 -m tools.pilot measurements > .private/pilot/results-measurements.json
 ```
 
-The [register](../tools/pilot/releases.py) pins 39 files and sections across the three downloads. Only `fetch` downloads data. The [comparison](../tools/pilot/measurements.py) returns aggregates with digests. Keep source records and all comparator wording, rankings and possible links out of authoring. [Synthetic cases](../tests/test_measurements.py) cover collisions, concentration, historical exclusions and evidence. Counts for different sources overlap and cannot be added.
+The [register](../tools/pilot/releases.py) pins 39 files and sections across the three groups. Obtain the [Orphanet packs separately](pilot.md#orphanet-packs). Only `fetch` downloads data. The [comparison](../tools/pilot/measurements.py) returns aggregates with digests. Keep source records and all comparator wording, rankings and possible links out of authoring. [Synthetic cases](../tests/test_measurements.py) cover collisions, concentration, historical exclusions and evidence. Counts for different sources overlap and cannot be added.
 
 ## Sources and rights
 
@@ -68,3 +68,5 @@ Rat Genome Database contributors, [CMO](https://github.com/rat-genome-database/C
 MAxO contributors, [Medical Action Ontology](https://github.com/monarch-initiative/MAxO/tree/v2026-01-15), releases above, [CC BY 4.0](https://github.com/monarch-initiative/MAxO/blob/v2026-01-15/LICENSE). Unit Ontology contributors, [12 October 2026](https://github.com/bio-ontology-research-group/unit-ontology/tree/v2026-10-12), [CC BY 4.0](https://github.com/bio-ontology-research-group/unit-ontology/blob/v2026-10-12/LICENSE.md). Accessed 23 December 2026. Selected native names, checked evidence and normalised spelling locally. No source records distributed. See also the [six source notices](pilot.md#source-notices).
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. Scottish Government, Crown copyright, [publications and third-party exclusions](laboratories.md). See [NHS England terms and exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions).
+
+**Courtesy of the U.S. National Library of Medicine.** RxNorm Current Prescribable Content, 7 December 2026. These comparisons do not reflect the most current or accurate data available from NLM. No endorsement implied. Retain the [RxNorm statement and citation](pilot.md#articles-and-other-sources).

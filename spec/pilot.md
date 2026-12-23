@@ -13,11 +13,15 @@ These figures use preferred names. [Adding alternative descriptions](alternative
 
 **For local research only.** No row has been approved for adoption. None of these commands allocates an `oct` identifier, edits `terms/` or transfers a review to a server. Do not add patient data. Never commit the downloads, the queue or material derived from protected comparator content.
 
+**Courtesy of the U.S. National Library of Medicine.** RxNorm Current Prescribable Content, 7 December 2026 and [earlier releases](#check-19-rxnorm-releases). These fixed comparisons do not reflect the most current or accurate data available from NLM. No endorsement implied. Keep the [source notices](#source-notices) with the results and check [publication and disclosure](publication.md) before sharing anything.
+
 ## Reproduce the harvest
 
-Use Python 3.13 from the checkout root. `gaps`, `alternatives`, `revision` and the separate [original authoring pilot](authoring.md) need the [installed Python bindings](../tools/README.md#python-313). Only `fetch` makes network requests. It retrieves the specified group into `.private/pilot/`, verifies lengths and SHA-256 against [the release register](../tools/pilot/releases.py) and refuses to replace changed inputs. Some URLs roll forward. If a check fails, verify the new release, authorship, rights, exclusions and field layout before changing the register.
+Use Python 3.13 from the checkout root. `gaps`, `alternatives`, `revision` and the separate [original authoring pilot](authoring.md) need the [installed Python bindings](../tools/README.md#python-313). Check rights before obtaining any inputs. Run `fetch GROUP --list` offline first. Place the [separately obtained Orphanet packs](#orphanet-packs) under `.private/pilot/` with the indicated filenames. `fetch GROUP` checks these before downloading any other missing files. It verifies lengths and SHA-256 against [the release register](../tools/pilot/releases.py) and refuses to replace changed inputs. Some URLs roll forward. If a check fails, verify the new release, authorship, rights, exclusions and field layout before changing the register.
 
 ```bash
+python -m tools.pilot fetch candidates --list
+# Check permission and supply every input marked "separate": true.
 python -m tools.pilot fetch candidates
 python -m tools.pilot candidates
 python -m tools.pilot candidates --queue first-review --sample 500 --retrieved "$(date -u +%F)"
@@ -31,10 +35,10 @@ Use the actual download date for `--retrieved`. The example assumes all releases
 | --- | ---: | ---: | --- |
 | [Symptom Ontology](https://github.com/DiseaseOntology/SymptomOntology/releases/tag/v2026-07-30) | 895 | 821 | Native active `SYMP` names, [CC0](https://github.com/DiseaseOntology/SymptomOntology/blob/v2026-07-30/License) |
 | [Human Disease Ontology](https://github.com/DiseaseOntology/HumanDiseaseOntology/releases/tag/v2026-11-30) | 12,468 | 9,079 | Native active `DOID` names from the base file, [CC0](https://github.com/DiseaseOntology/HumanDiseaseOntology/blob/v2026-11-30/LICENSE) |
-| [Orphanet](https://www.orphacode.org/pack-nomenclature/) | 6,316 | 4,892 | English name, active, flag 1, disorder level, [CC BY 4.0](https://www.orphacode.org/legal-notice/) |
+| [Orphanet](#orphanet-packs) | 6,316 | 4,892 | English name, active, flag 1, disorder level, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [RxNorm Current Prescribable Content](https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html) | 21,093 | [6,100](#check-19-rxnorm-releases) in a separate check | NLM normalised English strings only, unsuppressed, `IN`, `MIN`, `PIN`, `DF`, `SCD`. Preserve RXCUI, RXAUI and type. [US public domain](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html) |
 
-For historical checks compare the active native names in [SYMP](https://github.com/DiseaseOntology/SymptomOntology/tree/3e608fc859ddac8aa09b4b370845ea295ed81323) and [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/db7df3ba24270dcb20368beeeec79b9004173f8f) and all English names in the [2019 Orphanet pack](https://www.orphacode.org/pack-nomenclature/). A matching pair establishes only that both endpoints contained the same string and identifier. Check the [SYMP and DOID editor files](#trace-symp-and-doid-names) and [Orphanet releases](#check-eight-orphanet-releases) for intermediate changes. Check generated composites and third-party inputs individually or obtain a statement covering a precise set of fields.
+For historical checks compare the active native names in [SYMP](https://github.com/DiseaseOntology/SymptomOntology/tree/3e608fc859ddac8aa09b4b370845ea295ed81323) and [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/db7df3ba24270dcb20368beeeec79b9004173f8f) and all English names in the [2019 Orphanet pack](#orphanet-packs). A matching pair establishes only that both endpoints contained the same string and identifier. Check the [SYMP and DOID editor files](#trace-symp-and-doid-names) and [Orphanet releases](#check-eight-orphanet-releases) for intermediate changes. Check generated composites and third-party inputs individually or obtain a statement covering a precise set of fields.
 
 The extractor omits imported classes, maps, alternate names, definitions, branded RxNorm types and packs. It keeps source wording intact, including a non-breaking space flagged for review. The comparison key uses NFC, Unicode case folding and folded whitespace. There are 1,221 spellings shared by multiple candidates. Word order and capitalisation can change meaning. The second index sorts whitespace-delimited tokens to suggest further comparisons. Neither index merges records.
 
@@ -133,7 +137,7 @@ python -m tools.pilot fetch orpha-history
 python -m tools.pilot orpha-history first-review --route history-2019-26 --retrieved "$(date -u +%F)"
 ```
 
-Among 6,316 current candidates, 4,892 had the same identifier and preferred name at both endpoints. Checking all [eight annual packs](https://www.orphacode.org/pack-nomenclature/) left 4,888 with the same wording each year. Of these, 4,836 passed the status, flag and classification level checks every year, and 4,810 also retained the same `DisorderType` identifier. The 50 cases in `trace-first.txt` met all five checks at every snapshot. They were selected for endpoint agreement, so this result cannot estimate a rate for other entries.
+Among 6,316 current candidates, 4,892 had the same identifier and preferred name at both endpoints. Checking all [eight annual packs](#orphanet-packs) left 4,888 with the same wording each year. Of these, 4,836 passed the status, flag and classification level checks every year, and 4,810 also retained the same `DisorderType` identifier. The 50 cases in `trace-first.txt` met all five checks at every snapshot. They were selected for endpoint agreement, so this result cannot estimate a rate for other entries.
 
 The 2020 ZIP declares 10,469 records and contains 10,468. Changing just that count in memory reproduces the [publisher's 6 July XML](https://github.com/orphanet-rare-diseases-issues/RD-CODE/blob/0653d7d1b66cf1c9ae9533174e5af388b7221026/ORPHAnomenclature/ORPHAnomenclature_en.xml) byte for byte. The command checks this digest before continuing. Omitting 2020 would give 4,811 matches on all fields. The 2019 ZIP lacks the licence element found from 2020 onwards. The [publisher's copy under CC BY 4.0](https://github.com/orphanet-rare-diseases-issues/RD-CODE/tree/40ac22a889415419931291b63068fbd9b29cf1b8) has the same 10,352 identifiers and names. Four inactive status strings differ. Use the ZIP consistently and check the actual rights of each proposed contribution.
 
@@ -150,7 +154,7 @@ The 2020 ZIP declares 10,469 records and contains 10,468. Changing just that cou
 
 In 2026, 429 rows would need inspection on these criteria, even though the selection grew by only 114. Leaving a selection never authorises withdrawal of an OCT concept. Look for splits, mergers and changed meanings separately. A change between snapshots could go undetected.
 
-The private `history.jsonl` records only the selected keys, hashes of each parsed UTF-8 name, inclusion and agreement flags. The adjacent manifest records the input and output hashes. Neither file changes a review decision. The [Orphanet production procedure](https://www.orphadata.com/docs/eproc_disease_inventory_R1_Nom_Dis_EP_05.pdf) describes English editing by information scientists and review by committee or experts (June 2023, version 05, pp. 3, 6, 14-15). It cannot certify the origin of a particular description. Seek field-specific evidence from the publisher or a trace to the individual authors.
+The private `history.jsonl` records only the selected keys, hashes of each parsed UTF-8 name, inclusion and agreement flags. The adjacent manifest records the input and output hashes. Neither file changes a review decision. The [Orphanet production procedure](#orphanet-packs) describes English editing by information scientists and review by committee or experts (June 2023, version 05, pp. 3, 6, 14-15). It cannot certify the origin of a particular description. Seek field-specific evidence from the publisher or a trace to the individual authors.
 
 ### What two expert publications establish
 
@@ -204,7 +208,7 @@ In each interval, count an identifier once if it enters, leaves, changes name, c
 
 For the 125 sampled keys, `history.jsonl` records each selected row's one-based line, type, atom identifier, SHA-256 of the verbatim UTF-8 `STR` and exact agreement with the current wording. A missing selection gives `null`. The original candidate manifest and `same_in_2019` fields stay unchanged. Neither absence nor a changed atom identifies a withdrawal, replacement or change of meaning. [NLM's technical documentation §11.5](https://www.nlm.nih.gov/research/umls/rxnorm/docs/techdoc.html) describes mergers, remapping, splits and archiving.
 
-[Nelson et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3128404/) describe algorithmic matching and human editing in 2011. The [current production overview](https://www.nlm.nih.gov/research/umls/rxnorm/overview.html) explains how a generic product name combines ingredient, strength and dose form. Neither establishes how a particular 2026 string was written. Confirm the process, human authorship and any third-party inputs with NLM. [Q-POP-4](queries.md#population-and-provenance-q-pop-) remains open.
+[Nelson et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3128404/) describe algorithmic matching and human editing in 2011. The [current production overview](https://www.nlm.nih.gov/research/umls/rxnorm/overview.html) explains how a generic product name combines ingredient, strength and dose form. Neither establishes how a particular 2026 string was written. [NLM](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html) expressly permits copying and distribution of its public-domain normalised names and codes within and outside the US. Check authorship, supplier and contractor inputs, adaptation, database rights and [downstream obligations](https://www.nlm.nih.gov/databases/download/terms_and_conditions.html) separately. Do not substitute CC0 for that statement. [Q-POP-4](queries.md#population-and-provenance-q-pop-) remains open.
 
 The [six-source comparison](review-time.md#what-survives-repeated-checks) applies each selection at every checked date. It compares the impact on the 20,000-meaning forecast with the separate impact on GP and emergency spelling matches. The source selections never use NHS recording frequency.
 
@@ -310,7 +314,7 @@ python -m tools.pilot fetch translations
 python -m tools.pilot translations --queue languages-2026 --retrieved "$(date -u +%F)"
 ```
 
-Use the date the packs were downloaded. Join the eight other July 2026 [language packs](https://www.orphacode.org/pack-nomenclature/) to the 6,316 selected English Orphanet records by source identifier. Check activity and disorder level in each pack and inspect the declared language on each preferred name. Exclude English fallbacks. Quarantine unexpected control characters and outer whitespace without correcting the source. Preserve internal non-breaking spaces and flag them.
+Use the date the packs were downloaded. Join the eight other July 2026 [language packs](#orphanet-packs) to the 6,316 selected English Orphanet records by source identifier. Check activity and disorder level in each pack and inspect the declared language on each preferred name. Exclude English fallbacks. Quarantine unexpected control characters and outer whitespace without correcting the source. Preserve internal non-breaking spaces and flag them.
 
 | Pack | Available for bilingual review | English fallback | Quarantined text |
 | --- | ---: | ---: | ---: |
@@ -345,10 +349,10 @@ Remove one final space and parenthesised suffix from each 2025-26 GP description
 | Current top 20,000 | 20,000 | 798 | 1.316% | 883 | 1.796% |
 | Disorder | 54,122 | 3,017 | 32.870% | 3,146 | 33.368% |
 | Finding | 31,433 | 239 | 2.585% | 291 | 2.743% |
-| Observable entity | 11,199 | 4 | 0.066% | 12 | 0.069% |
-| Procedure | 36,737 | 2 | 0.031% | 154 | 0.094% |
+| Observable entity | 11,199 | Fewer than 5 | Below 0.1% | 12 | Below 0.1% |
+| Procedure | 36,737 | Fewer than 5 | Below 0.1% | 154 | 0.094% |
 
-One `record artifact` match accounted for 88.3% of the extra matched additions. A single ambiguous spelling could therefore distort the comparison. Spelling variants, omitted synonyms and differences in granularity hide genuine matches. Removing the suffix, folding case or sharing a spelling can introduce false matches. Only 789 of the 883 matches in the top 20,000 have just one candidate, which can still be wrong. These figures give neither a lower nor an upper bound on clinical coverage. Keep evaluation independent of authoring.
+The extra volume was highly concentrated. An ambiguous spelling could therefore distort the comparison. Spelling variants, omitted synonyms and differences in granularity hide genuine matches. Removing the suffix, folding case or sharing a spelling can introduce false matches. Only 789 of the 883 matches in the top 20,000 have just one candidate, which can still be wrong. These figures give neither a lower nor an upper bound on clinical coverage. Keep evaluation independent of authoring.
 
 ### How much does the spelling rule change the result?
 
@@ -363,13 +367,13 @@ The [sensitivity check](../tools/pilot/wording.py) uses the same 46,585 candidat
 | Normalised, unique on both sides | 3,743 | 745 | 1.6311% |
 | Also require verbatim agreement | 869 | 43 | 0.0182% |
 
-**Only eight observations** match uniquely on both sides. They account for 0.0162% of estimated additions in that group. The figures for disorders are 2,464 and 28.654%. Initial capitalisation accounts for much of the difference between verbatim and normalised matching. Preserve all qualifiers and case when reviewing, particularly units.
+**Fewer than ten observations** match uniquely on both sides. They account for less than 0.1% of estimated additions in that group. The figures for disorders are 2,464 and 28.654%. Initial capitalisation accounts for much of the difference between verbatim and normalised matching. Preserve all qualifiers and case when reviewing, particularly units.
 
 Even without comparing to candidates, the full GP descriptions give 330 verbatim spellings shared by 660 identifiers. After removing the suffix and normalising, 1,479 spellings belong to 2,991 identifiers accounting for 9.531% of additions. Restricting the whole calculation to the 162,569 identifiers active at year end leaves no repeated verbatim full descriptions, yet 949 spellings after suffix removal and normalisation still belong to multiple identifiers (1,903 identifiers, 7.814% of additions in this restricted population). Recalculating uniqueness in this population gives 3,636 matches accounting for 1.641% of its additions.
 
 Compare the same identifier between 2024-25 and 2025-26. Of the later file, 142,075 retained their full description verbatim. Another 34 agreed after normalisation and a further 128 after also removing the suffix. For 972, wording still differed. The remaining 31,700 identifiers were absent from the earlier file. Changed wording affected 101 of the latest top 20,000 even after the two adjustments. This comparison cannot distinguish a change of meaning from an editorial correction. [Synthetic controls](../tests/test_wording.py) exercise the distinctions.
 
-The [five-field A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) uses the same candidates. It found normalised matches for 47.78% of coded complaints but none for investigations or treatment. Even the two NHS publications can give different displays for the same identifier.
+The [five-field A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) uses the same candidates. Normalised matches accounted for 47.78% of coded complaints and less than 1% in each of investigations and treatment. Even the two NHS publications can give different displays for the same identifier.
 
 ## Medicines: separate the ingredient from the presentation
 
@@ -378,7 +382,7 @@ python -m tools.pilot fetch dispensing
 python -m tools.pilot dispensing
 ```
 
-Sum `ITEMS` in [NHSBSA October 2026 Prescription Cost Analysis](https://opendata.nhsbsa.net/api/3/action/package_show?id=prescription-cost-analysis-pca-monthly-data) by original BNF presentation before any join. Compare direct and generic-equivalent keys separately to the [same month's mapping](https://opendata.nhsbsa.net/api/3/action/package_show?id=bnf-snomed-mapping). Filter to `Presentation` and `VMP`. Every original presentation contributes once per scenario. Keep absent and multi-valued links, including two conflicting generic keys, in the denominator.
+Sum `ITEMS` in [NHSBSA October 2026 Prescription Cost Analysis](https://opendata.nhsbsa.net/api/3/action/package_show?id=prescription-cost-analysis-pca-monthly-data) by original BNF presentation before any join. Compare direct and generic-equivalent keys separately to the [same month's mapping](https://opendata.nhsbsa.net/api/3/action/package_show?id=bnf-snomed-mapping). Filter to `Presentation` and `VMP`. Every original presentation contributes once per scenario. Keep absent, conflicting and multi-valued links in the denominator.
 
 Of 120,111,024 items across 20,736 presentations and 1,779 chemical codes, 80.63% of items had a single virtual product link directly and 95.79% via the reported generic equivalent. In the latter analysis 85,296,270 items (71.01% of all items) had a single link and a virtual therapeutic moiety name with the same normalised spelling as a selected RxNorm ingredient string. This says nothing about dose, strength, form, route, availability, substitutability or safe prescribing. Never infer an exact medicine match from this test.
 
@@ -386,11 +390,23 @@ The [cross-setting comparison](medicines.md) instead starts from each reported p
 
 ## Source notices
 
-Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). NHSBSA Copyright 2021-2026 (PCA). NHSBSA Copyright 2026 (mapping). This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA.
+Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terms and exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions).
+
+NHS Business Services Authority. NHS Business Services Authority Open Data, England, October 2026. Accessed 22 December 2026. [Prescription Cost Analysis (PCA) Monthly Administrative Data](https://opendata.nhsbsa.net/dataset/prescription-cost-analysis-pca-monthly-data), NHSBSA Copyright 2021-2026. [BNF SNOMED Mapping](https://opendata.nhsbsa.net/dataset/bnf-snomed-mapping), NHSBSA Copyright 2026. [OGL v3](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. See the [notification request](publication.md#nhsbsa).
 
 Disease Ontology team, Symptom Ontology and Human Disease Ontology, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) at the snapshots above. Schriml et al. [GeMInA](https://doi.org/10.1093/nar/gkp832), Nucleic Acids Research 2010;38:D754-D764 and [The Human Disease Ontology 2022 update](https://doi.org/10.1093/nar/gkab1063), 2022;50:D1255-D1261. See also Baron et al. [The DO-KB knowledgebase 2026 update](https://doi.org/10.1093/nar/gkaf1213).
 
-ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Annual data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. This AI-assisted analysis selected published preferred names verbatim for comparison and bilingual review and compared synonyms and editorial fields. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
+### Orphanet packs
+
+ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on [www.orphacode.org](https://www.orphacode.org/). [Annual packs](https://www.orphacode.org/pack-nomenclature/), data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. [Issuer terms](https://www.orphacode.org/legal-notice/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected preferred names verbatim, compared synonyms and editorial fields locally and omitted other fields. The results of this AI-assisted analysis may not accurately reflect Orphanet/Orphadata data. Orphanet is not responsible for the quality of these outputs. No endorsement implied.
+
+Each English inventory XML credits Orphanet for its own year. The eight additional 2026 language inventories credit Orphanet for 2026. Read the declared XML encoding, ISO-8859-1 for the English inventories through 2024 and UTF-8 thereafter. Preserve the original archive bytes. [The separate 2019 licence check](#check-eight-orphanet-releases) still applies.
+
+Obtain the relevant archives separately through the credited pack page, subject to permission. The English filenames are `orpha-YEAR.zip`, the others `orpha-LANGUAGE-2026.zip` with the lower-case language code. Use the ZIPs unchanged. Store them in the private workspace with the names and digests shown by `fetch GROUP --list`. This includes `candidates`, `history-supply`, `alternatives`, `mesh`, `recognition`, `orpha-history`, `orpha-publications` and `translations`. If the exact inputs are unavailable or rights are uncertain, stop. OCT retains retrieval addresses to reproduce historical manifests and disables direct downloads of these packs as a precaution. The status of software references under the [linking terms](publication.md#other-conditions) needs clarification.
+
+Procedure: *Orphanet nomenclature and classification of rare diseases*, version 05, June 2023, pp. 3, 6, 14-15. [Orphadata Science: Free access data from Orphanet](https://www.orphadata.com/references/). © INSERM 1999. Available on sciences.orphadata.com. Accessed 23 December 2026. The procedure has separate [website terms](https://www.orphadata.com/legal-notice/).
+
+### Articles and other sources
 
 [Dhombres et al.](https://doi.org/10.1186/s13023-025-03856-4), © The Author(s) 2025, PMC12239321.1. [Angin et al.](https://doi.org/10.1186/s13023-024-03030-2), © The Author(s) 2024, PMC10822150.1. Both articles: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected text hashed and compared locally, contributions summarised. Figures and other third-party material excluded.
 
@@ -398,4 +414,4 @@ ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare dis
 
 [NCI Thesaurus™](https://evs.nci.nih.gov/thesaurus-downloads) was originally published by the National Cancer Institute, Enterprise Vocabulary Services, Center for Biomedical Informatics and Information Technology, Maryland, USA. [Terms](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ThesaurusTermsofUse.htm), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected 26.11e preferred names verbatim for private comparison and review. Compared 19.12e, 22.12d, 25.12e and the 26.11e cumulative history locally. Other fields omitted. No endorsement is implied.
 
-**The historical RxNorm snapshots do not reflect the most current or accurate data available from NLM.** This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product. Nelson SJ, Zeng K, Kilbourne J, Powell T, Moore R. [Normalized names for clinical drugs: RxNorm at 6 years](https://doi.org/10.1136/amiajnl-2011-000116). J Am Med Inform Assoc. 2011 Jul-Aug;18(4):441-8.
+**Courtesy of the U.S. National Library of Medicine.** RxNorm Current Prescribable Content, fixed December 2019 to December 2026 snapshots. These comparisons do not reflect the most current or accurate data available from NLM. This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product. Nelson SJ, Zeng K, Kilbourne J, Powell T, Moore R. [Normalized names for clinical drugs: RxNorm at 6 years](https://doi.org/10.1136/amiajnl-2011-000116). J Am Med Inform Assoc. 2011 Jul-Aug;18(4):441-8.

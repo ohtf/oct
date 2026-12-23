@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # National and local A&E coverage
 
-The [15-group ranking](settings.md) needed **19,316 places** for 95% of coded activity in every national group in the latest comparison. The same order needed **115,687 places** to reach 95% of coded chief complaints at every eligible A&E provider. That one field has just 200 reported identifiers across England. A late place in a national ranking can matter a great deal locally.
+The [15-group ranking](settings.md) needed **19,316 places** for 95% of coded activity in every national group in the latest comparison. The same order needed **over 115,000 places** to reach 95% of coded chief complaints at every eligible A&E provider. That one field has just 200 reported identifiers across England. A late place in a national ranking can matter a great deal locally.
 
 These are exact identifier matches in existing records. The ranks depend on the order, the data and the choice of providers. They cannot tell us how many OCT concepts to commission. Test local variation, unfamiliar providers and changing field definitions in the [clinical pilot](clinical-pilot.md). Keep comparator lists out of clinical authoring.
 
@@ -27,23 +27,23 @@ Include each known provider code with at least 10,000 coded counts in the field 
 | Investigation | 146 | 124 | 11 | 0 |
 | Treatment | 152 | 114 | 2 | 0 |
 
-The balanced selection matched 97.70% of coded investigations nationally. At the provider with the lowest share it matched between 56.25% and 56.36%. Taking the three fields first raised that minimum to between 98.56% and 98.57%. The minimum for chief complaints stayed between 32.45% and 32.51% under all three rules. The earlier and later complaint fields had 148 and 200 distinct identifiers respectively. A service can depend on identifiers that were absent or less frequent in the earlier field. The tables do not explain why.
+The balanced selection matched 97.70% of coded investigations nationally. The lowest provider share was between 55% and 60%. Taking the three fields first raised that minimum above 95%. The minimum for chief complaints stayed between 30% and 35% under all three rules. The earlier and later complaint fields had 148 and 200 distinct identifiers respectively. A service can depend on identifiers that were absent or less frequent in the earlier field. The tables do not explain why. Report local extremes in bands to reduce [disclosure](publication.md#disclosure-review).
 
-Nationally the change from balanced to three fields first added 1,364,483 matches for investigations and 572,381 for treatment. One coded treatment remained outside. It lost 308 secondary diagnosis counts, 883,135 estimated GP additions, 18,092 dispensing items and 48 organisation-product pairs. Each measure has its own [denominator](settings.md). The 15 national groups now needed 19,415 places for 95%.
+Nationally the change from balanced to three fields first added about 1.36 million matches for investigations and 572,000 for treatment. It lost 308 secondary diagnosis counts, 883,135 estimated GP additions, 18,092 dispensing items and 48 organisation-product pairs. Each measure has its own [denominator](settings.md). The 15 national groups now needed 19,415 places for 95%.
 
 ### How much of the earlier order would each field need?
 
-For each provider find the first rank where its upper share reaches 95% and separately the first where its lower share reaches 95%. Take the maximum of each across eligible providers in the field. The first column of ranks rules out shorter prefixes. The second suffices even at the adverse rounding and suppression limits. If the second is missing, even the full order fails to **demonstrate** the threshold with these bounds. It could still be met.
+For each provider find the first rank where its upper share reaches 95% and separately the first where its lower share reaches 95%. Take the maximum of each across eligible providers in the field. Round the first down and the second up to thousands to avoid identifying a single entry in the order. The first column of ranks rules out shorter prefixes. The second suffices even at the adverse rounding and suppression limits. If the second is missing, even the full order fails to **demonstrate** the threshold with these bounds. It could still be met.
 
-| 2025-26 field, balanced order | First rank not ruled out | Sufficient rank |
+| 2025-26 field, balanced order | Lower bound on places | Sufficient places |
 | --- | ---: | ---: |
-| Chief complaint | 115,687 | 115,687 |
-| First diagnosis | 91,388 | Unknown |
-| Secondary diagnosis | 39,822 | Unknown |
-| Investigation | 44,419 | 44,419 |
-| Treatment | 30,822 | 30,822 |
+| Chief complaint | 115,000 | 116,000 |
+| First diagnosis | 91,000 | Unknown |
+| Secondary diagnosis | 39,000 | Unknown |
+| Investigation | 44,000 | 45,000 |
+| Treatment | 30,000 | 31,000 |
 
-The chief complaint rank for 95% was 39,126 in 2022-23 and 27,057 in 2023-24. In 2024-25 it lay between 18,972 and 20,666. At 20,000 places, in each of the four scored years, taking the three fields first brought every eligible provider to at least 95% for investigations and treatment. It did not consistently achieve that for complaints. The earlier three fields used 267, 272, 269 and 277 distinct identifiers respectively. Provider codes and eligible populations can change. These are repeated national comparisons with later years, without holding out whole providers from the baseline.
+The chief complaint rank for 95% lay between 39,000 and 40,000 in 2022-23, 27,000 and 28,000 in 2023-24 and 18,000 and 21,000 in 2024-25. At 20,000 places, in each of the four scored years, taking the three fields first brought every eligible provider to at least 95% for investigations and treatment. It did not consistently achieve that for complaints. The earlier three fields used 267, 272, 269 and 277 distinct identifiers respectively. Provider codes and eligible populations can change. These are repeated national comparisons with later years, without holding out whole providers from the baseline.
 
 ## What transfers from other providers?
 
@@ -59,9 +59,9 @@ For each field in isolation, leave one provider code out of the earlier year. Ta
 | Investigation | 141 | 0 | 0 | 146 | 0 | 0 |
 | Treatment | 144 | 0 | 0 | 152 | 0 | 0 |
 
-Each test has its own selection. The five rows do not share one budget. For 2025-26 the earlier complaint selection contained the same 148 identifiers whichever provider was left out. Nationally they matched 87.054% of coded complaints. Putting those 148 first changed 34 places from GP frequency and reached 99.007% nationally. The lowest provider share still lay between 32.45% and 32.51%. There were 66 complaint identifiers absent two years earlier, accounting for 2,451,432 counts, and 14 earlier ones absent later. The coded share fell from 81.09% in 2024-25 to 71.08% in 2025-26 as invalid counts rose from 340,100 to 2,795,003. The tables cannot explain these changes.
+Each test has its own selection. The five rows do not share one budget. For 2025-26 the earlier complaint selection contained the same 148 identifiers whichever provider was left out. Nationally they matched 87.054% of coded complaints. Putting those 148 first changed 34 places from GP frequency and reached 99.007% nationally. The lowest provider share still lay between 30% and 35%. There were 66 complaint identifiers absent two years earlier, accounting for 2,451,432 counts, and 14 earlier ones absent later. The coded share fell from 81.09% in 2024-25 to 71.08% in 2025-26 as invalid counts rose from 340,100 to 2,795,003. The tables cannot explain these changes.
 
-The [field specification](etos.md) gave a better indication of local needs in these three small fields than earlier use alone. Reserving 322 places in the shared 20,000 according to the 2024 specification raised the lowest complaint share to at least 99.75% in 2025-26. This test uses no diagnosis specification.
+The [field specification](etos.md) gave a better indication of local needs in these three small fields than earlier use alone. Reserving 322 places in the shared 20,000 according to the 2024 specification raised the lowest complaint share above 99% in 2025-26. This test uses no diagnosis specification.
 
 Compare a provider's own earlier field with other providers' earlier records only where that provider code had a coded value in both years. For first diagnoses in 2025-26 the same 146 providers had 43 to 61 shortfalls using their own history alone and 4 to 23 using the other providers. For complaints the figures were 97 and 96 of 150. A provider code does not guarantee the same site or service mix. Across all fields, 15 of 185 known codes in 2025-26 were absent in 2023-24. The [November 2023 expansion of permitted diagnoses](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-sets/emergency-care-data-set-ecds/ecds-guidance) falls inside the baseline year. It concerned diagnoses, a separate field from complaints.
 
@@ -106,4 +106,6 @@ The [Python 3.13 command](../tools/pilot/providers.py) checks [27 pinned downloa
 4. For two fields, define events `A` and `B` as a match in the respective field. Include invalid and unsubmitted counts in the complements. Within each provider at least `max(0, A.low − complement(B).high, B.low − complement(A).high)` must be in both. Apply this rule also to each of the other three cells by complementing one or both events. Sum each cell minimum over providers. For national matched margins `a`, `b`, total `T` and unknown intersection `j`, the cells are `j`, `a − j`, `b − j`, `T − a − b + j`. Require each to meet its minimum. Cap `j` at the sum of the smaller of the two upper matched counts at each provider.
 5. Repeat for both coded, giving range `C`. Among those attendances the number missing at least one match is at most the sum of the two national missed coded counts. Its lower bound sums, over providers, the larger of zero and either field's lower missed count minus the other field's upper uncoded count. Divide the larger bound by `C.low` and the smaller by `C.high`, subtract from one and intersect with `j.low / C.high` to `j.high / C.low`. Omit if `C.low` is zero. [Synthetic tests](../tests/test_providers.py) check the bounds against known combinations.
 
-Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terms and exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions). NHS Business Services Authority Open Data, England, PCA and provisional and finalised SCMD, October 2021 to October 2025, accessed 23 December 2026. NHSBSA Copyright 2021-2026 (PCA). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. Contact NHSBSA Data Services before publishing as requested by the publisher.
+Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terms and exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions).
+
+NHS Business Services Authority. NHS Business Services Authority Open Data, England, [October comparisons](settings.md#medicines-sources), accessed 23 December 2026. [Prescription Cost Analysis (PCA) Monthly Administrative Data](https://opendata.nhsbsa.net/dataset/prescription-cost-analysis-pca-monthly-data), NHSBSA Copyright 2021-2026. [Provisional Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/secondary-care-medicines-data-indicative-price) and [Finalised Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/finalised-secondary-care-medicines-data-scmd-with-indicative-price). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. See the [notification request](publication.md#nhsbsa).

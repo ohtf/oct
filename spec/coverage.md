@@ -7,15 +7,17 @@ SPDX-License-Identifier: CC-BY-4.0
 
 The most frequent 20,000 SNOMED CT identifiers in English general practice in 2024-25 accounted for an estimated **99.499% of additions in 2025-26**. For additions tagged `disorder` the same set accounted for **95.310%**. A high national share can hide gaps in a particular task.
 
-These are measurements of the existing recording system. We have no clinically validated estimate of `oct` coverage. The purpose of this experiment is to size the review task for [R1 and R3](roadmap.md). No ranked identifiers, comparator descriptions, maps or patient records belong in this repository.
+These are measurements of the existing recording system. We have no clinically validated estimate of `oct` coverage. The purpose of this experiment is to size the review task for [R1 and R3](roadmap.md). No ranked identifiers, comparator descriptions, maps or patient records belong in this repository. Check [permissions and disclosure across reports](publication.md) before sharing results.
 
-The [emergency care comparison](emergency.md) uses an earlier GP baseline to avoid overlapping periods. Changing 471 of 20,000 places increased the share of coded emergency investigations from 80.05% to 99.87%.
+The [emergency care comparison](emergency.md) uses an earlier GP baseline to avoid overlapping periods. Changing 471 of 20,000 places increased the share of coded emergency investigations from 80.05% to over 99%.
 
-The [diagnostic centre comparison](centres.md) leaves out each centre in turn. Ten categories accounted for 92.71% of activity overall and 0% at two centres. Measure the weakest setting and test local codelists separately.
+The [diagnostic centre comparison](centres.md) leaves out each centre in turn. Ten categories accounted for 92.71% of activity overall and less than half at two centres. Measure the weakest setting and test local codelists separately.
 
 In [admitted care](hospital.md), the 1,000 most frequent main procedure categories in 2023-24 accounted for 94.92% of main episodes but only 43.33% of all procedure occurrences two years later. Use separate denominators for different recording tasks.
 
 The [medicines test](medicines.md) compares community dispensing items with the products recorded by trusts. In the [four-setting comparison](settings.md), the first 19,316 earlier identifiers reached 95% in all 15 groups in the latest year. The previous test needed 27,034 and two earlier tests missed 95% even with every identifier.
+
+NHS Business Services Authority. NHS Business Services Authority Open Data, England, [October 2021 to October 2025](settings.md#medicines-sources), accessed 23 December 2026. [Prescription Cost Analysis (PCA) Monthly Administrative Data](https://opendata.nhsbsa.net/dataset/prescription-cost-analysis-pca-monthly-data), NHSBSA Copyright 2021-2026. [Provisional Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/secondary-care-medicines-data-indicative-price) and [Finalised Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/finalised-secondary-care-medicines-data-scmd-with-indicative-price). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. See the [notification request](publication.md#nhsbsa).
 
 ## English general practice
 
@@ -23,7 +25,7 @@ Freeze each set in the [2024-25 release](https://digital.nhs.uk/data-and-informa
 
 | Identifiers by overall frequency | 2025-26 share using 2025-26 ranks | 2025-26 share using 2024-25 ranks | Within `disorder`, using 2024-25 overall ranks |
 | ---: | ---: | ---: | ---: |
-| 100 | 55.580% | 55.433% | 0.000% |
+| 100 | 55.580% | 55.433% | Below 1% |
 | 1,000 | 84.666% | 84.334% | 29.775% |
 | 5,000 | 96.291% | 96.123% | 72.840% |
 | 10,000 | 98.582% | 98.445% | 87.105% |

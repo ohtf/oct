@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 Adding selected English Medical Subject Headings (MeSH) wording to the [nine sources with alternatives](alternatives.md) matched another **2,817 GP identifiers**. More than two thousand existing matches ceased to be unique. The share of GP additions with a unique match on both sides fell from 11.73% to 9.49%. Procedures were an exception, rising from 0.96% to 1.98%. Keep MeSH outside the [review pools](pilot.md), authoring, supply forecasts and namespace.
 
-**Courtesy of the U.S. National Library of Medicine.** [MeSH](https://www.nlm.nih.gov/databases/download/mesh.html), fixed English descriptor editions 2019 to 2027, accessed 23 December 2026. Historical comparisons do not reflect the most current or accurate data available from NLM. No endorsement implied.
+**Courtesy of the U.S. National Library of Medicine.** [MeSH](https://www.nlm.nih.gov/databases/download/mesh.html), fixed English descriptor editions 2019 to 2027, accessed 23 December 2026. RxNorm Current Prescribable Content, 7 December 2026. These comparisons do not reflect the most current or accurate data available from NLM. No endorsement implied. Retain the [RxNorm statement and citation](pilot.md#articles-and-other-sources).
 
 ## General practice
 
@@ -27,7 +27,7 @@ Check the whole year before filtering by rank or group. Remove one final parenth
 
 - MeSH alone matched 4,288 identifiers (7.32%), including 973 in the current top 20,000. Adding it to the six raised matches from 6,889 to 9,835 (3.04% to 8.61%). Unique matches rose from 5,420 to 6,177 (2.81% to 3.81%). Ten identifiers accounted for 80.72% of the additional volume.
 - Adding MeSH to the nine gained 2,613 unique matches worth 58.4 million additions and lost 2,089 worth 204.8 million. Of the losses, 976 matched only excluded MeSH strings. Counting those as unique again would give 9.80%. The full topical selection had no internal collisions under the comparison key, so this also gives the result of testing uniqueness against screened MeSH alone alongside the nine.
-- The 2,817 extra matches represented 93.5 million additions. Of these matches, 1,323 were headings, 662 other preferred strings and 832 alternatives. Only 1,167 matched verbatim after suffix removal, accounting for 42.49% of the extra additions. Folding just the first character added one further match. Ten identifiers accounted for 69.08% of the gain under full case folding. With rounding and suppression, the expanded total spans 19.1386% to 19.1436%, rounded outwards.
+- The 2,817 extra matches represented 93.5 million additions. Of these matches, 1,323 were headings, 662 other preferred strings and 832 alternatives. Only 1,167 matched verbatim after suffix removal, accounting for 42.49% of the extra additions. Folding just the first character made little difference. Ten identifiers accounted for 69.08% of the gain under full case folding. With rounding and suppression, the expanded total spans 19.1386% to 19.1436%, rounded outwards.
 - For procedures, ten of 268 new matches accounted for 95.09% of the extra 21.6 million additions. The same fields across all ten editions accounted for 97.53% of this gain. Restricting MeSH to [category E](https://www.ncbi.nlm.nih.gov/mesh/1000069) retained 232 of the 268 matches but only 32.78% of the extra volume. A category for techniques and equipment cannot define clinical suitability.
 
 These measurements cannot distinguish synonyms of one meaning from similar wording for different meanings. A lost unique match means another source identifier warrants inspection. It says nothing about whether the original match was safe. With [profile 1](standard.md#identity-and-descriptions), the selected MeSH strings alone had no repeated or shared spelling. Adding them to the six raised shared spellings from 3,805 to 6,371. Adding them to the nine raised shared spellings from 3,961 to 6,818 across 10,367 identifiers. Do not assign or merge on that key.
@@ -38,13 +38,13 @@ Use [2025-26 A&E coded counts](emergency.md), including those without a display.
 
 | Field | MeSH alone | Nine | Nine plus MeSH | Nine, unique | Nine plus MeSH, unique |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chief complaint | 46.82% | 52.37% | 55.26% | 50.28% | 7.92% |
-| First diagnosis | 19.26% | 25.77% | 30.06% | 22.03% | 8.95% |
-| Secondary diagnosis | 25.32% | 32.82% | 38.67% | 28.18% | 11.82% |
-| Investigation | 5.06% | 25.90% | 30.20% | 25.39% | 29.44% |
-| Treatment | 0.34% | 0.81% | 1.08% | 0.81% | 1.02% |
+| Chief complaint | 46.82% | About 52% | 55.26% | 50.28% | 7.92% |
+| First diagnosis | 19.26% | About 26% | 30.06% | 22.03% | 8.95% |
+| Secondary diagnosis | 25.32% | About 33% | 38.67% | 28.18% | 11.82% |
+| Investigation | About 5% | About 26% | About 30% | About 25% | About 29% |
+| Treatment | Below 1% | Below 1% | About 1% | Below 1% | About 1% |
 
-Three additional investigations accounted for 2,571,231 coded counts and three treatments for 93,611. All six matched category E and retained the same checked fields throughout. One earlier investigation match ceased to be unique. Among complaints, eight new unique matches gained 547,212 counts but 36 lost matches cost 8,569,849. Check qualifiers and the distinction between requests, procedures and results with clinicians.
+The last three rows use coarse shares where the differences involve only a few matches. “Below 1%” includes zero. Even after restricting MeSH to category E and requiring agreement across editions, there were gains for investigations and treatments. Among complaints, eight new unique matches gained about half a million counts but 36 lost matches cost about 8.6 million. Check qualifiers and the distinction between requests, procedures and results with clinicians.
 
 Of 112 distinct spellings in the [Scottish lists](laboratories.md), MeSH matched 14. Adding it to the six raised matches from 11 to 20 and adding it to the nine from 13 to 22. In each case seven of the nine additional spellings matched all checked fields throughout. There are no volume estimates for these lists.
 
@@ -67,7 +67,7 @@ Use English descriptor XML only, class 1 (topical). Exclude publication types, c
 
 ## Reproduce privately
 
-Install the [local bindings](../tools/README.md#python-313). Review the terms before downloading. Only `fetch` needs a network connection. The [register](../tools/pilot/releases.py) pins ten English files plus the unchanged 47 inputs to `alternatives`, 918,939,183 bytes in all. The 2027 production year was [available in December 2026](https://www.nlm.nih.gov/pubs/techbull/nd26/nd26_mesh_amp.html). Use the verified plain XML for that year. The nine earlier gzip archives gave identical uncompressed bytes to their corresponding ZIPs.
+Install the [local bindings](../tools/README.md#python-313). Review the terms before downloading and obtain the [Orphanet packs separately](pilot.md#orphanet-packs). Only `fetch` needs a network connection. The [register](../tools/pilot/releases.py) pins ten English files plus the unchanged 47 inputs to `alternatives`, 918,939,183 bytes in all. The 2027 production year was [available in December 2026](https://www.nlm.nih.gov/pubs/techbull/nd26/nd26_mesh_amp.html). Use the verified plain XML for that year. The nine earlier gzip archives gave identical uncompressed bytes to their corresponding ZIPs.
 
 ```bash
 python -m tools.pilot fetch mesh
@@ -80,6 +80,8 @@ The [reader](../tools/pilot/mesh.py) and [comparison](../tools/pilot/mesh_wordin
 
 [MeSH terms](https://www.nlm.nih.gov/databases/download/terms_and_conditions_mesh.html) and [NLM general terms](https://www.nlm.nih.gov/databases/download/terms_and_conditions.html) require acknowledgement and no endorsement. State the edition and currency. The MeSH terms exclude MTMS translation files. [NLM's copyright guidance](https://www.nlm.nih.gov/web_policies.html) distinguishes US government works in the US from third-party material. Confirm worldwide adaptation and redistribution rights and the actual production process before considering any use beyond this comparison. No MeSH records distributed.
 
-See the [other source notices](alternatives.md#source-notices), [measurement and action sources](measurements.md#sources-and-rights) and [six original sources](pilot.md#source-notices). ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. July 2026, Orphanet © 2026, [CC BY 4.0](https://www.orphacode.org/legal-notice/). This AI-assisted analysis used preferred names and synonyms, accessed 22-23 December 2026. Outputs may not reflect the original data accurately. Orphanet is not responsible for their quality.
+See the [other source notices](alternatives.md#source-notices), [measurement and action sources](measurements.md#sources-and-rights) and [six original sources](pilot.md#source-notices).
+
+ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on [www.orphacode.org](https://www.orphacode.org/). Data version July 2026. Orphanet © 2026. Accessed 22-23 December 2026. [Issuer terms](https://www.orphacode.org/legal-notice/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected preferred names and synonyms, omitted other fields and normalised spelling locally. The results of this AI-assisted analysis may not accurately reflect Orphanet/Orphadata data. Orphanet is not responsible for the quality of these outputs.
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Contains public sector information licensed under the Open Government Licence v3.0. Scottish Government, Crown copyright. [Third-party exclusions apply](laboratories.md).

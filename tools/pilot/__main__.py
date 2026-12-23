@@ -19,8 +19,13 @@ from . import (
 
 
 def fetch(args: argparse.Namespace) -> dict:
+    assets = releases.GROUPS[args.group]
+    if args.list:
+        return {a.filename: {"size": a.size, "sha256": a.sha256, "separate": a.separate} for a in assets}
     directory = releases.workspace()
-    return {asset.filename: str(asset.fetch(directory)) for asset in releases.GROUPS[args.group]}
+    # Check every separately acquired file before making any network request.
+    local = {a: a.fetch(directory) for a in assets if a.separate}
+    return {a.filename: str(local[a] if a in local else a.fetch(directory)) for a in assets}
 
 
 def gp(args: argparse.Namespace) -> dict:
@@ -92,8 +97,9 @@ def main() -> None:
     reconcile.register(commands)
     authoring.register(commands)
     draft_review.register(commands)
-    download = commands.add_parser("fetch", help="Download and verify a pinned set of public inputs")
+    download = commands.add_parser("fetch", help="Verify separately obtained Orphanet packs, fetch other pinned inputs")
     download.add_argument("group", choices=releases.GROUPS)
+    download.add_argument("--list", action="store_true", help="List filenames, sizes, digests and separate inputs offline")
     download.set_defaults(run=fetch)
     stage = commands.add_parser("candidates", help="Count or stage unreviewed open descriptions")
     stage.add_argument("--queue", help="New directory name under .private/pilot")

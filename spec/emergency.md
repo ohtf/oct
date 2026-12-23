@@ -5,11 +5,11 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Does GP frequency transfer to emergency care?
 
-Allowing emergency care to influence **471 of 20,000 places** raised the share of coded investigations from 80.05% to 99.87% and coded treatments from 82.97% to 99.68%. The share of GP additions fell by 0.013 percentage points. Both selections used English 2023-24 data and were scored on 2025-26.
+Allowing emergency care to influence **471 of 20,000 places** raised the share of coded investigations from 80.05% to over 99% and coded treatments from 82.97% to over 99%. The share of GP additions fell by 0.013 percentage points. Both selections used English 2023-24 data and were scored on 2025-26.
 
 These are exact identifier lookups within an existing recording system. They show why the [clinical pilot](clinical-pilot.md) needs separate settings. They cannot tell us how many OCT concepts clinicians will need. Keep every comparator identifier, description and selection out of authoring. The tool emits aggregates only.
 
-The [separate spelling test](#how-much-of-the-wording-do-the-six-sources-share) found matches for 47.78% of coded chief complaints and 22.81% of first diagnoses. It found none for investigations or treatments in six years.
+The [separate spelling test](#how-much-of-the-wording-do-the-six-sources-share) found matches for 47.78% of coded chief complaints and 22.81% of first diagnoses. The shares for investigations and treatments stayed below 1% in each of six years.
 
 ## What counted
 
@@ -42,12 +42,12 @@ Compare four allocation rules. Take the most frequent GP identifiers, balance th
 | 5,000 across thirteen groups | 90.86% | 89.92% | 89.09% | 91.42% | 89.21% | 91.95% | 92.84% |
 | 20,000 by GP frequency | 99.303% | 94.90% | 96.71% | 93.22% | 90.51% | 80.05% | 82.97% |
 | 20,000 across eight GP groups | 98.426% | 97.96% | 96.21% | 97.18% | 96.34% | 62.70% | 65.13% |
-| 20,000 across six groups | 99.290% | 94.98% | 98.68% | 98.11% | 97.34% | 99.87% | 99.68% |
-| 20,000 across thirteen groups | 98.424% | 97.96% | 98.52% | 97.90% | 97.17% | 98.75% | 99.07% |
+| 20,000 across six groups | 99.290% | 94.98% | 98.68% | 98.11% | 97.34% | Over 99% | Over 99% |
+| 20,000 across thirteen groups | 98.424% | 97.96% | 98.52% | 97.90% | 97.17% | 98.75% | Over 99% |
 
 Emergency percentages use **coded counts** in the scored year. For example, the six-group selection of 20,000 matched 2,320 of 20,231 first-diagnosis identifiers. Their 16,753,397 occurrences represent 98.11% of coded first diagnoses and **62.89% of all unplanned attendances**. No inference about the invalid or unsubmitted records is possible.
 
-Of the 471 places that changed from the GP top 20,000, 470 already appeared lower in the GP file. The six-group selection left 863,705 more estimated GP additions outside. Moving from eight GP groups to thirteen combined groups changed just 66 places and left 104,870 more GP additions outside. These are exploratory comparisons. None of the rules considers severity or the need to distinguish similar meanings.
+Almost all the 471 places that changed from the GP top 20,000 already appeared lower in the GP file. The six-group selection left 863,705 more estimated GP additions outside. Moving from eight GP groups to thirteen combined groups changed just 66 places and left 104,870 more GP additions outside. These are exploratory comparisons. None of the rules considers severity or the need to distinguish similar meanings.
 
 ### Sensitivity to year
 
@@ -64,33 +64,35 @@ The number of first-diagnosis identifiers grew from 1,198 in 2022-23 to 5,509, 1
 
 ## How much of the wording do the six sources share?
 
-Compare the national displays in the 2025-26 CSV with the [46,585 candidate rows](pilot.md) selected independently of A&E data. The Symptom Ontology alone matched 36 complaint identifiers accounting for 45.62% of coded complaints. The two [additional sources](pilot.md#investigations-and-findings) together added 200,788 complaint counts and 236,592 first diagnoses to the four-source result. No selected candidate shared the spelling of an investigation or treatment in any of the six annual tables, even after normalisation.
+Compare the national displays in the 2025-26 CSV with the [46,585 candidate rows](pilot.md) selected independently of A&E data. The Symptom Ontology alone matched 36 complaint identifiers accounting for 45.62% of coded complaints. The two [additional sources](pilot.md#investigations-and-findings) together added about 200,000 complaint counts and 237,000 first diagnoses to the four-source result. Withhold counts in the two smallest fields and use broad bands there to reduce [disclosure by subtraction](publication.md#disclosure-review). A band starting at zero includes zero.
 
 | 2025-26 field | Identifiers with a match / all coded identifiers | Matched counts | Share of coded counts | Share requiring uniqueness on both sides | Coded counts without a display |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chief complaint | 45 / 200 | 9,047,095 | 47.78% | 46.47% | 56,481 |
+| Chief complaint | 45 / 200 | 9,047,095 | 47.78% | About 46% | Withheld |
 | First diagnosis | 1,191 / 20,231 | 3,894,457 | 22.81% | 19.42% | 32,695 |
 | Secondary diagnosis | 911 / 11,065 | 477,934 | 28.94% | 24.65% | 5,191 |
-| Investigation | 0 / 52 | 0 | 0% | 0% | 0 |
-| Treatment | 0 / 80 | 0 | 0% | 0% | 12 |
+| Investigation | Withheld | Withheld | Below 1% | Below 1% | Withheld |
+| Treatment | Withheld | Withheld | Below 1% | Below 1% | Withheld |
 
-Trim the national display outside the final identifier, remove one final space-prefixed parenthesised suffix, preserve all inner qualifiers, then compare by NFC, case folding and collapsed whitespace. Count a match once per field and identifier even if several candidates match. For uniqueness require one candidate across both pools and one distinct A&E identifier for that spelling across all five fields in the year. Count repeated use of the same identifier once for this check. Missing displays (`None` or `NULL`, ignoring case) never match. Keep their counts in the coded denominator. One identifier in 2024-25 had a display in one field but lacked it in another. Never fill the gap from another field or file.
+Trim the national display outside the final identifier, remove one final space-prefixed parenthesised suffix, preserve all inner qualifiers, then compare by NFC, case folding and collapsed whitespace. Count a match once per field and identifier even if several candidates match. For uniqueness require one candidate across both pools and one distinct A&E identifier for that spelling across all five fields in the year. Count repeated use of the same identifier once for this check. Missing displays (`None` or `NULL`, ignoring case) never match. Keep their counts in the coded denominator. Never fill the gap from another field or file.
 
-Capitalisation explains much of the result. Verbatim comparison after suffix removal matched **202 complaint counts** and 110,679 first diagnoses. Folding just the first character raised these to 8,846,509 and 3,657,863. Of 17,245 coded field-identifier pairs repeated in both annual publications for 2020-21 to 2023-24, 150 lacked a display in both. Every other display differed after trimming, yet agreed after normalisation even with its suffix. Presentation changes alone can alter a verbatim comparison.
+Capitalisation explains much of the result. Verbatim comparison after suffix removal matched **less than 1% of coded complaints** and 110,679 first diagnoses. Folding just the first character raised these to over eight million complaints and 3,657,863 first diagnoses. Comparing 17,245 coded field-identifier pairs repeated in both annual publications for 2020-21 to 2023-24 showed widespread differences after trimming that disappeared after normalisation even with the suffix. Presentation changes alone can alter a verbatim comparison.
 
-As a control, look up the same identifier in the [2025-26 GP file](coverage.md) with all activity flags included. All 52 investigation identifiers occurred there. Only 48 shared the same normalised wording after suffix removal, accounting for 74.79% of coded investigations. For first diagnoses, requiring the same identifier and normalised wording in GP as well as one match in each of the three populations left 901 identifiers (18.86% of coded first diagnoses). GP and A&E reporting periods differ by four months. The two files use the same coding system and can differ in version.
+As a control, look up the same identifier in the [2025-26 GP file](coverage.md) with all activity flags included. The investigation identifiers agreed much more often than their displays. Matching the identifier and normalised wording after suffix removal accounted for about three quarters of coded investigations. For first diagnoses, requiring the same identifier and normalised wording in GP as well as one match in each of the three populations left 901 identifiers (18.86% of coded first diagnoses). GP and A&E reporting periods differ by four months. The two files use the same coding system and can differ in version.
 
 ### Variation between providers
 
-Apply the national spelling result by identifier **within the same field** to [2025-26 provider counts](providers.md). These files cannot tell us what appeared on a clinician's screen. Require a lower bound of 10,000 coded counts per field and exclude `Unknown` locally. For each provider, vary the matched count and its complement to opposite ends of their published intervals. Take the minimum of the lower limits and the minimum of the upper limits to bound the lowest share. Use maxima for the highest.
+Apply the national spelling result by identifier **within the same field** to [2025-26 provider counts](providers.md). These files cannot tell us what appeared on a clinician's screen. Require a lower bound of 10,000 coded counts per field and exclude `Unknown` locally. For each provider, vary the matched count and its complement to opposite ends of their published intervals. Take the minimum of the lower limits and the minimum of the upper limits to bound the lowest share. Use maxima for the highest. Report the extremes in five-point bands rounded outwards.
 
 | Field | Eligible providers | Lowest share with a normalised match | Highest share with a normalised match |
 | --- | ---: | ---: | ---: |
-| Chief complaint | 158 | 2.61-2.75% | 70.53-70.94% |
-| First diagnosis | 154 | 5.19-8.20% | 45.34-51.75% |
-| Secondary diagnosis | 48 | 12.23-19.23% | 35.66-47.51% |
+| Chief complaint | 158 | 0-5% | 70-75% |
+| First diagnosis | 154 | 5-10% | 45-55% |
+| Secondary diagnosis | 48 | 10-20% | 35-50% |
 
 The national complaint figure hides wide differences in what providers recorded. These are approximate ranges from publication rules, with no imputation or sampling model. Only 33.96% of all unplanned attendances had a coded complaint with a normalised match. A shared spelling can refer to another meaning. A missing spelling can conceal a synonym or a difference in granularity. None of the percentages estimates clinical coverage or authorises adoption. Test the intended distinctions independently.
+
+Check the [candidate source terms and separately obtained Orphanet packs](pilot.md#orphanet-packs) first.
 
 ```bash
 python -m tools.pilot fetch candidates
@@ -110,8 +112,10 @@ python -m tools.pilot emergency > .private/pilot/results-emergency.json
 
 Python 3.13 verifies the [pinned files](../tools/pilot/releases.py). Use the annual `Attendances` rows only. The [2023-24 CSV](https://files.digital.nhs.uk/77/2ED6D3/AE_2324_ECDS_open_data_csv.csv) uses upper-case measures and grouped thousands. The [2025-26 CSV](https://files.digital.nhs.uk/C0/04ACD8/AE_2526_ECDS_open_data_csv.csv) includes three empty trailing fields. Read the final numeric parentheses as text. Require one row per identifier per field and period. Reconcile the summary rows and totals, including the shared attendance total. Check that the earlier four years agree between publications. The output includes the separate field denominators and cuts at 1,000, 5,000, 10,000, 20,000 and 50,000.
 
-Use the CSV for identifiers. In the [2025-26 workbook](https://files.digital.nhs.uk/70/666D19/AE2526_ECDS_National_Data_Tables.xlsx), `Clinical` columns A, B, C and E give period, field, identifier and count. For 2025-26 only 28,440 of the 31,628 numeric field-identifier-count rows agreed exactly. Replacing every digit after position 15 in the CSV identifier with zero reproduced all 3,188 differences, including an investigation with 6,731,070 occurrences. All 24,056 numeric rows in the [previous workbook](https://files.digital.nhs.uk/C4/82ACBB/AE2425_ECDS_National_Data_Tables.xlsx) agreed with its [CSV](https://files.digital.nhs.uk/28/50A126/AE_2425_ECDS_open_data_csv.csv) for 2024-25. Never round or repair a key to force a match.
+Use the CSV for identifiers. In the [2025-26 workbook](https://files.digital.nhs.uk/70/666D19/AE2526_ECDS_National_Data_Tables.xlsx), `Clinical` columns A, B, C and E give period, field, identifier and count. For 2025-26 only 28,440 of the 31,628 numeric field-identifier-count rows agreed exactly. Replacing every digit after position 15 in the CSV identifier with zero reproduced all 3,188 differences. All 24,056 numeric rows in the [previous workbook](https://files.digital.nhs.uk/C4/82ACBB/AE2425_ECDS_National_Data_Tables.xlsx) agreed with its [CSV](https://files.digital.nhs.uk/28/50A126/AE_2425_ECDS_open_data_csv.csv) for 2024-25. Never round or repair a key to force a match.
 
-To check the [separately obtained January 2026 GPS file](coverage.md#reproduce-with-a-separately-obtained-package), add `--gps /path/to/SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.txt` to the second command. Exact lookup including inactive entries found 51 of the 52 investigation identifiers, accounting for **88.74%** of coded investigations. The corresponding shares were 99.66% for complaints, 98.59% for first diagnoses, 98.58% for secondary diagnoses and 99.96% for treatment. This is a fixed snapshot during the reporting year and tests display availability only.
+To check the [separately obtained January 2026 GPS file](coverage.md#reproduce-with-a-separately-obtained-package), add `--gps /path/to/SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.txt` to the second command. Exact lookup including inactive entries found almost all investigation identifiers, yet the matched share of coded investigations was **below 90%**. The other four fields each exceeded 98%. The lookup tests display availability in a fixed snapshot during the reporting year. Keep the [small differences](publication.md#disclosure-review) private.
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terms and third-party exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions). Global Patient Set © 2026 International Health Terminology Standards Development Organisation (SNOMED International), [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/). SNOMED CT® was originally created by the College of American Pathologists. The comparison used the unmodified package. No comparator data are distributed.
+
+**Courtesy of the U.S. National Library of Medicine.** RxNorm Current Prescribable Content, 7 December 2026. These comparisons do not reflect the most current or accurate data available from NLM. No endorsement implied. Retain the [source notices](pilot.md#source-notices), including the RxNorm statement and citation.

@@ -41,6 +41,8 @@ Adjudication comes from the available hours. `--adjudication-hours` caps the tea
 
 At a 75% yield, the central case needs at least **26,667 input rows**. RxNorm accounts for 21,093 of the 46,585 rows and its US public-domain status is outside the [provisional licence list](standard.md#provenance-register). Without it the other five sources would fall 1,175 candidates short at that yield. If the pilot required identical identifiers and wording in 2019 across all six sources, it would fall 953 candidates short.
 
+Check the [candidate source terms and separately obtained Orphanet packs](pilot.md#orphanet-packs) first.
+
 ```bash
 python -m tools.pilot fetch candidates
 python -m tools.pilot fetch investigations
@@ -99,24 +101,28 @@ The last two columns are alternatives. At 75% yield, 19,014 rows imply at most 1
 
 ### Do the remaining names match recorded wording?
 
-All 20,000 identifiers selected by 2024-25 GP frequency appeared again in 2025-26. They represented [99.4987% of estimated additions](coverage.md). Only **882** had a [normalised spelling](pilot.md#how-much-does-the-spelling-rule-change-the-result) in the six sources, or 740 when the spelling had to be unique on both sides. Matching the stated fields in every selected edition left 824 or 690 respectively. These comparisons use later GP text and 2026 source releases. Only the ranking comes from the earlier year.
+The 20,000 identifiers selected by 2024-25 GP frequency represented [99.4987% of estimated additions](coverage.md) in 2025-26. Only **882** had a [normalised spelling](pilot.md#how-much-does-the-spelling-rule-change-the-result) in the six sources, or 740 when the spelling had to be unique on both sides. Matching the stated fields in every selected edition left 824 or 690 respectively. These comparisons use later GP text and 2026 source releases. Only the ranking comes from the earlier year.
 
 | 2025-26 denominator | Six current sources | Matching the stated fields | Also requiring uniqueness on both sides |
 | --- | ---: | ---: | ---: |
 | All GP additions | 1.80354% | 1.72442% | 1.57623% |
 | Within GP disorders | 33.36843% | 31.74297% | 27.04570% |
 | Within GP findings | 2.74262% | 2.71494% | 2.60210% |
-| Within GP observations | 0.06898% | 0.00203% | 0.00004% |
-| Within GP procedures | 0.09418% | 0.09279% | 0.06245% |
-| Coded A&E complaints | 47.77853% | 47.77853% | 46.47396% |
+| Within GP observations | Below 0.1% | Below 0.01% | Below 0.01% |
+| Within GP procedures | 0.094% | 0.093% | 0.062% |
+| Coded A&E complaints | About 48% | About 48% | About 46% |
 | Coded first diagnoses | 22.80688% | 21.50490% | 18.11958% |
 | Coded secondary diagnoses | 28.94195% | 27.44796% | 23.15118% |
 
-Both [A&E investigations and treatments](emergency.md) stayed at zero throughout. Removing the 3,003 `SCD` and `MIN` rows from the 24,849 changed no measured GP or A&E spelling share. Removing all 5,835 RxNorm rows from the 24,849 left 1.72374% across GP and the same A&E shares. The comparisons concern displays and exclude aliases. They cannot test medicine equivalence or whether a clinician could find an appropriate concept.
+Both [A&E investigations and treatments](emergency.md) stayed below 1% throughout. Removing the 3,003 `SCD` and `MIN` rows from the 24,849 had little effect on measured spelling shares. Removing all 5,835 RxNorm rows from the 24,849 left 1.72374% across GP. The comparisons concern displays and exclude aliases. They cannot test medicine equivalence or whether a clinician could find an appropriate concept.
 
 Check uniqueness against all 46,585 current candidates, and independently across either the entire GP file or all five emergency fields, before restricting by source evidence, group or rank. Count distinct identifiers on the recording side. Keep [missing emergency displays](emergency.md) in the coded denominator. The [tests](../tests/test_history_supply.py) cover alternative historical screens, ambiguity across fields and the difference between input rows and original work.
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Third-party rights and exclusions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions) remain. No comparator wording or map is distributed.
+
+**Courtesy of the U.S. National Library of Medicine.** RxNorm Current Prescribable Content, fixed December 2019 to December 2026 snapshots. These comparisons do not reflect the most current or accurate data available from NLM. No endorsement implied. Retain the [RxNorm statement and citation](pilot.md#articles-and-other-sources).
+
+ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on [www.orphacode.org](https://www.orphacode.org/). Annual data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. [Issuer terms](https://www.orphacode.org/legal-notice/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected preferred names, compared spelling and editorial fields, omitted other fields. The results of this AI-assisted analysis may not accurately reflect Orphanet/Orphadata data. Orphanet is not responsible for the quality of these outputs. See the [2019 exception](pilot.md#check-eight-orphanet-releases).
 
 ## When clinicians write original descriptions
 
@@ -303,6 +309,8 @@ The optional check repeats the [Orphanet comparison](pilot.md#check-eight-orphan
 Use `--rxnorm-history` as above for the last two rows. At ten minutes a check the monthly comparison would take 35% of the reserve. The exceptional 2019-20 change in capitalisation would require a separate plan for bulk review. Only the counts were measured. These rows test separate assumptions. Do not add them, extrapolate Orphanet turnover to other sources or convert a comparator rank change into an OCT authoring task. No assigned concept can be deleted because a source entry leaves a selection.
 
 Across [four settings](settings.md#what-if-every-assignment-is-permanent), the latest annual 20,000 gained 1,161 identifiers. Of those, 263 returned after an absence and 898 were first selections, including 121 absent from every earlier ranking file. Record first selections, returns, withdrawals and actual clinical changes separately when timing maintenance.
+
+NHS Business Services Authority. NHS Business Services Authority Open Data, England, [October 2021 to October 2025](settings.md#medicines-sources), accessed 23 December 2026. [Prescription Cost Analysis (PCA) Monthly Administrative Data](https://opendata.nhsbsa.net/dataset/prescription-cost-analysis-pca-monthly-data), NHSBSA Copyright 2021-2026. [Provisional Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/secondary-care-medicines-data-indicative-price) and [Finalised Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/finalised-secondary-care-medicines-data-scmd-with-indicative-price). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. See the [notification request](publication.md#nhsbsa).
 
 The [NCI Thesaurus comparison](pilot.md#trace-the-investigations-sample) illustrates what a release comparison can miss. Between 29 December 2025 and 30 November 2026, checking entries, exits and renamed identifiers would give 155 checks. Including the 160 unchanged names and types with later `modify` events gives 315 distinct checks. At ten minutes each that would take 52.5 hours instead of 25.8. This covers just the screened selection and the specified interval. An event can concern an unrelated field.
 

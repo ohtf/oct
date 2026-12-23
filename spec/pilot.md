@@ -229,6 +229,7 @@ Run the aggregate comparison separately from candidate selection. The inputs are
 python -m tools.pilot fetch gp
 python -m tools.pilot overlap
 python -m tools.pilot overlap --pool combined
+python -m tools.pilot overlap --pool combined --sensitivity
 ```
 
 Remove one final space and parenthesised suffix from each 2025-26 GP description if present, then compare the key above against each candidate pool. `combined` requires both sets of downloads. Count each GP identifier once even if multiple candidates match. The denominator and rounding assumptions are in [the coverage benchmark](coverage.md).
@@ -243,6 +244,25 @@ Remove one final space and parenthesised suffix from each 2025-26 GP description
 | Procedure | 36,734 | 2 | 0.031% | 154 | 0.094% |
 
 One `record artifact` match accounted for 88.3% of the extra matched additions. A single ambiguous spelling could therefore distort the comparison. Spelling variants, omitted synonyms and differences in granularity hide genuine matches. Removing the suffix, folding case or sharing a spelling can introduce false matches. Only 789 of the 883 matches in the top 20,000 have just one candidate, which can still be wrong. These figures give neither a lower nor an upper bound on clinical coverage. Keep evaluation independent of authoring.
+
+### How much does the spelling rule change the result?
+
+The [sensitivity check](../tools/pilot/wording.py) uses the same 46,585 candidates and 174,909 GP identifiers. Each comparison removes one final suffix from the GP side. In the last two rows require exactly one candidate row and one GP identifier per normalised spelling across the entire pool and the entire GP file, before selecting a group or the most frequent identifiers. Each row is a separate test.
+
+| Comparison | GP identifiers matched | Of the current top 20,000 | Share of all estimated additions |
+| --- | ---: | ---: | ---: |
+| Verbatim after removing the suffix | 1,530 | 96 | 0.0373% |
+| Fold case on the first character only | 4,532 | 813 | 1.7512% |
+| Fold case throughout | 4,880 | 883 | 1.8035% |
+| NFC, fold case and whitespace | 4,880 | 883 | 1.8035% |
+| Normalised, unique on both sides | 3,743 | 745 | 1.6311% |
+| Also require verbatim agreement | 869 | 43 | 0.0182% |
+
+**Only eight observations** match uniquely on both sides. They account for 0.0162% of estimated additions in that group. The figures for disorders are 2,464 and 28.654%. Initial capitalisation accounts for much of the difference between verbatim and normalised matching. Preserve all qualifiers and case when reviewing, particularly units.
+
+Even without comparing to candidates, the full GP descriptions give 330 verbatim spellings shared by 660 identifiers. After removing the suffix and normalising, 1,479 spellings belong to 2,991 identifiers accounting for 9.531% of additions. Restricting the whole calculation to the 162,569 identifiers active at year end leaves no repeated verbatim full descriptions, yet 949 spellings after suffix removal and normalisation still belong to multiple identifiers (1,903 identifiers, 7.814% of additions in this restricted population). Recalculating uniqueness in this population gives 3,636 matches accounting for 1.641% of its additions.
+
+Compare the same identifier between 2024-25 and 2025-26. Of the later file, 142,075 retained their full description verbatim. Another 34 agreed after normalisation and a further 128 after also removing the suffix. For 972, wording still differed. The remaining 31,700 identifiers were absent from the earlier file. Changed wording affected 101 of the latest top 20,000 even after the two adjustments. This comparison cannot distinguish a change of meaning from an editorial correction. [Synthetic controls](../tests/test_wording.py) exercise the distinctions.
 
 ## Medicines: separate the ingredient from the presentation
 

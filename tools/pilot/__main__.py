@@ -11,7 +11,7 @@ from pathlib import Path
 from . import (
     authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, mix, obo_history,
     planning, providers, reconcile, releases, review, rxnorm_history, settings, sources, study, translations, trends,
-    triage, usage,
+    triage, usage, wording,
 )
 
 
@@ -55,17 +55,21 @@ def reviews(args: argparse.Namespace) -> dict:
 def overlap(args: argparse.Namespace) -> dict:
     directory = releases.workspace()
     pools = sources.POOLS if args.pool == "combined" else [args.pool]
-    index = triage.Index([row for pool in pools for row in sources.harvest(directory, pool)])
+    candidates = [row for pool in pools for row in sources.harvest(directory, pool)]
+    index = triage.Index(candidates)
     target = releases.GP_2025.checked(directory)
 
     def count(text: str) -> int:
         return len(index.exact.get(triage.spelling(text), ()))
 
-    return {
+    result = {
         "measure": "normalised wording overlap only; no clinical equivalence tested",
         "candidate_pool": index.summary(),
         "gp_2025_26": usage.overlap(usage.read_usage(target, count)),
     }
+    if args.sensitivity:
+        result["sensitivity"] = wording.analyse(directory, candidates)
+    return result
 
 
 def main() -> None:
@@ -136,6 +140,7 @@ def main() -> None:
     lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))
     screen = commands.add_parser("overlap", help="Measure aggregate GP wording overlap")
     screen.add_argument("--pool", choices=[*sources.POOLS, "combined"], default="initial")
+    screen.add_argument("--sensitivity", action="store_true", help="Check ambiguity, activity and prior-year wording")
     screen.set_defaults(run=overlap)
     drugs = commands.add_parser("dispensing", help="Measure aggregate NHSBSA catalogue links")
     drugs.set_defaults(run=lambda _: dispensing.analyse(releases.workspace()))

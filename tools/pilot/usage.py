@@ -6,8 +6,8 @@ import csv
 import re
 from bisect import bisect_left
 from collections import defaultdict
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass, replace
 from itertools import accumulate
 from math import lcm
 from pathlib import Path
@@ -35,15 +35,14 @@ class Addition:
         return self.count if self.count is not None else 2.5
 
 
-def read_usage(path: Path, count_matches: Callable[[str], int] | None = None) -> list[Addition]:
-    """Retain only an opaque comparison key, count, status and broad stratum."""
+def records(path: Path) -> Iterator[tuple[Addition, str, str]]:
+    """For in-memory aggregate comparisons only. Never export individual comparator records."""
     seen = set()
-    additions = []
     with path.open(encoding="utf-8-sig", newline="") as stream:
-        records = csv.reader(stream, delimiter="\t", quoting=csv.QUOTE_NONE)
-        if next(records, None) != HEADER:
+        reader = csv.reader(stream, delimiter="\t", quoting=csv.QUOTE_NONE)
+        if next(reader, None) != HEADER:
             raise ValueError(f"{path}: expected the NHS England annual SNOMED usage header")
-        for line, fields in enumerate(records, 2):
+        for line, fields in enumerate(reader, 2):
             if len(fields) != len(HEADER):
                 raise ValueError(f"{path}:{line}: malformed row")
             code, description, raw, start, end = fields
@@ -56,25 +55,33 @@ def read_usage(path: Path, count_matches: Callable[[str], int] | None = None) ->
             seen.add(code)
             match = SUFFIX.search(description.rstrip())
             group = match[1] if match and match[1] in TAGS else "other"
-            hits = 0
-            if count_matches is not None:
-                # Remove a single trailing suffix, leaving inner qualifiers intact.
-                text = description[:match.start()] if match else description
-                hits = count_matches(text)
-            additions.append(Addition(code, None if raw == "*" else int(raw), group, end == "1", hits))
-    if not additions:
+            # Remove a single trailing suffix, leaving inner qualifiers intact.
+            text = description[:match.start()] if match else description
+            yield Addition(code, None if raw == "*" else int(raw), group, end == "1"), description, text
+    if not seen:
         raise ValueError(f"{path}: no observations")
+
+
+def read_usage(path: Path, count_matches: Callable[[str], int] | None = None) -> list[Addition]:
+    """Retain only an opaque comparison key, count, status and broad stratum."""
+    additions = [
+        row if count_matches is None else replace(row, wording_hits=count_matches(text))
+        for row, _, text in records(path)
+    ]
     return sorted(additions, key=lambda row: (-row.estimate, row.identifier))
+
+
+def scopes(rows: list[Addition], k: int) -> dict[str, list[Addition]]:
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row.group].append(row)
+    return {"all": rows, f"top_{k}": rows[:k], **groups}
 
 
 def overlap(rows: list[Addition], k: int = 20000) -> dict:
     """Summarise a string-screening experiment without exposing matched rows."""
-    groups = defaultdict(list)
-    for row in rows:
-        groups[row.group].append(row)
-    scopes = {"all": rows, f"top_{k}": rows[:k], **groups}
     result = {}
-    for name, subset in scopes.items():
+    for name, subset in scopes(rows, k).items():
         total = Volume.from_rows(subset)
         result[name] = {
             "identifiers": len(subset),

@@ -40,6 +40,8 @@ Use the final parenthesised suffix of the reported description as a rough groupi
 
 In a sensitivity test, give each next place to the group with the smallest share of its own prior-year volume already selected. Break ties alphabetically. Take the next highest-frequency identifier in that group. Score on the next year with the same denominator. This raises the share within `disorder` to **98.595%** and the lowest group share to **98.453%**, while overall share falls to **98.791%**. The group choice is exploratory. Treat the result as a reason to set task-specific targets and review high-consequence omissions separately.
 
+Removing the suffix and folding case and whitespace can make different identifiers look alike. The [spelling comparison](pilot.md#how-much-does-the-spelling-rule-change-the-result) measures how often this occurs and the effect of requiring a single match on both sides. Keep GP descriptions out of OCT authoring.
+
 ### Reproduce
 
 Use Python 3.13 at the checkout root. Keep comparison files local. Only aggregate statistics go to stdout.

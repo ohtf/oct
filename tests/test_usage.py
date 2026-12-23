@@ -69,6 +69,23 @@ class UsageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.load()
 
+    def test_decode_quoted_descriptions_before_suffix_and_spelling_comparisons(self):
+        self.load('001\t"Example ""a"" (inner) (procedure)"\t100\t1\t1',
+                  '002\t"""B"" (finding)"\t*\t1\t0', '003\t"No suffix"\t10\t0\t1')
+        self.assertEqual(list(usage.records(self.path)), [
+            (usage.Addition("001", 100, "procedure", True), 'Example "a" (inner) (procedure)', 'Example "a" (inner)'),
+            (usage.Addition("002", None, "finding", False), '"B" (finding)', '"B"'),
+            (usage.Addition("003", 10, "other", True), "No suffix", "No suffix"),
+        ])
+        rows = usage.read_usage(self.path, lambda s: int(s == 'Example "a" (inner)'))
+        self.assertEqual(usage.overlap(rows)["procedure"]["any_wording_match"]["percent"], 100)
+        for text in ('""', '" "', 'A "B"', '"A "B""', 'A"', '"A', '"A" (finding)', '"A\tB"', '"A\nB"'):
+            with self.subTest(text=text), self.assertRaises(ValueError):
+                self.load(f"1\t{text}\t10\t1\t1")
+        for bad in ('"01"\tA\t10\t1\t1', '1\tA\t"10"\t1\t1', '1\tA\t10\t"1"\t1'):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.load(bad)
+
     def test_series_uses_only_earlier_sets_and_counts_entrants_once(self):
         first = self.load("000001\tA\t90\t1\t1", "000002\tB\t10\t1\t1")
         second = self.load("000002\tB\t80\t1\t1", "000001\tA\t20\t1\t1")

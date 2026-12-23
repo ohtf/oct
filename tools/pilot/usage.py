@@ -39,6 +39,8 @@ def records(path: Path) -> Iterator[tuple[Addition, str, str]]:
     """For in-memory aggregate comparisons only. Never export individual comparator records."""
     seen = set()
     with path.open(encoding="utf-8-sig", newline="") as stream:
+        # Only the free-text column is quoted in these TSVs. Keep one physical
+        # line per record and reject quotes in identifiers, counts and flags.
         reader = csv.reader(stream, delimiter="\t", quoting=csv.QUOTE_NONE)
         if next(reader, None) != HEADER:
             raise ValueError(f"{path}: expected the NHS England annual SNOMED usage header")
@@ -48,6 +50,10 @@ def records(path: Path) -> Iterator[tuple[Addition, str, str]]:
             code, description, raw, start, end = fields
             if not re.fullmatch(r"[0-9]+", code) or code in seen:
                 raise ValueError(f"{path}:{line}: invalid or repeated identifier")
+            if '"' in description:
+                if not re.fullmatch(r'"(?:[^"]|"")*"', description):
+                    raise ValueError(f"{path}:{line}: invalid GP description quoting")
+                description = description[1:-1].replace('""', '"')
             if not description.strip() or {start, end} - {"0", "1"}:
                 raise ValueError(f"{path}:{line}: missing description or invalid activity flag")
             if raw != "*" and not re.fullmatch(r"[1-9][0-9]*0", raw):

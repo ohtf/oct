@@ -39,15 +39,15 @@ Compare four allocation rules. Take the most frequent GP identifiers, balance th
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 5,000 by GP frequency | 95.75% | 72.43% | 75.92% | 58.08% | 51.24% | 39.73% | 36.12% |
 | 5,000 across six groups | 95.37% | 74.05% | 92.14% | 93.73% | 91.90% | 95.82% | 97.25% |
-| 5,000 across thirteen groups | 90.87% | 89.92% | 89.09% | 91.41% | 89.21% | 91.95% | 92.84% |
+| 5,000 across thirteen groups | 90.86% | 89.92% | 89.09% | 91.42% | 89.21% | 91.95% | 92.84% |
 | 20,000 by GP frequency | 99.303% | 94.90% | 96.71% | 93.22% | 90.51% | 80.05% | 82.97% |
 | 20,000 across eight GP groups | 98.426% | 97.96% | 96.21% | 97.18% | 96.34% | 62.70% | 65.13% |
 | 20,000 across six groups | 99.290% | 94.98% | 98.68% | 98.11% | 97.34% | 99.87% | 99.68% |
-| 20,000 across thirteen groups | 98.425% | 97.96% | 98.52% | 97.90% | 97.17% | 98.75% | 99.07% |
+| 20,000 across thirteen groups | 98.424% | 97.96% | 98.52% | 97.90% | 97.17% | 98.75% | 99.07% |
 
 Emergency percentages use **coded counts** in the scored year. For example, the six-group selection of 20,000 matched 2,320 of 20,231 first-diagnosis identifiers. Their 16,753,397 occurrences represent 98.11% of coded first diagnoses and **62.89% of all unplanned attendances**. No inference about the invalid or unsubmitted records is possible.
 
-Of the 471 places that changed from the GP top 20,000, 470 already appeared lower in the GP file. The six-group selection left 863,705 more estimated GP additions outside. Moving from eight GP groups to thirteen combined groups changed just 66 places and left 89,890 more GP additions outside. These are exploratory comparisons. None of the rules considers severity or the need to distinguish similar meanings.
+Of the 471 places that changed from the GP top 20,000, 470 already appeared lower in the GP file. The six-group selection left 863,705 more estimated GP additions outside. Moving from eight GP groups to thirteen combined groups changed just 66 places and left 104,870 more GP additions outside. These are exploratory comparisons. None of the rules considers severity or the need to distinguish similar meanings.
 
 ### Sensitivity to year
 
@@ -56,7 +56,7 @@ Repeat the two-year gap for all four available pairs. The earlier tests reuse hi
 | Scored year | Places changed from GP top 20,000 to six groups | GP share lost, percentage points | Weakest emergency field by GP frequency | Weakest emergency field with six groups | Weakest GP group with six groups |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 2022-23 | 240 | 0.0067 | 59.09% | 97.55% | 71.21% |
-| 2023-24 | 251 | 0.0070 | 72.05% | 97.54% | 89.45% |
+| 2023-24 | 251 | 0.0070 | 72.05% | 97.54% | 89.43% |
 | 2024-25 | 319 | 0.0096 | 85.45% | 97.81% | 96.02% |
 | 2025-26 | 471 | 0.0132 | 80.05% | 97.34% | 94.98% |
 

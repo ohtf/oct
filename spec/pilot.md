@@ -239,9 +239,9 @@ Remove one final space and parenthesised suffix from each 2025-26 GP description
 | All | 174,909 | 4,449 | 1.324% | 4,880 | 1.804% |
 | Current top 20,000 | 20,000 | 798 | 1.316% | 883 | 1.796% |
 | Disorder | 54,122 | 3,017 | 32.870% | 3,146 | 33.368% |
-| Finding | 31,426 | 239 | 2.586% | 291 | 2.743% |
+| Finding | 31,433 | 239 | 2.585% | 291 | 2.743% |
 | Observable entity | 11,199 | 4 | 0.066% | 12 | 0.069% |
-| Procedure | 36,734 | 2 | 0.031% | 154 | 0.094% |
+| Procedure | 36,737 | 2 | 0.031% | 154 | 0.094% |
 
 One `record artifact` match accounted for 88.3% of the extra matched additions. A single ambiguous spelling could therefore distort the comparison. Spelling variants, omitted synonyms and differences in granularity hide genuine matches. Removing the suffix, folding case or sharing a spelling can introduce false matches. Only 789 of the 883 matches in the top 20,000 have just one candidate, which can still be wrong. These figures give neither a lower nor an upper bound on clinical coverage. Keep evaluation independent of authoring.
 

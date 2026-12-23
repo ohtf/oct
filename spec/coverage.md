@@ -15,7 +15,7 @@ The [diagnostic centre comparison](centres.md) leaves out each centre in turn. T
 
 In [admitted care](hospital.md), the 1,000 most frequent main procedure categories in 2023-24 accounted for 94.92% of main episodes but only 43.33% of all procedure occurrences two years later. Use separate denominators for different recording tasks.
 
-The [medicines test](medicines.md) compares community dispensing items with the products recorded by trusts. In the [four-setting comparison](settings.md), the first 19,318 earlier identifiers reached 95% in all 15 groups in the latest year. The previous test needed 27,034 and two earlier tests missed 95% even with every identifier.
+The [medicines test](medicines.md) compares community dispensing items with the products recorded by trusts. In the [four-setting comparison](settings.md), the first 19,316 earlier identifiers reached 95% in all 15 groups in the latest year. The previous test needed 27,034 and two earlier tests missed 95% even with every identifier.
 
 ## English general practice
 
@@ -36,9 +36,11 @@ Vary each numeric count by ±5 and suppressed counts from 1 to 4. Use opposite e
 
 ### A different use of 20,000 places
 
-Use the final parenthesised suffix of the reported description as a rough grouping. The seven named suffixes in `tools/pilot/usage.py` and a catch-all eighth group cover the whole file. `observable entity` accounts for 42.52% of additions and `disorder` for 2.51%. The latter has 54,122 distinct identifiers. Neither tag establishes clinical importance.
+Decode the description column of the tab-separated file before comparing wording or grouping by its final parenthesised suffix. Where the field is quoted, remove the enclosing quotes and decode doubled quotes. Reject malformed quoting and quoted identifiers, counts or flags. Across 1,028,041 rows in seven releases, 113 descriptions used quoting. Reading the outer quotes as text would put 85 rows in the wrong group, including ten rows accounting for 964,642.5 estimated additions in 2025-26. Overall frequency ranks are unaffected.
 
-In a sensitivity test, give each next place to the group with the smallest share of its own prior-year volume already selected. Break ties alphabetically. Take the next highest-frequency identifier in that group. Score on the next year with the same denominator. This raises the share within `disorder` to **98.595%** and the lowest group share to **98.453%**, while overall share falls to **98.791%**. The group choice is exploratory. Treat the result as a reason to set task-specific targets and review high-consequence omissions separately.
+The seven named suffixes in [the reader](../tools/pilot/usage.py) and a catch-all eighth group cover the whole file. `observable entity` accounts for 42.52% of additions and `disorder` for 2.51%. The latter has 54,122 distinct identifiers. Neither tag establishes clinical importance.
+
+In a sensitivity test, give each next place to the group with the smallest share of its own prior-year volume already selected. Break ties alphabetically. Take the next highest-frequency identifier in that group. Score on the next year with the same denominator. This raises the share within `disorder` to **98.595%** and the lowest group share to **98.451%**, while overall share falls to **98.791%**. The group choice is exploratory. Treat the result as a reason to set task-specific targets and review high-consequence omissions separately.
 
 Removing the suffix and folding case and whitespace can make different identifiers look alike. The [spelling comparison](pilot.md#how-much-does-the-spelling-rule-change-the-result) measures how often this occurs and the effect of requiring a single match on both sides. Keep GP descriptions out of OCT authoring.
 
@@ -91,7 +93,7 @@ Can the free [Global Patient Set](https://www.snomed.org/gps) display the identi
 | Inactive | 11,460 | 259,145,437.5 | 3.957% |
 | Absent | 25,111 | 3,533,179,797.5 | 53.955% |
 
-The two editions and dates differ. GPS activity is the state in that file, irrespective of activity in the UK at the time of use. Absence says nothing about the availability of a differently coded equivalent meaning. Among GP additions with the indicated suffix, the shares with any GPS entry were 97.261% for `disorder`, 74.732% for `finding`, 43.094% for `procedure` and 30.280% for `observable entity`. These are exact lookups using the groups already in the NHS file. No relationships were inferred.
+The two editions and dates differ. GPS activity is the state in that file, irrespective of activity in the UK at the time of use. Absence says nothing about the availability of a differently coded equivalent meaning. Among GP additions with the indicated suffix, the shares with any GPS entry were 97.261% for `disorder`, 74.733% for `finding`, 43.129% for `procedure` and 30.280% for `observable entity`. These are exact lookups using the groups already in the NHS file. No relationships were inferred.
 
 Of the 25,111 missing identifiers, 24,788 had [partition `10`](https://docs.snomed.org/snomed-ct-specifications/snomed-ct-release-file-specification/snomed-ct-identifiers/6.5-partition-identifier), indicating extension origin. They accounted for 99.99% of the missing volume. A further 9,153 extension-origin identifiers **were** present. Use file membership for the comparison. The partition alone cannot identify the issuing country, current edition or activity.
 

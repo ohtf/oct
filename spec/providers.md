@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # National and local A&E coverage
 
-The [15-group ranking](settings.md) needed **19,318 places** for 95% of coded activity in every national group in the latest comparison. The same order needed **115,681 places** to reach 95% of coded chief complaints at every eligible A&E provider. That one field has just 200 reported identifiers across England. A late place in a national ranking can matter a great deal locally.
+The [15-group ranking](settings.md) needed **19,316 places** for 95% of coded activity in every national group in the latest comparison. The same order needed **115,687 places** to reach 95% of coded chief complaints at every eligible A&E provider. That one field has just 200 reported identifiers across England. A late place in a national ranking can matter a great deal locally.
 
 These are exact identifier matches in existing records. The ranks depend on the order, the data and the choice of providers. They cannot tell us how many OCT concepts to commission. Test local variation, unfamiliar providers and changing field definitions in the [clinical pilot](clinical-pilot.md). Keep comparator lists out of clinical authoring.
 
@@ -29,7 +29,7 @@ Include each known provider code with at least 10,000 coded counts in the field 
 
 The balanced selection matched 97.70% of coded investigations nationally. At the provider with the lowest share it matched between 56.25% and 56.36%. Taking the three fields first raised that minimum to between 98.56% and 98.57%. The minimum for chief complaints stayed between 32.45% and 32.51% under all three rules. The earlier and later complaint fields had 148 and 200 distinct identifiers respectively. A service can depend on identifiers that were absent or less frequent in the earlier field. The tables do not explain why.
 
-Nationally the change from balanced to three fields first added 1,364,483 matches for investigations and 572,381 for treatment. One coded treatment remained outside. It lost 308 secondary diagnosis counts, 910,545 estimated GP additions, 18,092 dispensing items and 48 organisation-product pairs. Each measure has its own [denominator](settings.md). The 15 national groups now needed 19,417 places for 95%.
+Nationally the change from balanced to three fields first added 1,364,483 matches for investigations and 572,381 for treatment. One coded treatment remained outside. It lost 308 secondary diagnosis counts, 883,135 estimated GP additions, 18,092 dispensing items and 48 organisation-product pairs. Each measure has its own [denominator](settings.md). The 15 national groups now needed 19,415 places for 95%.
 
 ### How much of the earlier order would each field need?
 
@@ -37,13 +37,13 @@ For each provider find the first rank where its upper share reaches 95% and sepa
 
 | 2025-26 field, balanced order | First rank not ruled out | Sufficient rank |
 | --- | ---: | ---: |
-| Chief complaint | 115,681 | 115,681 |
-| First diagnosis | 91,381 | Unknown |
-| Secondary diagnosis | 39,820 | Unknown |
-| Investigation | 44,414 | 44,414 |
-| Treatment | 30,823 | 30,823 |
+| Chief complaint | 115,687 | 115,687 |
+| First diagnosis | 91,388 | Unknown |
+| Secondary diagnosis | 39,822 | Unknown |
+| Investigation | 44,419 | 44,419 |
+| Treatment | 30,822 | 30,822 |
 
-The chief complaint rank for 95% was 39,127 in 2022-23 and 27,066 in 2023-24. In 2024-25 it lay between 18,976 and 20,669. At 20,000 places, in each of the four scored years, taking the three fields first brought every eligible provider to at least 95% for investigations and treatment. It did not consistently achieve that for complaints. The earlier three fields used 267, 272, 269 and 277 distinct identifiers respectively. Provider codes and eligible populations can change. These are repeated national comparisons with later years, without holding out whole providers from the baseline.
+The chief complaint rank for 95% was 39,126 in 2022-23 and 27,057 in 2023-24. In 2024-25 it lay between 18,972 and 20,666. At 20,000 places, in each of the four scored years, taking the three fields first brought every eligible provider to at least 95% for investigations and treatment. It did not consistently achieve that for complaints. The earlier three fields used 267, 272, 269 and 277 distinct identifiers respectively. Provider codes and eligible populations can change. These are repeated national comparisons with later years, without holding out whole providers from the baseline.
 
 ## What transfers from other providers?
 

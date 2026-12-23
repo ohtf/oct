@@ -32,14 +32,14 @@ Give one place to each distinct qualifying identifier across the three sheets, i
 | Scored year | ETOS | Priority places | Changed from balanced | Lowest complaint share | Places for 95% across all 15 national groups |
 | --- | --- | ---: | ---: | ---: | ---: |
 | 2024-25 | 4.0.7 | 354 | 116 | 100% | 27,129 |
-| 2025-26 | 4.0.7 | 322 | 102 | 99.75% to 99.76% | 19,425 |
-| 2025-26 | 4.0.8 | 331 | 108 | 99.99% to 100% | 19,431 |
+| 2025-26 | 4.0.7 | 322 | 102 | 99.75% to 99.76% | 19,423 |
+| 2025-26 | 4.0.8 | 331 | 108 | 99.99% to 100% | 19,429 |
 
 For 2025-26, priority under 4.0.7 added 551,971 complaint matches against the balanced 20,000 and left 1,350 outside. The updated specification left 23 outside. Under 4.0.8, compared with the balanced selection:
 
 - Matches increased by 553,298 complaints, 1,376,920 investigations and 572,382 treatments. The coded complaint share was 99.999879%. Only [71.08% of all attendances had a coded complaint](emergency.md#what-counted).
-- Matches fell by an estimated 1,066,572.5 GP additions, 21,147 dispensing items and 50 stock pairs. The respective shares were 97.338%, 96.747% and 96.748%. Each has its own denominator.
-- First diagnosis matches increased by 12,310 and secondary diagnosis matches by 61. Between 17 and 41 of 154 providers still fell below 95% for first diagnoses, and 9 to 40 of 48 for secondary diagnoses. Among attendances with both complaint and first diagnosis coded, between 95.27% and 99.62% matched both. Across **all** attendances, that range was 40.03% to 57.30%. These are [bounds from separate counts](providers.md#would-one-selection-match-both-fields-on-the-same-attendance), with no linked records.
+- Matches fell by an estimated 1,070,052.5 GP additions, 21,147 dispensing items and 50 stock pairs. The respective shares were 97.336%, 96.747% and 96.748%. Each has its own denominator.
+- First diagnosis matches increased by 12,396 and secondary diagnosis matches by 84. Between 17 and 41 of 154 providers still fell below 95% for first diagnoses, and 9 to 40 of 48 for secondary diagnoses. Among attendances with both complaint and first diagnosis coded, between 95.27% and 99.62% matched both. Across **all** attendances, that range was 40.03% to 57.30%. These are [bounds from separate counts](providers.md#would-one-selection-match-both-fields-on-the-same-attendance), with no linked records.
 
 The field choices followed inspection of the scored data. Repeat on a future period with the selection rule fixed in advance. For the [independent clinical pilot](clinical-pilot.md), commission tasks at different sites and test the effect of structured fields separately from search. Do not derive those tasks from a comparator.
 

@@ -28,20 +28,20 @@ Use the [NHS Business Services Authority (NHSBSA) Prescription Cost Analysis mon
 
 1. Keep each product identifier as text. Count `ITEMS` by the reported PCA `SNOMED_CODE` at both actual medicinal product (AMP) and virtual medicinal product (VMP) levels. Leave blanks and entries marked `-1` out of ranking and in the all-items denominator. Count each distinct `ODS_CODE` and `VMP_SNOMED_CODE` pair in SCMD once regardless of quantity or direction. Reject repeated pairs and inconsistent quantity signs. Do not add quantities with different units or use indicative cost as a measure of use.
 2. Rank the June identifiers by items, by number of reporting organisations, or by [balancing](emergency.md#a-fixed-budget-across-settings) the two shares. For the latter, give the next place to the setting with the smaller selected share of its own June counts. Use numeric-identifier items for the PCA ranking denominator. On ties prefer community, then ascending identifier as text. A shared identifier takes one place. Stop when the budget or the earlier set runs out.
-3. Freeze each selection and check exact membership in October. The percentages below divide by **all** October items and **all** October pairs. The final column uses the lowest within-organisation share among the 133 organisations reporting at least 1,000 products in October. Some of the smaller organisations reported only one product. All 193 contribute to the national percentages. There are 191 organisation codes in common between months.
+3. Freeze each selection and check exact membership in October. The percentages below divide by **all** October items and **all** October pairs. The final column gives the median within-organisation share in five-point bands among the 133 organisations reporting at least 1,000 products in October. Keep [local extremes](publication.md#check-a-change-of-selection) private. Some of the smaller organisations reported only one product. All 193 contribute to the national percentages. There are 191 organisation codes in common between months.
 
-| Places | June rule | October items | October pairs | Lowest share at 1,000+ products |
+| Places | June rule | October items | October pairs | Median share at 1,000+ products |
 | ---: | --- | ---: | ---: | ---: |
-| 1,000 | Community | 84.03% | 24.64% | 15-20% |
-| 1,000 | Balanced | 66.53% | 43.99% | 25-30% |
-| 5,000 | Community | 98.86% | 40.52% | 25-30% |
-| 5,000 | Stock | 72.98% | 96.71% | 90-95% |
-| 5,000 | Balanced | 94.94% | 94.68% | 85-90% |
-| 10,000 | Community | 99.46% | 43.56% | 30-35% |
+| 1,000 | Community | 84.03% | 24.64% | 20-25% |
+| 1,000 | Balanced | 66.53% | 43.99% | 40-45% |
+| 5,000 | Community | 98.86% | 40.52% | 35-40% |
+| 5,000 | Stock | 72.98% | 96.71% | 95-100% |
+| 5,000 | Balanced | 94.94% | 94.68% | 95-100% |
+| 10,000 | Community | 99.46% | 43.56% | 40-45% |
 | 10,000 | Balanced | 99.14% | 98.94% | 95-100% |
-| 20,000 | Community | 99.61% | 45.59% | 30-35% |
+| 20,000 | Community | 99.61% | 45.59% | 40-45% |
 | 20,000 | Balanced | 99.82% | 99.61% | 95-100% |
-| 34,545 | All community | 99.64% | 46.41% | 30-35% |
+| 34,545 | All community | 99.64% | 46.41% | 40-45% |
 | 40,988 | Union | 99.90% | 99.69% | 95-100% |
 
 At 20,000 places the balanced selection matched 246,659 more items and 173,405 more pairs than the community selection. It included 6,191 identifiers absent from June PCA. The improvement on both measures in this one comparison may depend on changes between months. Neither ranking uses later counts. Restricting October scoring to the 318,712 positive pairs gave 40.53% for the community top 5,000 and 94.70% for the balanced 5,000. A negative quantity cannot be interpreted as a new issue.

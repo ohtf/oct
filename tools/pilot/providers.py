@@ -130,23 +130,25 @@ def eligible(data: Providers, field: str):
                 yield org, counts, total
 
 
-def local(values: list[Split], *, extremes: bool = False) -> dict:
-    """Bound the minimum and either the maximum or the count strictly below 95%."""
+def local(values: list[Split], *, central: bool = False) -> dict:
+    """Bound the middle of the distribution for spelling, or shortfalls for ranked selections."""
     eligible = [(v.matched, v.missed) for v in values if v.matched.low + v.missed.low >= MINIMUM]
     low = [100 * h.low / (h.low + m.high) for h, m in eligible]
     high = [100 * h.high / (h.high + m.low) for h, m in eligible]
-    result = {
+    if central:
+        # Order statistics are monotone. Provider order can change between the
+        # two limits. Never use one endpoint's ordering for the other endpoint.
+        trim = len(eligible) // 4
+        return {
+            "providers": len(eligible),
+            "trim_each_end": trim,
+            "central_percent_lower": sorted(low)[trim] if trim else None,
+            "central_percent_upper": sorted(high)[-1 - trim] if trim else None,
+        }
+    return {
         "providers": len(eligible),
         "minimum_percent_lower": min(low, default=None),
         "minimum_percent_upper": min(high, default=None),
-    }
-    if extremes:
-        return {
-            **result, "maximum_percent_lower": max(low, default=None),
-            "maximum_percent_upper": max(high, default=None),
-        }
-    return {
-        **result,
         "below_95_lower": sum(100 * h.high < 95 * (h.high + m.low) for h, m in eligible),
         "below_95_upper": sum(100 * h.low < 95 * (h.low + m.high) for h, m in eligible),
     }

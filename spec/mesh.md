@@ -5,48 +5,46 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # What does MeSH add to the spelling comparison?
 
-Adding selected English Medical Subject Headings (MeSH) wording to the [nine sources with alternatives](alternatives.md) matched another **2,817 GP identifiers**. More than two thousand existing matches ceased to be unique. The share of GP additions with a unique match on both sides fell from 11.73% to 9.49%. Procedures were an exception, rising from 0.96% to 1.98%. Keep MeSH outside the [review pools](pilot.md), authoring, supply forecasts and namespace.
+Adding selected English Medical Subject Headings (MeSH) wording to the [nine sources with alternatives](alternatives.md) matched another **2,817 GP identifiers**. More than two thousand existing matches ceased to be unique. The total number of unique matches rose, while the share of GP additions they accounted for fell. Keep MeSH outside the [review pools](pilot.md), authoring, supply forecasts and namespace.
 
 **Courtesy of the U.S. National Library of Medicine.** [MeSH](https://www.nlm.nih.gov/databases/download/mesh.html), fixed English descriptor editions 2019 to 2027, accessed 23 December 2026. RxNorm Current Prescribable Content, 7 December 2026. These comparisons do not reflect the most current or accurate data available from NLM. No endorsement implied. Retain the [RxNorm statement and citation](pilot.md#articles-and-other-sources).
 
 ## General practice
 
-Compare the selected 2027 strings with [2025-26 English GP additions](coverage.md#english-general-practice) retrospectively. Use the [same six or nine sources](alternatives.md#general-practice) throughout, with all their selected alternatives. Count each GP identifier once even if several sources match. Each cell gives identifiers and the percentage of estimated additions within that row. The last two columns require uniqueness on both sides.
+Compare the selected 2027 strings with [2025-26 English GP additions](coverage.md#english-general-practice) retrospectively. Use the [same six or nine sources](alternatives.md#general-practice) throughout, with all their selected alternatives. The table counts distinct GP identifiers, counting each once even if several sources match. The last two columns require uniqueness on both sides. Group small differences and keep concentrated volumes private.
 
 | GP population | Nine | Nine plus MeSH | Nine, unique | Nine plus MeSH, unique |
 | --- | ---: | ---: | ---: | ---: |
-| All 174,909 | 7,436 (17.71%) | 10,253 (19.14%) | 5,871 (11.73%) | 6,395 (9.49%) |
-| Current top 20,000 | 1,438 (17.76%) | 1,898 (19.19%) | 1,231 (11.75%) | 1,012 (9.51%) |
-| Previous top 20,000 | 1,437 (17.78%) | 1,895 (19.20%) | 1,226 (11.76%) | 1,004 (9.52%) |
-| Disorder | 4,848 (44.49%) | 5,700 (50.37%) | 3,885 (38.17%) | 3,490 (17.27%) |
-| Finding | 363 (3.26%) | 613 (4.82%) | 330 (3.06%) | 409 (1.09%) |
-| Observable entity | 188 (35.87%) | 323 (37.24%) | 160 (22.33%) | 255 (18.40%) |
-| Procedure | 516 (1.10%) | 784 (2.54%) | 447 (0.96%) | 586 (1.98%) |
+| All 174,909 | 7,436 | 10,253 | 5,871 | 6,395 |
+| Current top 20,000 | 1,438 | 1,898 | 1,231 | 1,012 |
+| Previous top 20,000 | 1,437 | 1,895 | 1,226 | 1,004 |
+| Disorder | 4,800-4,900 | 5,700 | 3,885 | 3,490 |
+| Finding | 350-400 | 613 | 330 | 409 |
+| Observable entity | 150-200 | 323 | 150-200 | 255 |
+| Procedure | 516 | 784 | 447 | 586 |
 
 Check the whole year before filtering by rank or group. Remove one final parenthesised suffix from each GP description, then compare NFC, case-folded text with whitespace collapsed. Check uniqueness against every source identifier in the baseline and every topical MeSH concept with its non-permuted strings, **including those excluded from the evidence screen**. Count each source identifier once per spelling. This flags possible duplicates even if the MeSH match would need to be held back.
 
-- MeSH alone matched 4,288 identifiers (7.32%), including 973 in the current top 20,000. Adding it to the six raised matches from 6,889 to 9,835 (3.04% to 8.61%). Unique matches rose from 5,420 to 6,177 (2.81% to 3.81%). Ten identifiers accounted for 80.72% of the additional volume.
-- Adding MeSH to the nine gained 2,613 unique matches worth 58.4 million additions and lost 2,089 worth 204.8 million. Of the losses, 976 matched only excluded MeSH strings. Counting those as unique again would give 9.80%. The full topical selection had no internal collisions under the comparison key, so this also gives the result of testing uniqueness against screened MeSH alone alongside the nine.
-- The 2,817 extra matches represented 93.5 million additions. Of these matches, 1,323 were headings, 662 other preferred strings and 832 alternatives. Only 1,167 matched verbatim after suffix removal, accounting for 42.49% of the extra additions. Folding just the first character made little difference. Ten identifiers accounted for 69.08% of the gain under full case folding. With rounding and suppression, the expanded total spans 19.1386% to 19.1436%, rounded outwards.
-- For procedures, ten of 268 new matches accounted for 95.09% of the extra 21.6 million additions. The same fields across all ten editions accounted for 97.53% of this gain. Restricting MeSH to [category E](https://www.ncbi.nlm.nih.gov/mesh/1000069) retained 232 of the 268 matches but only 32.78% of the extra volume. A category for techniques and equipment cannot define clinical suitability.
+- MeSH alone matched 4,288 identifiers, including 973 in the current top 20,000. Adding it to the six raised matches from 6,889 to 9,835. Unique matches rose from 5,420 to 6,177. Ten identifiers accounted for over 80% of the additional volume.
+- Adding MeSH to the nine gained 2,613 unique matches and lost 2,089. The losses accounted for more than three times as many additions as the gains. Of the losses, 976 matched only excluded MeSH strings. The full topical selection had no internal collisions under the comparison key. Testing uniqueness against screened MeSH alone alongside the nine would therefore count these 976 as unique again.
+- Of the 2,817 extra matches, 1,323 were headings, 662 other preferred strings and 832 alternatives. Only 1,167 matched verbatim after suffix removal. Folding just the first character made little difference. Ten identifiers accounted for about 70% of the gain under full case folding. Allowing for rounding and suppression changed the expanded share by less than 0.01 percentage point.
+- For procedures, ten of 268 new matches accounted for over 90% of the extra volume. The same fields across all ten editions also accounted for over 90% of this gain. Restricting MeSH to [category E](https://www.ncbi.nlm.nih.gov/mesh/1000069) retained 232 of the 268 matches but only about a third of the extra volume. A category for techniques and equipment cannot define clinical suitability.
 
 These measurements cannot distinguish synonyms of one meaning from similar wording for different meanings. A lost unique match means another source identifier warrants inspection. It says nothing about whether the original match was safe. With [profile 1](standard.md#identity-and-descriptions), the selected MeSH strings alone had no repeated or shared spelling. Adding them to the six raised shared spellings from 3,805 to 6,371. Adding them to the nine raised shared spellings from 3,961 to 6,818 across 10,367 identifiers. Do not assign or merge on that key.
 
 ## Emergency care and laboratory lists
 
-Use [2025-26 A&E coded counts](emergency.md), including those without a display. Test unique spelling across all five fields, counting the same identifier once per spelling. The percentages below have separate denominators.
+Use [2025-26 A&E coded counts](emergency.md), including those without a display. Test unique spelling across all five fields, counting the same identifier once per spelling. Report the three larger fields with separate denominators.
 
 | Field | MeSH alone | Nine | Nine plus MeSH | Nine, unique | Nine plus MeSH, unique |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chief complaint | 46.82% | About 52% | 55.26% | 50.28% | 7.92% |
-| First diagnosis | 19.26% | About 26% | 30.06% | 22.03% | 8.95% |
+| Chief complaint | About 47% | About 52% | About 55% | About 50% | Below 10% |
+| First diagnosis | 19.26% | About 26% | 30.06% | 22.03% | Withheld |
 | Secondary diagnosis | 25.32% | About 33% | 38.67% | 28.18% | 11.82% |
-| Investigation | About 5% | About 26% | About 30% | About 25% | About 29% |
-| Treatment | Below 1% | Below 1% | About 1% | Below 1% | About 1% |
 
-The last three rows use coarse shares where the differences involve only a few matches. “Below 1%” includes zero. Even after restricting MeSH to category E and requiring agreement across editions, there were gains for investigations and treatments. Among complaints, eight new unique matches gained about half a million counts but 36 lost matches cost about 8.6 million. Check qualifiers and the distinction between requests, procedures and results with clinicians.
+Use coarse shares where the [difference between comparisons](publication.md#disclosure-review) involves few matches. Keep the two smallest fields and the concentrated first diagnosis result private. For complaints, losses of unique matches far outweighed gains. Check qualifiers and the distinction between requests, procedures and results with clinicians.
 
-Of 112 distinct spellings in the [Scottish lists](laboratories.md), MeSH matched 14. Adding it to the six raised matches from 11 to 20 and adding it to the nine from 13 to 22. In each case seven of the nine additional spellings matched all checked fields throughout. There are no volume estimates for these lists.
+Adding MeSH to either expanded selection still matched fewer than a quarter of the 112 distinct spellings in the [Scottish lists](laboratories.md). There are no volume estimates for these lists.
 
 ## What passed the screen?
 

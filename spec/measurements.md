@@ -5,26 +5,26 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Which sources help with observations and procedures?
 
-The Clinical Measurement Ontology (CMO) is worth investigating first. Only **144 of 11,199** English GP observation identifiers shared its wording in 2025-26, but those 144 accounted for **26.18% of observation additions**. The largest ten alone accounted for 17.24%. Ask the publisher to clarify rights, how the names were produced and which measurements apply to people before proposing any for review.
+The Clinical Measurement Ontology (CMO) is worth investigating first. Only **144 of 11,199** English GP observation identifiers shared its wording in 2025-26, but those 144 accounted for **26.18% of observation additions**. Ten accounted for most of that volume. Ask the publisher to clarify rights, how the names were produced and which measurements apply to people before proposing any for review.
 
 The [six pilot sources](pilot.md) have 46,585 rows. This separate comparison adds CMO, the Measurement Method Ontology (MMO) and the Medical Action Ontology (MAxO) for analysis only. Their 6,916 current rows have 6,901 distinct normalised spellings. The nine together have 53,501 rows and 52,123 spellings. Neither the three nor a separate Unit Ontology control enter a review queue, an estimate of candidate supply or the namespace.
 
 ## General practice
 
-The table shows the number of GP identifiers with matching wording and the percentage of estimated additions **within each row's population**. Use [the English GP files](coverage.md#english-general-practice) with both activity states, 2.5 additions for suppressed counts and the current year's ranks. Remove one final parenthesised suffix, apply NFC, fold case and collapse whitespace. Count each GP identifier once. For uniqueness require just one GP identifier in the entire year and just one source row in the full comparison for that spelling. Calculate this before restricting to a group, rank or evidence category.
+The table counts distinct GP identifiers with matching wording. Use [the English GP files](coverage.md#english-general-practice) with both activity states, 2.5 additions for suppressed counts and the current year's ranks. Remove one final parenthesised suffix, apply NFC, fold case and collapse whitespace. Count each GP identifier once. For uniqueness require just one GP identifier in the entire year and just one source row in the full comparison for that spelling. Calculate this before restricting to a group, rank or evidence category.
 
 | GP population, 2025-26 | Six pilot sources | Three comparison sources | All nine | All nine, unique on both sides |
 | --- | ---: | ---: | ---: | ---: |
-| All 174,909 | 4,880 (1.804%) | 437 (14.048%) | 5,286 (15.849%) | 4,071 (11.429%) |
-| Most frequent 20,000 | 883 (1.796%) | 206 (14.104%) | 1,082 (15.898%) | 918 (11.463%) |
-| Observable entity, 11,199 | Below 0.1% | About 33% | 167 (32.773%) | 143 (22.776%) |
-| Procedure, 36,737 | 154 (0.094%) | 256 (0.590%) | 383 (0.676%) | 328 (0.561%) |
-| Finding, 31,433 | 291 (2.743%) | Below 0.1% | About 3% | 266 (2.628%) |
-| Disorder, 54,122 | 3,146 (33.368%) | Below 0.1% | About 33% | 2,466 (28.658%) |
+| All 174,909 | 4,880 | 437 | 5,286 | 4,071 |
+| Most frequent 20,000 | 883 | 206 | 1,082 | 918 |
+| Observable entity, 11,199 | Below 25 | 150-200 | 150-200 | 100-150 |
+| Procedure, 36,737 | 154 | 256 | 383 | 328 |
+| Finding, 31,433 | 291 | Below 25 | 250-300 | 250-300 |
+| Disorder, 54,122 | 3,146 | Below 25 | 3,100-3,200 | 2,400-2,500 |
 
-CMO matched 728,913,060 of 2,784,512,742.5 estimated observation additions. The [rounding and suppression test](coverage.md#english-general-practice) gives 26.1769% to 26.1779% rounded outwards. Almost all matches depended on the treatment of initial capitalisation. With the same 2026 source held fixed, normalised matches ranged from 25.82% to 28.49% in the seven annual files starting in 2019. This uses later material retrospectively.
+The [rounding and suppression test](coverage.md#english-general-practice) leaves the CMO share at 26.18% to two decimal places. Almost all matches depended on the treatment of initial capitalisation. With the same 2026 source held fixed, normalised matches ranged from 25.82% to 28.49% in the seven annual files starting in 2019. This uses later material retrospectively.
 
-MMO matched 0.255% of procedure additions and MAxO 0.408%. MAxO's apparent 8.18% of observation additions fell below 0.01% with two-sided uniqueness. Almost all this volume came from a few observations sharing wording with MAxO's pattern file. The separate 573 Unit Ontology names matched 47 GP identifiers and only 0.0020% of all additions. Never infer a test, result or unit from a shared spelling. Keep [small differences and overlaps](publication.md#disclosure-review) private.
+Across all nine sources the matching observations represented about 33% of observation additions, or about 23% when requiring uniqueness. A few observations shared wording with the MAxO pattern file. The separate 573 Unit Ontology names matched 47 GP identifiers. Never infer a test, result or unit from a shared spelling. Keep [small differences, concentrated volumes and overlaps](publication.md#disclosure-review) private.
 
 ## How much depends on the evidence rule?
 
@@ -40,15 +40,15 @@ Compare four snapshots for each source. Require the same active native identifie
 - For [MAxO](https://doi.org/10.1016/j.medj.2023.10.003) the exact identifier and name must occur in exactly one of the [editor file](https://github.com/monarch-initiative/MAxO/blob/v2026-01-15/src/ontology/maxo-edit.owl) (902), [pattern definitions](https://github.com/monarch-initiative/MAxO/blob/v2026-01-15/src/patterns/definitions.owl) (938) or [template](https://github.com/monarch-initiative/MAxO/blob/v2026-01-15/src/ontology/components/maxo-template.owl) (90). Of 919 native editor labels, 902 matched active names, 900 of those had a class declaration there and 897 also had an ORCID-shaped creator assertion on that subject. Only the last group has the marker. The [editing guide](https://github.com/monarch-initiative/MAxO/blob/v2026-01-15/src/ontology/README-editors.md) describes class generation from patterns. An identifier for a creator does not authenticate a person or establish authorship of the wording.
 - Apply the [investigations hold flags](pilot.md#investigations-and-findings) to the current name. Separately flag any direct `xref` or `property_value: skos:` entry. A reference does not prove copying. Its absence does not exclude sources in definitions, inherited wording or other rights.
 
-For CMO alone, uniqueness reduced the 144 matches to 132 (22.7593%). Requiring stability, the marker and no hold flag left 108 (12.4280%), or 102 (12.3730%) with uniqueness. Also excluding direct reference flags left 33 unique matches (1.0296%). These are sensitivity tests. No rule establishes human authorship, approval, unchanged meaning or a bound on clinical coverage.
+For CMO alone, uniqueness reduced the 144 matches to 132 (about 23% of observation additions). Requiring stability, the marker and no hold flag left about 12% of observation additions, with or without uniqueness. Also excluding direct reference flags left 33 unique matches. These are sensitivity tests. No rule establishes human authorship, approval, unchanged meaning or a bound on clinical coverage.
 
 ## Emergency care and laboratory lists
 
-Apply the [same A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) to all five national fields in 2025-26, keeping missing displays in each coded denominator. Across nine sources the matched shares stayed below 1% of coded investigations and treatments. The first and secondary diagnosis shares were about 23% and 29% respectively.
+Apply the [same A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) to all five national fields in 2025-26, keeping missing displays in each coded denominator. Across nine sources the first and secondary diagnosis shares were about 23% and 29% respectively. Keep investigation and treatment results private.
 
 Across nine sources fewer than 10% of the [112 Scottish laboratory spellings](laboratories.md) matched. Prioritise independently commissioned work on procedures and findings. Test method, specimen, unit, scale and whether a user is asking for a test or recording a result in the [clinical pilot](clinical-pilot.md).
 
-The separate [alternative description test](alternatives.md#emergency-care-and-laboratory-lists) matched a few further investigations, accounting for about a quarter of coded counts. This includes wording from a pattern file. Check the source of each alternative independently of the preferred name.
+The separate [alternative description test](alternatives.md#emergency-care-and-laboratory-lists) includes wording from a pattern file. Check the source of each alternative independently of the preferred name.
 
 ## Reproduce privately
 

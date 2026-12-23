@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Mental health recording
 
-The [balanced 20,000 identifiers](settings.md) reached 95% in each of 15 national groups in the latest comparison. They matched less than 88% of reported **secondary diagnosis pairs** in the Mental Health Services Data Set (MHSDS). Giving priority to earlier mental health recording changed 97 places and raised this above 97% in 2025-26. The earlier years show why a single comparison is insufficient.
+The [balanced 20,000 identifiers](settings.md) reached 95% in each of 15 national groups in the latest comparison. They matched less than 88% of reported **secondary diagnosis pairs** in the Mental Health Services Data Set (MHSDS). Giving priority to earlier mental health recording changed 97 places and raised this above 90% in 2025-26. The earlier years show why a single comparison is insufficient.
 
 This is a retrospective test of exact identifiers. It uses restricted groups of diagnoses, recorded inconsistently. It cannot establish clinical coverage, completeness of care records or the number of concepts OCT needs. Ask clinicians to include changes of setting and of recording task in the [independent study](clinical-pilot.md). Keep all comparator content and selections out of authoring.
 
@@ -31,34 +31,32 @@ For the last column assume each row belongs to the corresponding Table 1 populat
 
 Use the [same earlier ranking and periods](settings.md#allocate-20000-places). Score each mental health field for April to March. Include a suppressed cell as 1 to 4, a published 5 as 5 to 7, a larger count as the published value ±2 and zero as zero. For the lower share use low counts among matches and high counts among misses. Reverse those choices for the upper share. These ranges allow for disclosure control only.
 
-| Scored year | Primary diagnosis | Secondary diagnosis |
-| --- | ---: | ---: |
-| 2022-23 | 80.84% to 85.81% | 73.52% to 83.57% |
-| 2023-24 | 75.45% to 80.41% | 77.80% to 85.55% |
-| 2024-25 | 89.20% to 92.73% | 80.93% to 84.25% |
-| 2025-26 | 98.46% to 98.90% | 85.29% to 87.86% |
+| Scored year | Secondary diagnosis pairs matched by the balanced 20,000 |
+| --- | ---: |
+| 2022-23 | 73.52% to 83.57% |
+| 2023-24 | 77.80% to 85.55% |
+| 2024-25 | 80.93% to 84.25% |
+| 2025-26 | 85.29% to 87.86% |
 
-In 2025-26 the selection matched 110 of the 195 primary diagnosis identifiers. Removing the largest row from both sides of the comparison left the 95% target inside the uncertainty interval. Of 785 secondary diagnosis identifiers, 577 matched. Keep results for the changing third field private. Even a statement that a threshold was met can disclose membership when one row dominates. Check [related figures and earlier versions](publication.md#disclosure-review) together.
+In 2025-26 the selection matched 577 of 785 secondary diagnosis identifiers. Keep the matched shares for primary diagnosis and the changing third field private. Even a statement that a threshold was met can disclose membership when one row dominates. Check [related figures and earlier versions](publication.md#disclosure-review) together.
 
-Exact lookup requiring active status in the [January 2026 Global Patient Set](coverage.md#exact-identifier-lookup-in-gps) exceeded 95% of primary and secondary diagnosis pairs. Keep small differences in membership private. A cross-edition lookup says nothing about the status or suitability of the identifier in the UK at the time of use.
+Keep the separate [January 2026 Global Patient Set](coverage.md#exact-identifier-lookup-in-gps) results private too. The optional comparison checks presence and active status separately. A cross-edition lookup says nothing about the status or suitability of the identifier in the UK at the time of use.
 
 ## One budget for five settings
 
 Reserve a place for each distinct identifier with a positive **numeric** count in the previous year in a continuing mental health field. Compare including `*` as well. Give a new field no history. In another comparison also reserve the three [A&E specification fields](etos.md) valid for the whole scored year. Deduplicate the priority identifiers and sort them as text. Fill the remaining places from the earlier 15-group order, skipping identifiers already selected. Credit each identifier across all fields. Never add the volumes.
 
-| Priority for 2025-26 | Reserved | Changed at 20,000 | Primary pairs | Secondary pairs |
-| --- | ---: | ---: | ---: | ---: |
-| None | 0 | 0 | 98.46% to 98.90% | 85.29% to 87.86% |
-| Mental health, numeric | 305 | 97 | Over 99% | 97% to 99% |
-| Mental health, including suppressed | 802 | 301 | Over 99% | 98% to 100% |
-| Numeric and ETOS 4.0.7 | 607 | 197 | Over 99% | 97% to 99% |
-| Numeric and ETOS 4.0.8 | 616 | 203 | Over 99% | 97% to 99% |
+| Priority for 2025-26 | Reserved | Changed at 20,000 | Secondary pairs |
+| --- | ---: | ---: | ---: |
+| None | 0 | 0 | 85.29% to 87.86% |
+| Mental health, numeric | 305 | 97 | Over 90% |
+| Mental health, including suppressed | 802 | 301 | Over 90% |
 
 For the private comparison across 18 groups, vary GP counts as in the [GP sensitivity test](coverage.md#english-general-practice) and MHSDS cells as above. Find the first rank where the upper share reaches 95% and the first where the lower share does. Include unranked observations in the denominator. Take the maximum across groups, leaving the result undefined if any group falls short. A threshold describes one ordering and uses the scored counts to choose where to stop.
 
-At 20,000 with numeric counts and ETOS 4.0.7 the same selection matched 97.31% of estimated GP additions, 96.73% in the weakest GP group, 95.94% in the weakest coded A&E field, 96.73% of all dispensing items and 96.72% of stock pairs. Every [eligible A&E provider](providers.md#which-providers-fall-below-95) exceeded 99% for coded chief complaints and 95% for investigations. Between 17 and 41 of 154 providers still fell below 95% for first diagnoses. The lowest first diagnosis share was below 85%.
+Both combined selections with ETOS also matched over 90% of secondary pairs at 20,000. The lower limits exceed the upper limit without priority. Do not rank these alternatives by small differences. For A&E first diagnoses some [eligible providers](providers.md#which-providers-fall-below-95) still fell below 95%. Withhold the joint threshold and individual field results for the standard.
 
-**The comparison is retrospective.** All previous-year MHSDS counts come from a single publication on 11 November 2026. Only one transition has history for the new field. In 2024-25 the numeric rule plus ETOS 4.0.7 matched just 84.17% to 87.07% of secondary pairs at 20,000. Repeat the test on new data with the rule specified in advance.
+**The comparison is retrospective.** All previous-year MHSDS counts come from a single publication on 11 November 2026. Only one transition has history for the new field. In 2024-25 the numeric rule plus ETOS 4.0.7 matched fewer than 90% of secondary pairs at 20,000. Repeat the test on new data with the rule specified in advance.
 
 ## Reproduce privately
 

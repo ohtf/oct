@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Can the field specification predict local use?
 
-For the [balanced 20,000](settings.md), the lowest matched share of coded complaints at an eligible A&E provider in 2025-26 was between 30% and 35%. Giving priority to three fields in a **2024 specification** changed 102 places and raised that minimum **above 99%**. Frequency alone put some of these identifiers far down the list.
+Earlier recording frequency can miss local needs. In the [shared budget of 20,000](settings.md), giving priority to three fields in a **2024 specification** improved the fit to later A&E recording. Frequency alone put some of these identifiers far down the list. The effect on local results was large despite changing fewer than 1% of places.
 
 This is an exploratory test of exact identifier lookup in the same recording system that the specification governs. It tests the value of knowing the permitted scope of a field. It cannot tell us how clinicians would describe these events independently, what was left unrecorded or how many OCT concepts they would need. Keep the specification, all selections and all comparator wording out of authoring.
 
@@ -13,25 +13,20 @@ This is an exploratory test of exact identifier lookup in the same recording sys
 
 Use the [NHS England Enhanced Technical Output Specification (ETOS)](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-sets/emergency-care-data-set-ecds/ecds-guidance) for the Emergency Care Data Set. The final entries on the first worksheet are dated 24 January 2024 for 4.0.7 and 4 March 2025 for 4.0.8. NHS England gives 1 April 2025 as the implementation date of 4.0.8. Apply the dates in each workbook to whole reporting years. Test 4.0.7 again a year later **without** updating it. Use only the complaint, investigation and treatment sheets. The much larger Diagnosis Max specification is separate.
 
-Score each field against its own sheet. Test 4.0.7 on 2024-25 and both versions on 2025-26. In all three tests each field matched over 99% of coded occurrences nationally and at least 95% at every [eligible provider](providers.md#which-providers-fall-below-95). Keep small differences, exact membership and their complements private.
+Score each field against its own sheet. Test 4.0.7 on 2024-25 and both versions on 2025-26. Keep the individual sheets' results private. Even reporting a threshold for one small field can reveal inclusion of particular entries when a few account for much of the volume. The shared selection below can draw on other fields and earlier data too.
 
-Quarantine the whole cell when identifier text fails a check, including for a trailing space. Keep diagnostic comparisons separate. Verify the original with the publisher before relying on it.
+Quarantine the whole cell when identifier text fails a check, including for a trailing space. The reader checks the expected number and form of exceptions in the pinned edition. It retains the dates for counting exclusions, discards the malformed text and makes no attempt to match a corrected value. The former single-cell comparison is omitted even from new local results. Verify the original with the publisher before relying on it.
 
 ## One budget across four settings
 
-Give one place to each distinct qualifying identifier across the three sheets, in ascending text order. Fill to 20,000 from the [15-group ranking](settings.md#allocate-20000-places) for the earlier period, skipping duplicates. Score the same selection everywhere, including diagnoses. The [provider comparison](providers.md#method-and-reproduction) gives the intervals and the rule for inclusion. Report only whether the lower bound of the lowest local complaint share exceeded 99%.
+Give one place to each distinct qualifying identifier across the three sheets, in ascending text order. Fill to 20,000 from the [15-group ranking](settings.md#allocate-20000-places) for the earlier period, skipping duplicates. Score the same selection everywhere, including diagnoses. The [provider comparison](providers.md#method-and-reproduction) gives the intervals and the rule for inclusion.
 
-| Scored year | ETOS | Priority places | Changed from balanced | Lowest complaint share | Places for 95% across all 15 national groups |
-| --- | --- | ---: | ---: | ---: | ---: |
-| 2024-25 | 4.0.7 | 354 | 116 | Over 99% | 27,129 |
-| 2025-26 | 4.0.7 | 322 | 102 | Over 99% | 19,423 |
-| 2025-26 | 4.0.8 | 331 | 108 | Over 99% | 19,429 |
+In each test the priority set used between 300 and 400 places and changed between 100 and 150 places from the balanced selection. The 2025-26 results illustrate two limits:
 
-For 2025-26, both specifications added over half a million complaint matches against the balanced 20,000. Under 4.0.8, compared with the balanced selection:
+- With the 2025 specification, changes in matched shares of GP additions, dispensing items, stock pairs and coded diagnoses were each below 0.1 percentage point. Each has its own denominator. For first diagnoses, some eligible providers still fell below 95%.
+- Across **all** unplanned attendances the share matching both complaint and first diagnosis lay between 40% and 58% with the 2025 specification. These are [bounds from separate counts](providers.md#would-one-selection-match-both-fields-on-the-same-attendance), rounded outwards, with no linked records. Only [71.08% of all attendances had a coded complaint](emergency.md#what-counted).
 
-- Matches increased by over a million investigations and half a million treatments. The coded complaint share exceeded 99%. Only [71.08% of all attendances had a coded complaint](emergency.md#what-counted).
-- Matches fell by an estimated 1,070,052.5 GP additions, 21,147 dispensing items and 50 stock pairs. The respective shares were 97.336%, 96.747% and 96.748%. Each has its own denominator.
-- First diagnosis matches increased by 12,396 and secondary diagnosis matches by 84. Between 17 and 41 of 154 providers still fell below 95% for first diagnoses, and 9 to 40 of 48 for secondary diagnoses. Among attendances with both complaint and first diagnosis coded, between 95.27% and 99.62% matched both. Across **all** attendances, that range was 40.03% to 57.30%. These are [bounds from separate counts](providers.md#would-one-selection-match-both-fields-on-the-same-attendance), with no linked records.
+Keep the field results, local extremes and joint threshold ranks private. Even for a combined selection, a reader could use a known earlier ranking to narrow down what came from the standard. Compare each edition with [putting three fields first](providers.md#which-providers-fall-below-95) and the [mental health priorities](mental-health.md) in the same disclosure review.
 
 The field choices followed inspection of the scored data. Repeat on a future period with the selection rule fixed in advance. For the [independent clinical pilot](clinical-pilot.md), commission tasks at different sites and test the effect of structured fields separately from search. Do not derive those tasks from a comparator.
 
@@ -44,7 +39,7 @@ python -m tools.pilot fetch providers
 python -m tools.pilot etos /path/to/ecds_etos_v4.0.7.xlsx /path/to/ecds_etos_v4.0.8.xlsx > .private/pilot/results-etos.json
 ```
 
-The [Python 3.13 comparison](../tools/pilot/etos.py) checks the SHA-256 of each workbook before reading cells. Read column I as exact text on sheets 22, 44 and 46. Check `Valid_From` and `Valid_To` in Q/R for complaint and P/Q otherwise. Include dates from 1 April to 31 March inclusive. A blank end date is open. Historical rows with no start all ended before the test years. Stop on a partial year, unexpected malformed value, duplicate within a field, numeric identifier or formula. [Tests](../tests/test_etos.py) use synthetic workbooks. The output contains aggregate results only.
+The [Python 3.13 comparison](../tools/pilot/etos.py) checks the SHA-256 of each workbook before reading cells. Read column I as exact text on sheets 22, 44 and 46. Check `Valid_From` and `Valid_To` in Q/R for complaint and P/Q otherwise. Include dates from 1 April to 31 March inclusive. A blank end date is open. Historical rows with no start all ended before the test years. Stop on a partial year, unexpected malformed value, duplicate within a field, numeric identifier or formula. [Tests](../tests/test_etos.py) use synthetic workbooks. The aggregate output includes exact counts. Keep it in the restricted workspace for [disclosure review](publication.md#check-a-change-of-selection).
 
 NHS England Information Standards are excluded from the Open Government Licence. See [sections 8.3 to 8.5](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions) on copying, reuse, restrictions on adaptation and third-party rights. No standard or terminology data are distributed. SNOMED CT® is a registered trademark of SNOMED International. This comparison carries no endorsement.
 

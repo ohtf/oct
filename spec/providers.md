@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # National and local A&E coverage
 
-The [15-group ranking](settings.md) needed **19,316 places** for 95% of coded activity in every national group in the latest comparison. The same order needed **over 115,000 places** to reach 95% of coded chief complaints at every eligible A&E provider. That one field has just 200 reported identifiers across England. A late place in a national ranking can matter a great deal locally.
+The [15-group ranking](settings.md) needed **19,000 to 20,000 places** for 95% of coded activity in every national group in the latest comparison. Even **50,000 places** in the same order fell short of 95% of coded chief complaints at some eligible A&E providers. That one field has just 200 reported identifiers across England. A late place in a national ranking can matter a great deal locally.
 
 These are exact identifier matches in existing records. The ranks depend on the order, the data and the choice of providers. They cannot tell us how many OCT concepts to commission. Test local variation, unfamiliar providers and changing field definitions in the [clinical pilot](clinical-pilot.md). Keep comparator lists out of clinical authoring.
 
@@ -27,23 +27,25 @@ Include each known provider code with at least 10,000 coded counts in the field 
 | Investigation | 146 | 124 | 11 | 0 |
 | Treatment | 152 | 114 | 2 | 0 |
 
-The balanced selection matched 97.70% of coded investigations nationally. The lowest provider share was between 55% and 60%. Taking the three fields first raised that minimum above 95%. The minimum for chief complaints stayed between 30% and 35% under all three rules. The earlier and later complaint fields had 148 and 200 distinct identifiers respectively. A service can depend on identifiers that were absent or less frequent in the earlier field. The tables do not explain why. Report local extremes in bands to reduce [disclosure](publication.md#disclosure-review).
+The balanced selection matched about 98% of coded investigations nationally, but 11 providers fell below 95%. Taking the three fields first brought every eligible provider above 95% for investigations. Complaints still fell short at several providers. The earlier and later complaint fields had 148 and 200 distinct identifiers respectively. A service can depend on identifiers that were absent or less frequent in the earlier field. The tables do not explain why. Keep local extremes private. Even a [five-point band](publication.md#check-a-change-of-selection) can single out a site.
 
-Nationally the change from balanced to three fields first added about 1.36 million matches for investigations and 572,000 for treatment. It lost 308 secondary diagnosis counts, 883,135 estimated GP additions, 18,092 dispensing items and 48 organisation-product pairs. Each measure has its own [denominator](settings.md). The 15 national groups now needed 19,415 places for 95%.
+Nationally, putting the three fields first added over a million investigation matches and over half a million treatment matches. The change cost less than 0.1 percentage point each for GP additions, secondary diagnosis counts, dispensing items and stock pairs. Each measure has its own [denominator](settings.md). The 15 national groups still needed 19,000 to 20,000 places for 95%. Keep exact changes private, including when comparing this rule with the [field specification](etos.md).
 
 ### How much of the earlier order would each field need?
 
-For each provider find the first rank where its upper share reaches 95% and separately the first where its lower share reaches 95%. Take the maximum of each across eligible providers in the field. Round the first down and the second up to thousands to avoid identifying a single entry in the order. The first column of ranks rules out shorter prefixes. The second suffices even at the adverse rounding and suppression limits. If the second is missing, even the full order fails to **demonstrate** the threshold with these bounds. It could still be met.
+For each provider find the first rank where its upper share reaches 95% and separately the first where its lower share reaches 95%. Take the maximum of each across eligible providers in the field. Keep those ranks private. Even a band of several thousand places can contain a single identifier from the field. Compare two fixed budgets instead:
 
-| 2025-26 field, balanced order | Lower bound on places | Sufficient places |
-| --- | ---: | ---: |
-| Chief complaint | 115,000 | 116,000 |
-| First diagnosis | 91,000 | Unknown |
-| Secondary diagnosis | 39,000 | Unknown |
-| Investigation | 44,000 | 45,000 |
-| Treatment | 30,000 | 31,000 |
+| 2025-26 field, balanced order | 20,000 places | 50,000 places |
+| --- | --- | --- |
+| Chief complaint | Falls short | Falls short |
+| First diagnosis | Falls short | Falls short |
+| Secondary diagnosis | Falls short | Uncertain |
+| Investigation | Falls short | Reaches 95% |
+| Treatment | Falls short | Reaches 95% |
 
-The chief complaint rank for 95% lay between 39,000 and 40,000 in 2022-23, 27,000 and 28,000 in 2023-24 and 18,000 and 21,000 in 2024-25. At 20,000 places, in each of the four scored years, taking the three fields first brought every eligible provider to at least 95% for investigations and treatment. It did not consistently achieve that for complaints. The earlier three fields used 267, 272, 269 and 277 distinct identifiers respectively. Provider codes and eligible populations can change. These are repeated national comparisons with later years, without holding out whole providers from the baseline.
+“Falls short” means at least one eligible provider's upper limit is below 95%. “Reaches 95%” means every lower limit reaches that level. Otherwise the result is uncertain. Even the entire order could not demonstrate the threshold for either diagnosis field in 2025-26.
+
+In each of the three earlier years, 50,000 places sufficed for complaints. At 20,000 places, in each of the four scored years, taking the three fields first brought every eligible provider to at least 95% for investigations and treatment. It did not consistently achieve that for complaints. The earlier three fields used 267, 272, 269 and 277 distinct identifiers respectively. Provider codes and eligible populations can change. These are repeated national comparisons with later years, without holding out whole providers from the baseline.
 
 ## What transfers from other providers?
 
@@ -59,9 +61,9 @@ For each field in isolation, leave one provider code out of the earlier year. Ta
 | Investigation | 141 | 0 | 0 | 146 | 0 | 0 |
 | Treatment | 144 | 0 | 0 | 152 | 0 | 0 |
 
-Each test has its own selection. The five rows do not share one budget. For 2025-26 the earlier complaint selection contained the same 148 identifiers whichever provider was left out. Nationally they matched 87.054% of coded complaints. Putting those 148 first changed 34 places from GP frequency and reached 99.007% nationally. The lowest provider share still lay between 30% and 35%. There were 66 complaint identifiers absent two years earlier, accounting for 2,451,432 counts, and 14 earlier ones absent later. The coded share fell from 81.09% in 2024-25 to 71.08% in 2025-26 as invalid counts rose from 340,100 to 2,795,003. The tables cannot explain these changes.
+Each test has its own selection. The five rows do not share one budget. For 2025-26 the earlier complaint selection contained the same 148 identifiers whichever provider was left out. Nationally they matched about 87% of coded complaints. Putting those 148 first changed 34 places from GP frequency and reached about 99% nationally. There were 66 complaint identifiers absent two years earlier and 14 earlier ones absent later. The coded share fell from 81.09% in 2024-25 to 71.08% in 2025-26 as invalid counts rose from 340,100 to 2,795,003. The tables cannot explain these changes.
 
-The [field specification](etos.md) gave a better indication of local needs in these three small fields than earlier use alone. Reserving 322 places in the shared 20,000 according to the 2024 specification raised the lowest complaint share above 99% in 2025-26. This test uses no diagnosis specification.
+In another test the [field specification](etos.md) improved the fit to local recording compared with earlier use alone. This test uses no diagnosis specification. Keep the small fields' results private when comparing with the standard.
 
 Compare a provider's own earlier field with other providers' earlier records only where that provider code had a coded value in both years. For first diagnoses in 2025-26 the same 146 providers had 43 to 61 shortfalls using their own history alone and 4 to 23 using the other providers. For complaints the figures were 97 and 96 of 150. A provider code does not guarantee the same site or service mix. Across all fields, 15 of 185 known codes in 2025-26 were absent in 2023-24. The [November 2023 expansion of permitted diagnoses](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-sets/emergency-care-data-set-ecds/ecds-guidance) falls inside the baseline year. It concerned diagnoses, a separate field from complaints.
 
@@ -78,18 +80,18 @@ Use the provider CSVs only. Comparing the distinct numeric identifiers in column
 
 Consider chief complaint and first diagnosis only. Each field accounts for the same 26,639,584 unplanned attendances in the [national tables](emergency.md#what-counted), including invalid and unsubmitted entries. Assume one slot per field on each attendance and consistent allocation to the reporting provider. Other fields can repeat. We have no linked records and make no independence assumption.
 
-For the balanced 20,000, 18,382,162 complaints and 16,536,265 first diagnoses matched. From the national counts alone, at least `18,382,162 + 16,536,265 − 26,639,584 = 8,278,843` attendances must have matched both. At most 16,536,265 could have done so. Provider counts narrow this range to **10,166,789 to 15,116,826**. Even taking every identifier, the number with both fields coded is bounded by 11,164,810 to 15,593,966 (41.91% to 58.54%).
+For the balanced 20,000, the national counts alone bound the number matching both fields between 8.2 million and 16.6 million attendances. For the lower bound add the two matched counts and subtract the number of attendances. For the upper bound take the smaller matched count. Provider counts narrow this range to **10.1 million to 15.2 million**, again rounded outwards. Even taking every identifier, the share of attendances with both fields coded lies between 41% and 59%.
 
 | Selection | Both matched, all attendances | Both matched, among those with both coded |
 | --- | ---: | ---: |
-| 5,000 balanced | 19.94% to 47.23% | 39.41% to 92.66% |
-| 10,000 balanced | 32.32% to 53.83% | 74.50% to 97.78% |
-| 20,000 by GP frequency | 35.72% to 55.30% | 84.04% to 98.70% |
-| 20,000 balanced | 38.16% to 56.75% | 90.21% to 99.30% |
-| 20,000 with three fields first | 39.17% to 57.12% | 92.89% to 99.49% |
-| 50,000 balanced | 40.93% to 58.04% | 97.41% to 99.83% |
+| 5,000 balanced | 19% to 48% | 39% to 93% |
+| 10,000 balanced | 32% to 54% | 74% to 98% |
+| 20,000 by GP frequency | 35% to 56% | 84% to 99% |
+| 20,000 balanced | 38% to 57% | 90% to 100% |
+| 20,000 with three fields first | 39% to 58% | 92% to 100% |
+| 50,000 balanced | 40% to 59% | 97% to 100% |
 
-The bounds are conservative, rounded outwards. They do not measure a whole attendance, establish whether any missing information was clinically necessary or prove a difference where ranges overlap. Even among attendances with both fields coded, the available data cannot establish a 95% match for the balanced 20,000.
+The bounds are conservative, rounded outwards to whole percentage points. An upper end of 100% need not mean that a complete match is possible. The bounds do not measure a whole attendance, establish whether any missing information was clinically necessary or prove a difference where ranges overlap. Even among attendances with both fields coded, the available data cannot establish a 95% match for the balanced 20,000.
 
 ## Method and reproduction
 

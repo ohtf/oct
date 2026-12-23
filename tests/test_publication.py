@@ -119,6 +119,10 @@ class PublicationTests(unittest.TestCase):
                     self.assertIn("https://creativecommons.org/licenses/by-nd/4.0/", text)
         self.assertIn("Contains public sector information licensed under the [Open Government Licence v3.0]",
                       (SPEC / "centres.md").read_text(encoding="utf-8"))
+        audience_page = (SPEC.parent / "docs/informaticians/index.md").read_text(encoding="utf-8")
+        self.assertIn("Contains information from NHS England, licenced under the current version of the", audience_page)
+        self.assertIn("mi-snomed-code-usage-in-primary-care", audience_page)
+        self.assertIn("https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/", audience_page)
 
     def test_nlm_acknowledgement_and_currency(self):
         for name, text in self.pages("alternatives emergency laboratories measurements mesh namespace-decisions "

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """How much recorded emergency wording occurs in the two open candidate pools?
 
-Use national displays in memory only. No keys, text, maps, provider results or
-authoring suggestions leave this comparison.
+Use national displays in memory only. Keep all output private. A single
+published row can account for a subtotal or a difference between subtotals.
 """
 
 from collections import Counter, defaultdict
@@ -114,7 +114,6 @@ def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: 
             "unique_both": field.subset(unique),
             "by_source": by_source,
             "initial_pool": field.subset({k for k in matched if any(s in sources.SOURCES for s in index[normal[k]])}),
-            "largest_single_match": max((field.counts[k] for k in matched), default=0),
         }
         if checks:
             result["screens"] = {
@@ -135,7 +134,7 @@ def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: 
         if data is not None:
             result["local"] = {
                 method: providers.local([providers.split(counts, keys)
-                                         for _, counts, _ in providers.eligible(data, name)], extremes=True)
+                                         for _, counts, _ in providers.eligible(data, name)], central=True)
                 for method, keys in (("normalised", matched), ("unique_both", unique))
             }
         results[name] = result

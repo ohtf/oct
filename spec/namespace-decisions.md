@@ -140,13 +140,14 @@ The [comparison](../tools/pilot/recognition.py) counts exact local identifiers a
 | Recorded in GP or A&E | 235 | 0.437% | 2,392 | 0.139% |
 | GPS alone | 782 | 1.446% | 7,825 | 0.454% |
 | GP, A&E and the six sources | 10,778 | 18.189% | 23,007 | 1.330% |
-| Also include GPS | 11,317 | 19.006% | 28,429 | 1.641% |
 
 For each length separately, assume 20,000 distinct uniform OCT assignments, independent of a fixed list of `m` foreign strings fitting that alphabet and length. With `N = 32^length`, the probability of at least one identical string is `1 − product(1 − m/(N−j))` for `j = 0…19,999`. This models a whole namespace. It says nothing about a particular assignment, an individual's error rate or the equivalence of two meanings. Seven characters are hypothetical.
 
-With GPS included, 35 of the six-character strings and 259 of the seven-character strings already occur in multiple foreign namespaces. All exact matches to the format were numeric. Requiring at least one letter in **new** assignments would remove those particular overlaps at the cost of `10^length` possible strings. A client that incorrectly lowercased ASCII would introduce another 2,841 and 1,684 strings respectively from NCI. Even with the letter requirement, this gives a 5.159% chance of overlap at length six in that client. Other vocabularies may already use lower-case letters. No change to allocation or existing identifiers follows from this test.
+In the GP, A&E and six-source comparison, 27 of the six-character strings and 248 of the seven-character strings already occur in multiple foreign namespaces. All exact matches to the format were numeric. Requiring at least one letter in **new** assignments would remove those particular overlaps at the cost of `10^length` possible strings. A client that incorrectly lowercased ASCII would introduce another 2,841 and 1,684 strings respectively from NCI. Even with the letter requirement, this gives a 5.159% chance of overlap at length six in that client. Other vocabularies may already use lower-case letters. No change to allocation or existing identifiers follows from this test.
 
-The 232 six-digit GP identifiers account for 4,746,867.5 estimated additions (0.07249%). The 2,331 seven-digit ones account for 0.64052%. In A&E, 35 six-digit first diagnoses account for 7,344 coded counts (0.04301%). A single short identifier can account for substantial activity in a small field. These counts cannot establish human confusion. Keep the [GP](coverage.md) and [emergency](emergency.md) denominators separate.
+Keep the combined GPS results private. Compare totals, intersections and [what can be inferred by subtraction](publication.md#disclosure-review) across all the reports. Even the probability column can identify the size of a small intersection when the other inputs are known.
+
+Six-digit identifiers account for less than 0.1% of estimated GP additions and seven-digit ones for less than 1%. Six-digit identifiers also account for less than 0.1% of coded A&E first diagnoses. A single short identifier can account for substantial activity in a small field. These counts cannot establish human confusion. Keep the [GP](coverage.md) and [emergency](emergency.md) denominators separate.
 
 ```bash
 python3.13 -m tools.pilot fetch recognition

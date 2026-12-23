@@ -101,20 +101,17 @@ The last two columns are alternatives. At 75% yield, 19,014 rows imply at most 1
 
 ### Do the remaining names match recorded wording?
 
-The 20,000 identifiers selected by 2024-25 GP frequency represented [99.4987% of estimated additions](coverage.md) in 2025-26. Only **882** had a [normalised spelling](pilot.md#how-much-does-the-spelling-rule-change-the-result) in the six sources, or 740 when the spelling had to be unique on both sides. Matching the stated fields in every selected edition left 824 or 690 respectively. These comparisons use later GP text and 2026 source releases. Only the ranking comes from the earlier year.
+The 20,000 identifiers selected by 2024-25 GP frequency represented [99.499% of estimated additions](coverage.md) in 2025-26. Only **882** had a [normalised spelling](pilot.md#how-much-does-the-spelling-rule-change-the-result) in the six sources, or 740 when the spelling had to be unique on both sides. Matching the stated fields in every selected edition left 824 or 690 respectively. These comparisons use later GP text and 2026 source releases. Only the ranking comes from the earlier year.
 
 | 2025-26 denominator | Six current sources | Matching the stated fields | Also requiring uniqueness on both sides |
 | --- | ---: | ---: | ---: |
-| All GP additions | 1.80354% | 1.72442% | 1.57623% |
-| Within GP disorders | 33.36843% | 31.74297% | 27.04570% |
-| Within GP findings | 2.74262% | 2.71494% | 2.60210% |
-| Within GP observations | Below 0.1% | Below 0.01% | Below 0.01% |
-| Within GP procedures | 0.094% | 0.093% | 0.062% |
+| All GP identifiers | 4,880 | 4,067 | 3,087 |
+| Within GP disorders | 33.37% | About 32% | About 27% |
 | Coded A&E complaints | About 48% | About 48% | About 46% |
-| Coded first diagnoses | 22.80688% | 21.50490% | 18.11958% |
-| Coded secondary diagnoses | 28.94195% | 27.44796% | 23.15118% |
+| Coded first diagnoses | 22.81% | 21.50% | 18.12% |
+| Coded secondary diagnoses | 28.94% | 27.45% | 23.15% |
 
-Both [A&E investigations and treatments](emergency.md) stayed below 1% throughout. Removing the 3,003 `SCD` and `MIN` rows from the 24,849 had little effect on measured spelling shares. Removing all 5,835 RxNorm rows from the 24,849 left 1.72374% across GP. The comparisons concern displays and exclude aliases. They cannot test medicine equivalence or whether a clinician could find an appropriate concept.
+The first row counts distinct GP identifiers. The percentages use estimated additions for GP disorders and coded counts in the respective [A&E fields](emergency.md). Keep concentrated GP volumes and the two smallest A&E fields private. Removing the 3,003 `SCD` and `MIN` rows or all 5,835 RxNorm rows from the 24,849 had little effect on the overall GP spelling share. The comparisons concern displays and exclude aliases. They cannot test medicine equivalence or whether a clinician could find an appropriate concept.
 
 Check uniqueness against all 46,585 current candidates, and independently across either the entire GP file or all five emergency fields, before restricting by source evidence, group or rank. Count distinct identifiers on the recording side. Keep [missing emergency displays](emergency.md) in the coded denominator. The [tests](../tests/test_history_supply.py) cover alternative historical screens, ambiguity across fields and the difference between input rows and original work.
 

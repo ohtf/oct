@@ -5,9 +5,9 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Open-source candidate pilot
 
-Six sources yielded 46,585 unreviewed rows with 45,294 distinct normalised spellings. Only 883 of the most frequent 20,000 English GP identifiers had a wording match. Even after adding [investigations and findings](#investigations-and-findings), matches accounted for less than 0.1% of additions in each of the `observable entity` and `procedure` groups. A [separate test on Scottish laboratory lists](laboratories.md) found nine matching spellings out of 112, seven in RxNorm.
+Six sources yielded 46,585 unreviewed rows with 45,294 distinct normalised spellings. Only 883 of the most frequent 20,000 English GP identifiers had a wording match. Even after adding [investigations and findings](#investigations-and-findings), fewer than 1% of the **distinct identifiers** in each of the `observable entity` and `procedure` groups matched. A [separate test on Scottish laboratory lists](laboratories.md) found nine matching spellings out of 112.
 
-Three [measurement and action ontologies](measurements.md) raised the share of GP observation additions with matching wording to 32.77% and procedures to 0.68% in a separate comparison. Keep them outside both review pools. The strongest lead for observations has conflicting licence notices.
+Three [measurement and action ontologies](measurements.md) brought the share of GP observation additions with matching wording to about 33% in a separate comparison. Keep them outside both review pools. The strongest lead for observations has conflicting licence notices.
 
 These figures use preferred names. [Adding alternative descriptions](alternatives.md) to the six raised the GP top 20,000 matches from 883 to 1,177. Across the whole file 188 matches previously unique on both sides became ambiguous. Evaluate alternatives separately before assigning any review time to them.
 
@@ -343,37 +343,37 @@ python -m tools.pilot overlap --pool combined --sensitivity
 
 Remove one final space and parenthesised suffix from each 2025-26 GP description if present, then compare the key above against each candidate pool. `combined` requires both sets of downloads. Count each GP identifier once even if multiple candidates match. The denominator and rounding assumptions are in [the coverage benchmark](coverage.md).
 
-| Scope | Identifiers in scope | Four sources: matches | Share of additions | Six sources: matches | Share of additions |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| All | 174,909 | 4,449 | 1.324% | 4,880 | 1.804% |
-| Current top 20,000 | 20,000 | 798 | 1.316% | 883 | 1.796% |
-| Disorder | 54,122 | 3,017 | 32.870% | 3,146 | 33.368% |
-| Finding | 31,433 | 239 | 2.585% | 291 | 2.743% |
-| Observable entity | 11,199 | Fewer than 5 | Below 0.1% | 12 | Below 0.1% |
-| Procedure | 36,737 | Fewer than 5 | Below 0.1% | 154 | 0.094% |
+| Scope | Identifiers in scope | Four sources: matches | Six sources: matches | Six sources: share of identifiers |
+| --- | ---: | ---: | ---: | ---: |
+| All | 174,909 | 4,449 | 4,880 | 2.79% |
+| Current top 20,000 | 20,000 | 798 | 883 | 4.42% |
+| Disorder | 54,122 | 3,017 | 3,146 | 5.81% |
+| Finding | 31,433 | 239 | 291 | 0.93% |
+| Observable entity | 11,199 | Withheld | Withheld | Below 1% |
+| Procedure | 36,737 | Withheld | 154 | 0.42% |
 
-The extra volume was highly concentrated. An ambiguous spelling could therefore distort the comparison. Spelling variants, omitted synonyms and differences in granularity hide genuine matches. Removing the suffix, folding case or sharing a spelling can introduce false matches. Only 789 of the 883 matches in the top 20,000 have just one candidate, which can still be wrong. These figures give neither a lower nor an upper bound on clinical coverage. Keep evaluation independent of authoring.
+The extra volume was highly concentrated. Keep those weighted comparisons private. Even an upper limit on the matched volume can [identify individual exclusions](publication.md#check-a-change-of-selection). For disorders the six-source matches represented 33.37% of that group's estimated additions. An ambiguous spelling could distort the comparison. Spelling variants, omitted synonyms and differences in granularity hide genuine matches. Removing the suffix, folding case or sharing a spelling can introduce false matches. Only 789 of the 883 matches in the top 20,000 have just one candidate, which can still be wrong. These figures give neither a lower nor an upper bound on clinical coverage. Keep evaluation independent of authoring.
 
 ### How much does the spelling rule change the result?
 
 The [sensitivity check](../tools/pilot/wording.py) uses the same 46,585 candidates and 174,909 GP identifiers. Each comparison removes one final suffix from the GP side. In the last two rows require exactly one candidate row and one GP identifier per normalised spelling across the entire pool and the entire GP file, before selecting a group or the most frequent identifiers. Each row is a separate test.
 
-| Comparison | GP identifiers matched | Of the current top 20,000 | Share of all estimated additions |
-| --- | ---: | ---: | ---: |
-| Verbatim after removing the suffix | 1,530 | 96 | 0.0373% |
-| Fold case on the first character only | 4,532 | 813 | 1.7512% |
-| Fold case throughout | 4,880 | 883 | 1.8035% |
-| NFC, fold case and whitespace | 4,880 | 883 | 1.8035% |
-| Normalised, unique on both sides | 3,743 | 745 | 1.6311% |
-| Also require verbatim agreement | 869 | 43 | 0.0182% |
+| Comparison | GP identifiers matched | Of the current top 20,000 |
+| --- | ---: | ---: |
+| Verbatim after removing the suffix | 1,530 | 96 |
+| Fold case on the first character only | 4,532 | 813 |
+| Fold case throughout | 4,880 | 883 |
+| NFC, fold case and whitespace | 4,880 | 883 |
+| Normalised, unique on both sides | 3,743 | 745 |
+| Also require verbatim agreement | 869 | 43 |
 
-**Fewer than ten observations** match uniquely on both sides. They account for less than 0.1% of estimated additions in that group. The figures for disorders are 2,464 and 28.654%. Initial capitalisation accounts for much of the difference between verbatim and normalised matching. Preserve all qualifiers and case when reviewing, particularly units.
+Unique matches account for about 29% of disorder additions. Keep [small differences](publication.md#disclosure-review) private across the comparisons. Initial capitalisation accounts for much of the difference between verbatim and normalised matching. Preserve all qualifiers and case when reviewing, particularly units.
 
-Even without comparing to candidates, the full GP descriptions give 330 verbatim spellings shared by 660 identifiers. After removing the suffix and normalising, 1,479 spellings belong to 2,991 identifiers accounting for 9.531% of additions. Restricting the whole calculation to the 162,569 identifiers active at year end leaves no repeated verbatim full descriptions, yet 949 spellings after suffix removal and normalisation still belong to multiple identifiers (1,903 identifiers, 7.814% of additions in this restricted population). Recalculating uniqueness in this population gives 3,636 matches accounting for 1.641% of its additions.
+Even without comparing to candidates, the full GP descriptions give 330 verbatim spellings shared by 660 identifiers. After removing the suffix and normalising, 1,479 spellings belong to 2,991 identifiers accounting for 9.531% of additions. Restricting the whole calculation to the 162,569 identifiers active at year end leaves no repeated verbatim full descriptions, yet 949 spellings after suffix removal and normalisation still belong to multiple identifiers (1,903 identifiers, 7.814% of additions in this restricted population). Recalculating uniqueness in this population gives 3,636 matches.
 
 Compare the same identifier between 2024-25 and 2025-26. Of the later file, 142,075 retained their full description verbatim. Another 34 agreed after normalisation and a further 128 after also removing the suffix. For 972, wording still differed. The remaining 31,700 identifiers were absent from the earlier file. Changed wording affected 101 of the latest top 20,000 even after the two adjustments. This comparison cannot distinguish a change of meaning from an editorial correction. [Synthetic controls](../tests/test_wording.py) exercise the distinctions.
 
-The [five-field A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) uses the same candidates. Normalised matches accounted for 47.78% of coded complaints and less than 1% in each of investigations and treatment. Even the two NHS publications can give different displays for the same identifier.
+The [five-field A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) uses the same candidates. Normalised matches accounted for about 48% of coded complaints. Even the two NHS publications can give different displays for the same identifier.
 
 ## Medicines: separate the ingredient from the presentation
 

@@ -26,6 +26,19 @@ Check the whole history and the new output together, including examples, interme
 - For example, if a fictional report gives 410 parcels in total and 406 in one depot, withholding the second depot's count alone leaves it recoverable. Remove or combine the related figures as well. Recheck the result against earlier releases. Rounding and a minimum group size alone cannot certify a report.
 - Preserve suppression and uncertainty. Never calculate or release an individual's hidden value. Withhold results if the comparison could expose a small cell, identify a site or person, reveal a restricted relationship or direct authors to particular entries. Do not provide an interactive service that lets a user repeat the comparison with one change at a time.
 
+### Check a change of selection
+
+Run the following in the restricted comparison workspace. Keep the selections, exact counts and working results there.
+
+1. Pair each proposed result with previous releases and other tables using the same population. Check the identity of the year, field, unit and denominator first. A national count, a local minimum and a share among coded events can refer to different populations.
+2. For each pair, count distinct contributors gained and lost **separately**. Check the largest share of each change and of the total volume that moved. A small net change can hide two large movements. Compare the same measures for the complements, for changes in uniqueness and after any evidence exclusions.
+3. Check whether a reader could infer membership from the reported precision, the denominator and published row counts. Include a zero, complete match, interval endpoint or even a statement that a threshold was met. For a rank interval count how many entries in it actually occur in the scored field. For a local extreme count how many sites could fall in that band. Check revised and provisional inputs together.
+4. Withhold related figures across all affected tables, or combine groups and round outwards where that preserves the conclusion. Check the new combination again. Escalate previously public examples and unresolved cases to the accountable editor. Document remaining inferences, the evidence inspected and the reason for each release decision.
+
+For example, two selections of 20,000 places can have thousands of matches in common yet differ by one contributor in a smaller field. Cross-check [provider priorities](providers.md), [ETOS versions](etos.md), [mental health priorities](mental-health.md) and [other settings](settings.md) together. Apply the same check to [preferred wording](pilot.md#how-much-of-the-recorded-wording-is-present), [historical exclusions](review-time.md#do-the-remaining-names-match-recorded-wording), [measurements](measurements.md), [alternatives](alternatives.md) and [MeSH](mesh.md). The bands used here reduce precision. They do not establish permission or guarantee that no membership can be inferred.
+
+Record what a reader could learn beyond the published statistics. A ranking made entirely from public counts can be repeated from those counts. Reporting its score against a separate standard, source selection or vocabulary can additionally reveal links to that material. If one row accounts for 12% of a fictional total, reporting a match above 90% establishes its inclusion and reporting a match below 10% establishes its exclusion. Check both directions, using the published limits where counts are uncertain. Keep the comparison private if the implication would disclose restricted material. Keep even a reproducible public ranking away from the writing team.
+
 ## Denominators and source notices
 
 | Analysis | Independent check |

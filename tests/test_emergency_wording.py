@@ -88,7 +88,8 @@ class EmergencyWordingTests(unittest.TestCase):
         self.assertEqual(field["verbatim"]["count"], 40)
         self.assertEqual(field["first_character"]["count"], 40)
         self.assertEqual(field["normalised"]["count"], 60)
-        self.assertEqual(field["largest_single_match"], 30)
+        for result_field in result["fields"].values():
+            self.assertNotIn("largest_single_match", result_field)
         self.assertEqual(field["unique_both"]["count"], 20)
         self.assertEqual(field["initial_pool"]["count"], 10)
         self.assertEqual(field["by_source"]["SYMP"]["identifiers"], 1)
@@ -127,25 +128,43 @@ class EmergencyWordingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "keys"):
             ew.compare(fields, displays, pool)
 
-    def test_provider_extremes_use_opposite_ends_and_exclude_ineligible(self):
+    def test_central_provider_bounds_use_opposite_ends_and_exclude_ineligible(self):
         labels = {"a": {"101": "Example (x)", "102": None}}
         fields = {"a": emergency.Field({"101": 12000, "102": 8000}, 20000, 0, None)}
         data = {
             "XXX": {"a": {"101": providers.Band(1000, 1004), "102": providers.Band(9000, 9004)}},
             "YYY": {"a": {"101": providers.Band(6000, 6006), "102": providers.Band(4000, 4002)}},
+            "AAA": {"a": {"102": providers.Band(10000, 10004)}},
+            "BBB": {"a": {"101": providers.Band(10000, 10004)}},
             "ZZZ": {"a": {"102": providers.Band(9999, 10005), "invalid": providers.Band(10, 14)}},
             "Unknown": {"a": {"101": providers.Band(20000, 20004)}},
         }
         result = ew.compare(fields, labels, [candidate("SYMP", "hidden", "example")], data=data)
         limits = result["fields"]["a"]["local"]["normalised"]
-        self.assertEqual(limits["providers"], 2)
-        self.assertAlmostEqual(limits["minimum_percent_lower"], 100 * 1000 / 10004)
-        self.assertAlmostEqual(limits["minimum_percent_upper"], 100 * 1004 / 10004)
-        self.assertAlmostEqual(limits["maximum_percent_lower"], 100 * 6000 / 10002)
-        self.assertAlmostEqual(limits["maximum_percent_upper"], 100 * 6006 / 10006)
-        self.assertIsNone(providers.local([], extremes=True)["maximum_percent_lower"])
+        self.assertEqual(limits, {
+            "providers": 4, "trim_each_end": 1,
+            "central_percent_lower": 100 * 1000 / 10004,
+            "central_percent_upper": 100 * 6006 / 10006,
+        })
         for marker in ("XXX", "YYY", "hidden", "Example"):
             self.assertNotIn(marker, json.dumps(result))
+
+    def test_central_bounds_allow_the_order_to_change_and_never_fall_back_to_extremes(self):
+        def pair(lo, hi):
+            return providers.split({"1": providers.Band(lo, hi), "2": providers.Band(10000, 10000)}, {"1"})
+
+        values = [pair(10, 1000), pair(100, 100), pair(200, 200), pair(300, 300), pair(400, 400)]
+        for n in range(4):
+            self.assertEqual(providers.local(values[:n], central=True), {
+                "providers": n, "trim_each_end": 0,
+                "central_percent_lower": None, "central_percent_upper": None,
+            })
+        for sample in (values, values[::-1], values * 2):
+            self.assertEqual(providers.local(sample, central=True), {
+                "providers": len(sample), "trim_each_end": len(sample) // 4,
+                "central_percent_lower": 100 * 100 / 10100,
+                "central_percent_upper": 100 * 400 / 10400,
+            })
 
     def test_comparator_registration_stays_separate_from_authoring(self):
         for group in ("candidates", "investigations"):

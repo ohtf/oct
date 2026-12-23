@@ -36,10 +36,9 @@ SHEETS = {
 
 @dataclass(frozen=True)
 class Entry:
-    raw: str
+    identifier: str | None  # Discard quarantined text before any comparison.
     start: date | None
     end: date | None
-    quarantined: bool
 
     def covers(self, year: int) -> bool:
         first, last = date(year, 4, 1), date(year + 1, 3, 31)
@@ -72,7 +71,7 @@ def _date(cell: ET.Element) -> date | None:
     return date(1899, 12, 30) + timedelta(days=int(value))
 
 
-def _rows(sheet: ET.Element, strings: ET.Element, columns: str, quarantine: str | None) -> list[Entry]:
+def _rows(sheet: ET.Element, strings: ET.Element, columns: str, expect_quarantine: bool) -> list[Entry]:
     entries = []
     seen = set()
     for number, row in enumerate(sheet.findall("{*}sheetData/{*}row"), 1):
@@ -92,17 +91,17 @@ def _rows(sheet: ET.Element, strings: ET.Element, columns: str, quarantine: str 
         start, end = map(_date, cells[1:])
         if (start is None and end is None) or (start and end and start > end):
             raise ValueError("missing or reversed ETOS dates")
-        flagged = cells[0].get("r") == quarantine
-        if flagged:
-            if not re.fullmatch(r"[1-9][0-9]{15} ", raw):
-                raise ValueError("unexpected ETOS quarantine cell")
+        if expect_quarantine and re.fullmatch(r"[1-9][0-9]{15} ", raw):
+            # The file digest fixes the edition. Never use a repaired identifier,
+            # or publish a workbook coordinate for a single excluded entry.
+            entries.append(Entry(None, start, end))
         else:
             gps.partition(raw)
-        if raw in seen:
-            raise ValueError("repeated ETOS identifier in a field")
-        seen.add(raw)
-        entries.append(Entry(raw, start, end, flagged))
-    if not entries or sum(item.quarantined for item in entries) != int(quarantine is not None):
+            if raw in seen:
+                raise ValueError("repeated ETOS identifier in a field")
+            seen.add(raw)
+            entries.append(Entry(raw, start, end))
+    if not entries or sum(item.identifier is None for item in entries) != int(expect_quarantine):
         raise ValueError("missing ETOS data or expected quarantine cell")
     return entries
 
@@ -119,8 +118,8 @@ def _read(book: ZipFile, version: str) -> Tables:
         if len(names) < n or names[n - 1].get("name") != title:
             raise ValueError("unexpected ETOS sheet")
         sheet = ET.fromstring(book.read(f"xl/worksheets/sheet{n}.xml"))
-        quarantine = "I165" if version == "4.0.8" and field == "Chief Complaint" else None
-        result[field] = _rows(sheet, strings, columns, quarantine)
+        expect_quarantine = version == "4.0.8" and field == "Chief Complaint"
+        result[field] = _rows(sheet, strings, columns, expect_quarantine)
     return result
 
 
@@ -146,15 +145,15 @@ def checked_books(paths: list[Path]) -> dict[Edition, Tables]:
     return books
 
 
-def dated_identifiers(year: int, tables: Tables) -> dict[str, tuple[set[str], set[str]]]:
-    """Return exact and quarantined text separately for each of the three small fields."""
+def dated_identifiers(year: int, tables: Tables) -> dict[str, tuple[set[str], int]]:
+    """Return exact identifiers and a count of exclusions for each field."""
     result = {}
     for name in providers.PRIORITY:
         dated = [item for item in tables[name] if item.covers(year)]
-        keys = {item.raw for item in dated if not item.quarantined}
+        keys = {item.identifier for item in dated if item.identifier is not None}
         if not keys:
             raise ValueError("empty ETOS field in the comparison year")
-        result[name] = keys, {item.raw for item in dated if item.quarantined}
+        result[name] = keys, sum(item.identifier is None for item in dated)
     return result
 
 
@@ -162,14 +161,11 @@ def compare(year: int, tables: Tables, balanced: list[str], target: settings.Per
             data: providers.Providers, places: int = 20000) -> dict:
     fields = {}
     priority = set()
-    for name, (keys, marked) in dated_identifiers(year, tables).items():
+    for name, (keys, excluded) in dated_identifiers(year, tables).items():
         field = target.fields[name]
-        # Diagnostic only. Never change a workbook cell or give credit for a non-match.
-        near = {k for k in field.counts.keys() - keys if k + " " in marked}
         fields[name] = {
-            "rows": len(tables[name]), "dated_rows": len(keys) + len(marked), "quarantined_in_year": len(marked),
+            "rows": len(tables[name]), "dated_rows": len(keys) + excluded, "quarantined_in_year": excluded,
             "exact_identifiers": len(keys), "field": field.profile(), "national": field.subset(keys),
-            "unmatched_with_trailing_space_in_quarantine": field.subset(near),
             "local": providers.local([providers.split(counts, keys)
                                       for _, counts, _ in providers.eligible(data, name)]),
         }

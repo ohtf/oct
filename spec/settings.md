@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # One selection for four settings
 
-In the latest English comparison, the first **19,316 distinct identifiers** in an earlier ranking accounted for at least 95% of later coded activity in each of 15 groups. The previous comparison needed 27,034. In two older comparisons even the complete earlier set fell short. A single year's result is a poor basis for promising a replacement vocabulary.
+In the latest English comparison, reaching 95% of later coded activity in each of 15 groups took **19,000 to 20,000 distinct identifiers** from an earlier ranking. The previous comparison needed 27,000 to 28,000. In two older comparisons even the complete earlier set fell short. A single year's result is a poor basis for promising a replacement vocabulary.
 
 This tests exact identifier reuse within existing systems. An OCT concept might express more or less than one of these identifiers. The [candidate pools](pilot.md) have a different mix, and treating descriptions as equivalent on spelling alone would be unsafe. Use these budgets to decide what to test in the [independent clinical study](clinical-pilot.md). They cannot convert a [review rate](review-time.md) into a date for competitive clinical coverage.
 
@@ -23,34 +23,34 @@ Compare GP frequency alone with three ways of balancing the earlier counts:
 
 At each step take the group with the lowest fraction of its own earlier counts included so far. Take its most frequent remaining identifier. Break ties by ascending group name, then by identifier as text. Use `GP` or the lower-case suffixes, the published emergency field names, `PCA` and `SCMD`. Charge one place per distinct identifier and credit every group containing it. Never add the denominators. Use the published GP counts with 2.5 for suppressed rows, coded emergency counts, items with a numeric product identifier and all stock pairs for ranking. Include both actual and virtual products as reported, without maps. Count zero and negative stock rows once each. See [product levels](medicines.md).
 
-| Places | Earlier ranking | GP additions | Weakest GP group | Weakest coded emergency field | All items | All stock pairs | Lowest stock share at 1,000+ products |
+| Places | Earlier ranking | GP additions | Weakest GP group | Weakest coded emergency field | All items | All stock pairs | Median stock share at 1,000+ products |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1,000 | 15 groups | 38.72% | 34.27% | 25.65% | 65.38% | 37.98% | 20-25% |
-| 5,000 | 15 groups | 82.07% | 79.55% | 79.24% | 77.40% | 81.94% | 65-70% |
-| 10,000 | 15 groups | 92.25% | 91.40% | 90.63% | 90.90% | 92.01% | 80-85% |
-| 20,000 | GP frequency | 99.30% | 94.90% | 80.05% | 71.11% | 19.77% | 10-15% |
-| 20,000 | 13 groups | 98.42% | 97.96% | 97.17% | 79.95% | 28.65% | 15-20% |
-| 20,000 | 8 groups | 98.40% | 88.83% | 95.70% | 97.67% | 97.81% | 90-95% |
-| 20,000 | 15 groups | 97.35% | 96.75% | 95.89% | 96.77% | 96.76% | 90-95% |
+| 1,000 | 15 groups | 38.72% | 34.27% | About 26% | 65.38% | 37.98% | 35-40% |
+| 5,000 | 15 groups | 82.07% | 79.55% | About 79% | 77.40% | 81.94% | 80-85% |
+| 10,000 | 15 groups | 92.25% | 91.40% | 90.63% | 90.90% | 92.01% | 90-95% |
+| 20,000 | GP frequency | 99.30% | 94.90% | About 80% | 71.11% | 19.77% | 15-20% |
+| 20,000 | 13 groups | About 98.4% | 97.96% | 97.17% | 79.95% | 28.65% | 25-30% |
+| 20,000 | 8 groups | 98.40% | 88.83% | 95.70% | 97.67% | 97.81% | 95-100% |
+| 20,000 | 15 groups | 97.35% | 96.75% | 95.89% | 96.77% | 96.76% | 95-100% |
 | 50,000 | 15 groups | 99.40% | 99.03% | 98.64% | 98.48% | 98.73% | 95-100% |
 
 The 20,000 across 15 groups included 12,894 identifiers seen only in the earlier GP or emergency files, 3,085 only in the earlier medicines files and 4,021 in both. Overall 8,554 identifiers occurred in both sets of earlier files. Just 413 did so in the later files. Treat this change as a reason to recheck recording practice and the scope of each extract. The files do not explain the cause.
 
-The same selection matched 97.08% of coded chief complaints nationally, but [19 of 158 eligible emergency providers](providers.md) fell below 95%. Compare the effect of putting three small fields first and the bounds on matching two fields in one attendance.
+The same selection matched about 97% of coded chief complaints nationally, but [19 of 158 eligible emergency providers](providers.md) fell below 95%. Compare the effect of putting three small fields first and the bounds on matching two fields in one attendance.
 
-That selection matched 6,375,026,905 of 6,548,405,885 estimated GP additions and 16,536,265 of 17,075,799 coded first diagnoses. Those diagnoses represent **62.07% of all unplanned attendances**. It matched 115,658,822 of 119,525,468 items, including 18,022 without a usable identifier in the denominator, and 312,539 of 322,993 stock pairs. Restricting stock to positive quantities gave 96.78%. The last column compares 134 of 193 organisations. The national figure counts all of them. No file measures whether a whole encounter could be recorded.
+The denominators include 6,548,405,885 estimated GP additions and 17,075,799 coded first diagnoses. Matched first diagnoses represent **62.07% of all unplanned attendances**. The 119,525,468 items include 18,022 without a usable identifier. The 322,993 stock pairs include zero and negative quantities. Restricting stock to positive quantities gave about 97% matched. The last column gives the median within-organisation share for 134 of 193 organisations, in five-point bands. The national figure counts all of them. No file measures whether a whole encounter could be recorded.
 
 ## How small could the selection be?
 
-For each goal find the shortest prefix of the earlier 15-group order that meets it separately in **every** scored group. These thresholds use coded counts, so PCA uses 119,507,446 items. The goal and the number of places are exploratory choices informed by the scored data. A prefix is a particular selection, with no claim that its size is optimal.
+For each goal find the shortest prefix of the earlier 15-group order that meets it separately in **every** scored group. These thresholds use coded counts, so PCA uses 119,507,446 items. The goal and the number of places are exploratory choices informed by the scored data. A prefix is a particular selection, with no claim that its size is optimal. Round these national ranks and bounds outwards to thousands. Even a wide interval can identify a single entry in a [smaller field](providers.md). Keep exact values private across [related comparisons](publication.md#disclosure-review).
 
 | Share in every group | Earlier ranking on later counts | Minimum possible with hindsight, lower bound | Constructed with hindsight, upper bound |
 | ---: | ---: | ---: | ---: |
-| 80% | 5,793 | 4,232 | 4,443 |
-| 90% | 9,538 | 7,612 | 7,877 |
-| 95% | 19,316 | 12,370 | 12,749 |
-| 98% | 36,677 | 21,088 | 21,821 |
-| 99% | Unreachable | 30,108 | 31,209 |
+| 80% | 5,000 to 6,000 | 4,000 | 5,000 |
+| 90% | 9,000 to 10,000 | 7,000 | 8,000 |
+| 95% | 19,000 to 20,000 | 12,000 | 13,000 |
+| 98% | 36,000 to 37,000 | 21,000 | 22,000 |
+| 99% | Unreachable | 30,000 | 32,000 |
 
 All 189,698 earlier identifiers together reached 98.824% of coded items. No rearrangement can recover items with identifiers missing from those files. Even using the later counts to choose freely among all 218,626 later identifiers, 20,000 places could not meet 98% in all 15 groups. Both bounds apply only to these counts, group definitions, exact identities and suppression assumptions. Neither is a bound on OCT size.
 
@@ -68,8 +68,8 @@ Repeat the same rule at 20,000 places across 15 groups. For a scored year starti
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2022-23 | 96.28% | 69.87% | 96.10% | 96.39% | 62.46% | 96.99% | Unreachable |
 | 2023-24 | 96.70% | 90.30% | 96.02% | 49.00% | 62.99% | 63.24% | Unreachable |
-| 2024-25 | 96.62% | 87.45% | 96.33% | 97.54% | 96.68% | 96.77% | 27,034 |
-| 2025-26 | 97.35% | 96.75% | 95.89% | 96.77% | 96.76% | 96.79% | 19,316 |
+| 2024-25 | 96.62% | 87.45% | 96.33% | 97.54% | 96.68% | 96.77% | 27,000 to 28,000 |
+| 2025-26 | 97.35% | 96.75% | 95.89% | 96.77% | 96.76% | 96.79% | 19,000 to 20,000 |
 
 The stock columns score the **same frozen selection**. In October 2022, 106,066 provisional pairs had a [partition `00`](coverage.md#exact-identifier-lookup-in-gps) product identifier. The final file created in July 2025 had none. Only 65.18% of final pairs used a product identifier in the provisional file for that same month. If the final October 2022 data had been used retrospectively for the following year's ranking, 1,384 of 20,000 places would change and final stock coverage would rise from 62.99% to 97.14%. In the latest comparison, substituting the final baseline changed 32 places and gave 96.89%.
 
@@ -94,17 +94,19 @@ Compare these ways of covering the latest counts. For staged or incremental sele
 
 | Selection scored in 2025-26 | Places scored | GP additions | Weakest GP group | Weakest coded A&E field | All items | All stock pairs | Weakest coded group |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Fixed at the start | 20,000 | 94.530% | 84.734% | 91.601% | 42.305% | 60.439% | 42.311% |
-| Add 5,000 in each of four rounds | 20,000 | 97.053% | 96.444% | 95.537% | 94.878% | 96.559% | 94.892% |
-| Latest annual selection alone | 20,000 | 97.352% | 96.746% | 95.887% | 96.765% | 96.763% | 95.887% |
-| Union of all four annual selections | 24,516 | 97.607% | 97.056% | 95.979% | 97.010% | 97.529% | 95.979% |
-| Start at 20,000, then add 250 a year | 20,750 | 95.139% | 86.640% | 91.751% | 86.204% | 83.824% | 83.824% |
-| Start at 20,000, then add 500 a year | 21,500 | 95.685% | 94.535% | 92.708% | 89.062% | 93.947% | 89.075% |
-| Start at 20,000, then add 1,000 a year | 23,000 | 97.243% | 96.401% | 95.827% | 95.043% | 96.798% | 95.057% |
-| Fixed at the start | 23,000 | 95.239% | 85.585% | 92.881% | 42.844% | 60.959% | 42.851% |
-| Start at 20,000, then add 2,000 a year | 26,000 | 97.985% | 97.361% | 96.718% | 97.311% | 97.484% | 96.718% |
+| Fixed at the start | 20,000 | 94.5% | 84.7% | 91.6% | 42.3% | 60.4% | 40-45% |
+| Add 5,000 in each of four rounds | 20,000 | 97.1% | 96.4% | 95.5% | 94.9% | 96.6% | 90-95% |
+| Latest annual selection alone | 20,000 | 97.4% | 96.7% | 95.9% | 96.8% | 96.8% | 95-100% |
+| Union of all four annual selections | 24,516 | 97.6% | 97.1% | 96.0% | 97.0% | 97.5% | 95-100% |
+| Start at 20,000, then add 250 a year | 20,750 | 95.1% | 86.6% | 91.8% | 86.2% | 83.8% | 80-85% |
+| Start at 20,000, then add 500 a year | 21,500 | 95.7% | 94.5% | 92.7% | 89.1% | 93.9% | 85-90% |
+| Start at 20,000, then add 1,000 a year | 23,000 | 97.2% | 96.4% | 95.8% | 95.0% | 96.8% | 95-100% |
+| Fixed at the start | 23,000 | 95.2% | 85.6% | 92.9% | 42.8% | 61.0% | 40-45% |
+| Start at 20,000, then add 2,000 a year | 26,000 | 98.0% | 97.4% | 96.7% | 97.3% | 97.5% | 95-100% |
 
-The last column uses coded items. At 1,000 additions a year it reached 95% only in the last comparison. In order, the minima were 62.46%, 49.05%, 86.79% and 95.06%. Staging 5,000 a year left less available early on. Its first round reached 50.76% of stock pairs compared with 62.46% at 20,000. These alternatives differ in when work is done. They give no optimum annual rate, measure of clinical utility or conversion to OCT [review hours](review-time.md#maintenance). Keep the assignment history independent of current use.
+Use the unrounded shares to test the threshold. The last column groups the minimum across 15 groups into five-point bands, inclusive at the lower end. It uses coded items for PCA. This avoids giving two precise ratios for the same numerator. Gains and losses can be concentrated even when net changes look small. See the [joint disclosure checks](publication.md#check-a-change-of-selection).
+
+At 1,000 additions a year the minimum reached 95% only in the last comparison. In order, it was about 62%, 49%, 87% and 95%. Staging 5,000 a year left less available early on. Its first round reached about 51% of stock pairs compared with 62% at 20,000. These alternatives differ in when work is done. They give no optimum annual rate, measure of clinical utility or conversion to OCT [review hours](review-time.md#maintenance). Keep the assignment history independent of current use.
 
 ## Reproduce
 

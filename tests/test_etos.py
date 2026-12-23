@@ -67,8 +67,8 @@ class EtosTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unchanged"):
             etos.checked(self.book)
         a, b, d = self.load()["Chief Complaint"]
-        self.assertEqual((a.raw, a.start, a.end), (self.a, date(2024, 4, 1), date(2025, 3, 31)))
-        self.assertEqual((b.raw, b.start, b.end), (self.b, date(2025, 4, 1), date(2026, 3, 31)))
+        self.assertEqual((a.identifier, a.start, a.end), (self.a, date(2024, 4, 1), date(2025, 3, 31)))
+        self.assertEqual((b.identifier, b.start, b.end), (self.b, date(2025, 4, 1), date(2026, 3, 31)))
         self.assertEqual([x.covers(2024) for x in (a, b, d)], [True, False, False])
         self.assertEqual([x.covers(2025) for x in (a, b, d)], [False, True, False])
         for start, end in ((45749, None), (45748, 46111), (None, 46112)):
@@ -98,26 +98,45 @@ class EtosTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "calendar"):
             self.load()
 
-    def test_quarantine_one_known_cell_without_changing_or_approving_it(self):
-        rows = [(f"{n}23100", 42979, 45747) for n in range(1, 164)]
-        self.fixture([*rows, (self.a + " ", 45748, None)])
-        result = self.load("4.0.8")["Chief Complaint"]
-        self.assertEqual(sum(r.quarantined for r in result), 1)
-        self.assertEqual(result[-1], etos.Entry(self.a + " ", date(2025, 4, 1), None, True))
-        with self.assertRaises(ValueError):
-            self.load("4.0.7")
-        for value in (self.a, self.a + "  ", " " + self.a):
-            self.fixture([*rows, (value, 45748, None)])
+    def test_discard_malformed_text_and_count_only_exclusions_in_the_reporting_year(self):
+        valid = (self.b, 42979, None)
+        bad = (self.a + " ", 45748, None)
+        for rows in ([valid, bad], [bad, valid]):
+            self.fixture(rows)
+            tables = self.load("4.0.8")
+            self.assertNotIn(self.a, repr(tables))
+            self.assertIn(etos.Entry(None, date(2025, 4, 1), None), tables["Chief Complaint"])
+            for year, n in ((2024, 0), (2025, 1)):
+                self.assertEqual(etos.dated_identifiers(year, tables)["Chief Complaint"], ({self.b}, n))
+            with self.assertRaises(ValueError):
+                self.load("4.0.7")
+        self.fixture([valid, (self.a + " ", 45749, None)])
+        with self.assertRaisesRegex(ValueError, "partial year"):
+            etos.dated_identifiers(2025, self.load("4.0.8"))
+
+    def test_require_the_pinned_exception_shape_count_and_field(self):
+        valid = (self.b, 42979, None)
+        bad = (self.a + " ", 45748, None)
+        for extra in ([], [bad, bad], [bad, (self.d + " ", 45748, None)]):
+            self.fixture([valid, *extra])
             with self.assertRaisesRegex(ValueError, "quarantine"):
                 self.load("4.0.8")
+        for value in (self.a + "  ", " " + self.a, self.a + "\t", self.a[1:] + " ", "0" + self.a[1:] + " "):
+            self.fixture([valid, (value, 45748, None)])
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.load("4.0.8")
+        self.c += " "  # Malformed text on a different sheet must also stop the read.
+        self.fixture([valid, bad])
+        with self.assertRaises(ValueError):
+            self.load("4.0.8")
 
     def test_individual_fields_and_shared_budget_are_separate(self):
         a, b, c, d = self.a, self.b, self.c, self.d
 
         def row(key):
-            return etos.Entry(key, date(2025, 4, 1), None, key.endswith(" "))
+            return etos.Entry(key, date(2025, 4, 1), None)
 
-        tables = {"Chief Complaint": [row(a), row(b + " "), etos.Entry(d, None, date(2025, 3, 31), False)],
+        tables = {"Chief Complaint": [row(a), row(None), etos.Entry(d, None, date(2025, 3, 31))],
                   "Investigation": [row(a), row(c)], "Treatment Code": [row(c)]}
         fields = {k: emergency.Field({a: 8000, b: 1000, c: 1000}, 10000, 0, 0) for k in emergency.FIELDS}
         data = {"Z99": {n: {k: providers.Band(v, v) for k, v in f.counts.items()} for n, f in fields.items()}}
@@ -127,7 +146,8 @@ class EtosTests(unittest.TestCase):
         result = etos.compare(2025, tables, previous, target, data, places=2)
         complaint = result["fields_separately"]["Chief Complaint"]
         self.assertEqual((complaint["rows"], complaint["dated_rows"], complaint["quarantined_in_year"]), (3, 2, 1))
-        self.assertEqual(complaint["unmatched_with_trailing_space_in_quarantine"]["count"], 1000)
+        self.assertEqual(set(complaint), {"rows", "dated_rows", "quarantined_in_year", "exact_identifiers",
+                                          "field", "national", "local"})
         self.assertEqual(complaint["national"]["count"], 8000)
         self.assertEqual(complaint["local"]["minimum_percent_lower"], 80)
         self.assertEqual(result["priority_identifiers"], 2)

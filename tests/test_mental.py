@@ -216,9 +216,9 @@ class MentalTests(unittest.TestCase):
         period = self.period({a: 200, b: 30, c: 10})
         n = Band(8, 12)
         series = {"primary": {2023: {c: n, d: n}, 2024: {c: n, d: n, e: n}}}
-        tables = {k: [etos.Entry(c, date(2024, 4, 1), None, False),
-                      etos.Entry(e, None, date(2024, 3, 31), False),
-                      etos.Entry(e + " ", date(2024, 4, 1), None, True)] for k in providers.PRIORITY}
+        tables = {k: [etos.Entry(c, date(2024, 4, 1), None),
+                      etos.Entry(e, None, date(2024, 3, 31)),
+                      etos.Entry(None, date(2024, 4, 1), None)] for k in providers.PRIORITY}
         data = {"Z99": {k: {a: Band(10000, 10000)} for k in emergency.FIELDS}}
         books = dict.fromkeys(etos.EDITIONS, tables)
         out = mental.compare(2024, series, period, period, places=3, books=books, data=data)

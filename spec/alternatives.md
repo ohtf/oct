@@ -5,47 +5,45 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # What do alternative descriptions add?
 
-Adding 28,440 alternatives to the [six sources](pilot.md) raised the share of English GP additions with matching wording from 1.80% to **3.04%**. Ten identifiers accounted for 84.31% of the gain. A review of alternatives needs to check which existing matches become ambiguous too. Keep the [two samples](pilot.md#record-the-first-500-reviews) unchanged. No alternative enters the candidate count, authoring, review forms or namespace.
+Adding 28,440 alternatives to the [six sources](pilot.md) raised the number of English GP identifiers with matching wording from 4,880 to **6,889**. Ten identifiers accounted for over 80% of the additional recording volume. A review of alternatives needs to check which existing matches become ambiguous too. Keep the [two samples](pilot.md#record-the-first-500-reviews) unchanged. No alternative enters the candidate count, authoring, review forms or namespace.
 
 ## General practice
 
-Each cell gives the number of GP identifiers with matching spelling and the share of estimated additions within that row in [2025-26](coverage.md#english-general-practice). Some small differences are grouped. The nine include the [three measurement and action sources](measurements.md) for comparison only. The final column requires a unique match on both sides after adding alternatives to all nine.
+The table counts distinct GP identifiers with matching wording in [2025-26](coverage.md#english-general-practice). Group small differences across selections and keep concentrated volumes private. The nine include the [three measurement and action sources](measurements.md) for comparison only. The final column requires a unique match on both sides after adding alternatives to all nine.
 
 | GP population | Six, preferred | Six, expanded | Nine, preferred | Nine, expanded | Nine, expanded and unique |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| All 174,909 | 4,880 (1.80%) | 6,889 (3.04%) | 5,286 (15.85%) | 7,436 (17.71%) | 5,871 (11.73%) |
-| Current top 20,000 | 883 (1.80%) | 1,177 (3.03%) | 1,082 (15.90%) | 1,438 (17.76%) | 1,231 (11.75%) |
-| Earlier top 20,000 | 882 (1.80%) | 1,179 (3.03%) | 1,077 (15.91%) | 1,437 (17.78%) | 1,226 (11.76%) |
-| Disorder | 3,146 (33.37%) | 4,846 (44.48%) | About 33% | About 44% | 3,885 (38.17%) |
-| Finding | 291 (2.74%) | 359 (3.26%) | About 3% | About 3% | 330 (3.06%) |
-| Observable entity | Below 0.1% | Below 2% | 167 (32.77%) | 188 (35.87%) | 160 (22.33%) |
-| Procedure | 154 (0.09%) | 188 (0.12%) | 383 (0.68%) | 516 (1.10%) | 447 (0.96%) |
+| All 174,909 | 4,880 | 6,889 | 5,286 | 7,436 | 5,871 |
+| Current top 20,000 | 883 | 1,177 | 1,082 | 1,438 | 1,231 |
+| Earlier top 20,000 | 882 | 1,179 | 1,077 | 1,437 | 1,226 |
+| Disorder | 3,146 | 4,846 | 3,100-3,200 | 4,800-4,900 | 3,885 |
+| Finding | 291 | 359 | 250-300 | 350-400 | 330 |
+| Observable entity | Below 25 | Below 25 | 150-200 | 150-200 | 150-200 |
+| Procedure | 154 | 188 | 383 | 516 | 447 |
 
 Use both activity states and the [GP comparison rules](pilot.md#how-much-does-the-spelling-rule-change-the-result): remove one final suffix, normalise to NFC, fold case and collapse whitespace. Count each GP identifier once, regardless of how many sources match. Check uniqueness across the full year and all source identifiers in that selection before any rank, group or evidence filter. Repetition within one source identifier counts once here. The earlier ranking uses 2024-25. The sources are from 2026, so the wording comparison is retrospective.
 
-- **Six sources.** Of the 2,009 additional GP matches, 969 also agreed verbatim after suffix removal and 1,848 agreed when folding only the first character. These two tests accounted for just 0.126 and 0.325 percentage points of the 1.233-point gain. Almost all the gain for observations required folding case throughout, even where the historical wording agreed.
-- **Gains and losses.** The six started with 3,743 unique matches. They gained 1,865 and lost 188, leaving 5,420 (2.81%). The nine started with 4,071, gained 2,000 and lost 200. Among observations the number of unique matches rose but the share of additions they accounted for fell from 22.78% to 22.33%.
-- **CMO alone.** The observation share rose from 26.18% to 34.35%, but the share with unique matches rose only from 22.76% to 22.80%. Inspect ambiguity and case before estimating how much a synonym collection would help users.
+- **Six sources.** Of the 2,009 additional GP matches, 969 also agreed verbatim after suffix removal and 1,848 agreed when folding only the first character. Among disorders the share of estimated additions with matching wording rose from 33.37% to 44.48%.
+- **Gains and losses.** The six started with 3,743 unique matches. They gained 1,865 and lost 188, leaving 5,420. The nine started with 4,071, gained 2,000 and lost 200. Among observations the number of unique matches rose but the share of additions they accounted for fell. With the nine expanded sources about 36% of observation additions matched and about 22% had a unique match on both sides.
+- **CMO alone.** The observation share rose from 26.18% to about 34%, but the share with unique matches stayed around 23%. Inspect ambiguity and case before estimating how much a synonym collection would help users.
 
-The [rounding and suppression bounds](coverage.md#english-general-practice) put the overall expanded shares within 3.0357% to 3.0372% for six sources and 17.7112% to 17.7157% for nine, rounded outwards. These intervals cover only count uncertainty. A shared string can refer to different meanings. A missing spelling can hide a valid alternative or a composed answer.
+Under the [rounding and suppression assumptions](coverage.md#english-general-practice), the overall expanded shares of GP additions move by less than 0.01 percentage point. This test covers only count uncertainty. Keep the weighted totals private: subtracting one group's contribution from the total can [reveal individual exclusions](publication.md#check-a-change-of-selection) in another group. A shared string can refer to different meanings. A missing spelling can hide a valid alternative or a composed answer.
 
 The [separate MeSH comparison](mesh.md) adds screened English strings to both expanded selections. Against the nine, the number of unique GP matches rose while the volume they represented fell. The distinction matters for review priorities.
 
 ## Emergency care and laboratory lists
 
-Use the five national [A&E fields](emergency.md#how-much-of-the-wording-do-the-six-sources-share) in 2025-26. Each cell gives matching identifiers and their share of coded counts in the field, with small counts omitted or grouped. Retain codes without a display in the denominator. Count an identifier seen in several fields just once per spelling when testing uniqueness across the five fields.
+Use the five national [A&E fields](emergency.md#how-much-of-the-wording-do-the-six-sources-share) in 2025-26. Report shares of coded counts for the three larger fields, with identifier counts where shown. Retain codes without a display in the denominator. Count an identifier seen in several fields just once per spelling when testing uniqueness across the five fields.
 
 | Field | Six, preferred | Six, expanded | Nine, preferred | Nine, expanded | Nine, expanded and unique |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Chief complaint | 45 (47.78%) | 53 (52.37%) | About 48% | About 52% | 47 (50.28%) |
+| Chief complaint | About 48% | About 52% | About 48% | About 52% | About 50% |
 | First diagnosis | 1,191 (22.81%) | 1,838 (25.76%) | About 23% | About 26% | 1,574 (22.03%) |
 | Secondary diagnosis | 911 (28.94%) | 1,403 (32.75%) | About 29% | About 33% | 1,200 (28.18%) |
-| Investigation | Below 1% | Below 1% | Below 1% | About 26% | About 25% |
-| Treatment | Below 1% | Below 1% | Below 1% | Below 1% | Below 1% |
 
-With nine sources, a few additional investigation identifiers accounted for about a quarter of the 59,794,972 coded counts. The comparison included wording from a pattern file. Requiring the preferred and alternative wording to agree across four releases removed this gain. Shares for small groups and small differences are deliberately coarse to reduce [disclosure by subtraction](publication.md#disclosure-review). “Below 1%” includes zero. Recheck the distinction between a procedure, request and result in the [clinical study](clinical-pilot.md).
+In the two smallest fields, a few additional matches can change the result substantially. Keep the shares private, including the sensitivity test for agreement across earlier editions. Some wording comes from pattern files. Review [disclosure by subtraction](publication.md#disclosure-review) across all the tables. Recheck the distinction between a procedure, request and result in the [clinical study](clinical-pilot.md).
 
-On the [Scottish lists](laboratories.md), the six rose from nine to 11 matching spellings out of 112. The nine rose from nine to 13. These lists give no volumes.
+On the [Scottish lists](laboratories.md), both expanded selections matched around a tenth of the 112 spellings. These lists give no volumes.
 
 ## Which alternatives counted?
 

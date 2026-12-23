@@ -9,13 +9,13 @@ The most frequent 20,000 SNOMED CT identifiers in English general practice in 20
 
 These are measurements of the existing recording system. We have no clinically validated estimate of `oct` coverage. The purpose of this experiment is to size the review task for [R1 and R3](roadmap.md). No ranked identifiers, comparator descriptions, maps or patient records belong in this repository. Check [permissions and disclosure across reports](publication.md) before sharing results.
 
-The [emergency care comparison](emergency.md) uses an earlier GP baseline to avoid overlapping periods. Changing 471 of 20,000 places increased the share of coded emergency investigations from 80.05% to over 99%.
+The [emergency care comparison](emergency.md) uses an earlier GP baseline to avoid overlapping periods. Changing 471 of 20,000 places increased the share of coded emergency investigations from about 80% to over 99%.
 
-The [diagnostic centre comparison](centres.md) leaves out each centre in turn. Ten categories accounted for 92.71% of activity overall and less than half at two centres. Measure the weakest setting and test local codelists separately.
+The [diagnostic centre comparison](centres.md) leaves out each centre in turn. Ten categories accounted for 92.71% of activity overall. Local selections of ten reached 96.60% but used all 22 categories between them. Measure the weakest setting and test local codelists separately.
 
 In [admitted care](hospital.md), the 1,000 most frequent main procedure categories in 2023-24 accounted for 94.92% of main episodes but only 43.33% of all procedure occurrences two years later. Use separate denominators for different recording tasks.
 
-The [medicines test](medicines.md) compares community dispensing items with the products recorded by trusts. In the [four-setting comparison](settings.md), the first 19,316 earlier identifiers reached 95% in all 15 groups in the latest year. The previous test needed 27,034 and two earlier tests missed 95% even with every identifier.
+The [medicines test](medicines.md) compares community dispensing items with the products recorded by trusts. In the [four-setting comparison](settings.md), reaching 95% in all 15 groups took 19,000 to 20,000 earlier identifiers in the latest year. The previous test needed 27,000 to 28,000 and two earlier tests missed 95% even with every identifier.
 
 NHS Business Services Authority. NHS Business Services Authority Open Data, England, [October 2021 to October 2025](settings.md#medicines-sources), accessed 23 December 2026. [Prescription Cost Analysis (PCA) Monthly Administrative Data](https://opendata.nhsbsa.net/dataset/prescription-cost-analysis-pca-monthly-data), NHSBSA Copyright 2021-2026. [Provisional Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/secondary-care-medicines-data-indicative-price) and [Finalised Secondary Care Medicines Data (SCMD) with indicative price](https://opendata.nhsbsa.net/dataset/finalised-secondary-care-medicines-data-scmd-with-indicative-price). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. See the [notification request](publication.md#nhsbsa).
 
@@ -38,7 +38,7 @@ Vary each numeric count by ±5 and suppressed counts from 1 to 4. Use opposite e
 
 ### A different use of 20,000 places
 
-Decode the description column of the tab-separated file before comparing wording or grouping by its final parenthesised suffix. Where the field is quoted, remove the enclosing quotes and decode doubled quotes. Reject malformed quoting and quoted identifiers, counts or flags. Across 1,028,041 rows in seven releases, 113 descriptions used quoting. Reading the outer quotes as text would put 85 rows in the wrong group, including ten rows accounting for 964,642.5 estimated additions in 2025-26. Overall frequency ranks are unaffected.
+Decode the description column of the tab-separated file before comparing wording or grouping by its final parenthesised suffix. Where the field is quoted, remove the enclosing quotes and decode doubled quotes. Reject malformed quoting and quoted identifiers, counts or flags. Across 1,028,041 rows in seven releases, 113 descriptions used quoting. Reading the outer quotes as text would put 85 rows in the wrong group. Overall frequency ranks are unaffected.
 
 The seven named suffixes in [the reader](../tools/pilot/usage.py) and a catch-all eighth group cover the whole file. `observable entity` accounts for 42.52% of additions and `disorder` for 2.51%. The latter has 54,122 distinct identifiers. Neither tag establishes clinical importance.
 
@@ -77,27 +77,21 @@ The [pinned files](../tools/pilot/releases.py) start in August 2019. [NHS Englan
 | 2024-25 | 99.548% | 96.835% | 0.026% | 1,016 | 616 |
 | 2025-26 | 99.499% | 96.457% | 0.017% | 942 | 700 |
 
-Percentages use **all estimated additions in the scored year**. The last two columns count identifiers. Each annual selection uses the same tie rule as the two-year test. In 2024-25 the last three places came from 31 equal counts. Choosing any three changes the next year's share only within 99.498635% to 99.498755%. This test varies membership at the published tie separately from the rounding test above.
+Percentages use **all estimated additions in the scored year**. The last two columns count identifiers. Each annual selection uses the same tie rule as the two-year test. In 2024-25 the last three places came from 31 equal counts. Choosing any three changes the next year's share by less than 0.001 percentage point. This test varies membership at the published tie separately from the rounding test above.
 
 In 2025-26, just 37 of the 942 entrants were absent from the previous file. The other 905 had already been used less often. Keeping the union of all six earlier top sets (24,836 identifiers) would have captured 99.607% of 2025-26 additions. Retaining 2019-20 alone would have left 232,003,805 outside. A change of rank provides no evidence of a new meaning or a reason to retire an existing concept.
 
-The JSON includes the first rank in the previous file at which cumulative **next-year** volume met each percentage. This is a retrospective size estimate. `null` means even the entire earlier file missed that target. No previous-year cut reached 99% in 2020-21. The 2025-26 test needed 13,301 for 99%, 20,032 for 99.5% and 43,458 for 99.9%. Even balancing the eight groups failed to give consistently high shares: the 2021-22 `regime/therapy` share was 55.562% with balancing and 55.797% without. Test the weakest settings independently and budget for ongoing re-evaluation.
+The private JSON includes the first rank in the previous file at which cumulative **next-year** volume met each percentage. This is a retrospective size estimate. `null` means even the entire earlier file missed that target. No previous-year cut reached 99% in 2020-21. The 2025-26 test needed 13,000 to 14,000 places for 99%, 20,000 to 21,000 for 99.5% and 43,000 to 44,000 for 99.9%. Even balancing the eight groups failed to give consistently high shares: the 2021-22 `regime/therapy` share was about 56% with or without balancing. Test the weakest settings independently and budget for ongoing re-evaluation.
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). See [NHS England terms, section 8](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions). Third-party rights remain separate.
 
 ## Exact identifier lookup in GPS
 
-Can the free [Global Patient Set](https://www.snomed.org/gps) display the identifiers in the GP files? The January 2026 release contained 378,553 active and 51,121 inactive identifiers. An exact lookup found 149,798 of 174,909 distinct 2025-26 GP identifiers (85.64%). Together they accounted for **46.045% of estimated additions** (46.040% to 46.051% under the same suppression and rounding assumptions). The previous year's figure against this same snapshot was 46.168%.
+Can the free [Global Patient Set](https://www.snomed.org/gps) display the identifiers in the GP files? The January 2026 release contained 378,553 active and 51,121 inactive identifiers. An exact lookup found 149,798 of 174,909 distinct 2025-26 GP identifiers (85.64%). Together they accounted for **46.045% of estimated additions** (46.039% to 46.051% under the same suppression and rounding assumptions, rounded outwards). The previous year's figure against this same snapshot was 46.168%.
 
-| Status in January 2026 GPS | Distinct GP identifiers, 2025-26 | Estimated additions | Share |
-| --- | ---: | ---: | ---: |
-| Active | 138,338 | 2,756,080,650 | 42.088% |
-| Inactive | 11,460 | 259,145,437.5 | 3.957% |
-| Absent | 25,111 | 3,533,179,797.5 | 53.955% |
+The two editions and dates differ. GPS activity is the state in that file, irrespective of activity in the UK at the time of use. Absence says nothing about the availability of a differently coded equivalent meaning. Among GP additions with the indicated suffix, the shares with any GPS entry were above 90% for `disorder`, about 75% for `finding`, 43% for `procedure` and 30% for `observable entity`. These are exact lookups using the groups already in the NHS file. No relationships were inferred.
 
-The two editions and dates differ. GPS activity is the state in that file, irrespective of activity in the UK at the time of use. Absence says nothing about the availability of a differently coded equivalent meaning. Among GP additions with the indicated suffix, the shares with any GPS entry were 97.261% for `disorder`, 74.733% for `finding`, 43.129% for `procedure` and 30.280% for `observable entity`. These are exact lookups using the groups already in the NHS file. No relationships were inferred.
-
-Of the 25,111 missing identifiers, 24,788 had [partition `10`](https://docs.snomed.org/snomed-ct-specifications/snomed-ct-release-file-specification/snomed-ct-identifiers/6.5-partition-identifier), indicating extension origin. They accounted for 99.99% of the missing volume. A further 9,153 extension-origin identifiers **were** present. Use file membership for the comparison. The partition alone cannot identify the issuing country, current edition or activity.
+Most missing identifiers had [partition `10`](https://docs.snomed.org/snomed-ct-specifications/snomed-ct-release-file-specification/snomed-ct-identifiers/6.5-partition-identifier), indicating extension origin. Thousands of extension-origin identifiers **were** present. Use file membership for the comparison. The partition alone cannot identify the issuing country, current edition or activity. Keep volumes by partition and activity state private. Even a rounded share can disclose membership when one row in the published statistics outweighs the [complement](publication.md#check-a-change-of-selection).
 
 ### Reproduce with a separately obtained package
 
@@ -107,7 +101,7 @@ Read the [licensing and scope notes](snomed-convergence.md). Obtain the [product
 python -m tools.pilot gps /path/to/SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.txt
 ```
 
-The command checks SHA-256 `1455ba7d8ca93fd3df15d58cee225dd1a262cd358ac70c7d322e56b195aae909`, requires one row per identifier and retains only identifier and status for comparison. It never downloads GPS. It returns only aggregates. Never direct unmatched identifiers or comparator descriptions into the authoring queue.
+The command checks SHA-256 `1455ba7d8ca93fd3df15d58cee225dd1a262cd358ac70c7d322e56b195aae909`, requires one row per identifier and retains only identifier and status for comparison. It never downloads GPS. Keep the aggregate output private. Never direct unmatched identifiers or comparator descriptions into the authoring queue.
 
 Global Patient Set © 2026 International Health Terminology Standards Development Organisation (SNOMED International), [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/). SNOMED CT® was originally created by the College of American Pathologists. This comparison used the unmodified January 2026 file and does not distribute the data.
 

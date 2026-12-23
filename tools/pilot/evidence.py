@@ -41,9 +41,22 @@ def day(value: str) -> date:
     return result
 
 
+def release_date(name: str) -> str:
+    """Earliest known date. The custodian must check actual availability."""
+    source = sources.ALL_SOURCES[name]
+    if name == "NCIT":
+        latest = max(releases.NCIT_SERIES)
+        if releases.NCIT_SERIES[latest] != (source.release, source.asset):
+            raise ValueError("NCI selection differs from the current release")
+        return latest
+    if name == "ORPHA" and source.release == "July 2026":
+        return "2026-07-01"  # Published month, not the earlier XML extraction date.
+    return source.release.removeprefix("v")
+
+
 def source_checks(directory: Path, name: str, subset: list[sources.Candidate], retrieved: str) -> tuple[str, dict, dict]:
     """Check release dates and locate any historical external wording annotations."""
-    source = sources.ALL_SOURCES[name]
+    earliest = release_date(name)
     notices = defaultdict(dict)
     extra = {}
     if name == "NCIT":
@@ -51,18 +64,13 @@ def source_checks(directory: Path, name: str, subset: list[sources.Candidate], r
         extra = {a.filename: a.sha256 for a in assets}
         tracked = {c.source_id: c.description for c in subset}
         series, excluded = investigations_history.read_ncit(assets, tracked)
-        earliest = max(series)
-        if (releases.NCIT_SERIES[earliest] != (source.release, source.asset)
+        if (max(series) != earliest
                 or any(k not in series[earliest] or series[earliest][k].name != text for k, text in tracked.items())):
             raise ValueError("NCI selection differs from the current release")
         for edition, entries in excluded.items():
             for code, entry in entries.items():
                 if entry.same_text_elements:
                     notices[code][edition] = list(entry.same_text_elements)
-    elif name == "ORPHA" and source.release == "July 2026":
-        earliest = "2026-07-01"  # Published month, not the earlier XML extraction date.
-    else:
-        earliest = source.release.removeprefix("v")
     if day(retrieved) < day(earliest):
         raise ValueError("retrieval predates this source")
     return earliest, extra, dict(notices)

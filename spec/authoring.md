@@ -74,3 +74,35 @@ python -m tools.pilot authoring check authoring-2026 --archive /path/to/archive 
 ```
 
 `--archive` checks the brief even if every slot was withdrawn. It requires distinct records for each submission and returned assessment. The [tests](../tests/test_draft_evidence.py) use disposable non-clinical examples. `archived_documents` counts the records read. `inputs_sha256` covers `brief.tsv`, `authors.tsv`, each draft file in slot order, `panel/manifest.json`, then the forms in `panel/` in reviewer A, reviewer B and adjudicator order. It hashes the concatenated UTF-8 lines `relative-path:sha256` with LF, using paths from the batch directory. Those inputs contain the document digests. The check rereads the documents, batch and OCT snapshot before reporting. Keep the fingerprint independently and use `--expect` with the archive to replay that exact round, including timing and blank responses. Preserve every earlier hold and the evidence used to resolve it.
+
+## Compare completed batches
+
+An unflagged proposal in one batch can duplicate a draft in another. Once **all writing and first reviews have finished**, a separate team can check the records and neighbouring meanings. Keep all their material from the writers. This is a proposed private process. Only synthetic submissions have been tested.
+
+```bash
+prepared=$(date +%F)
+python -m tools.pilot draft-review prepare round-1 --archive /path/to/archive --prepared "$prepared" \
+  --batch first "$FIRST_SHA256" --batch second "$SECOND_SHA256"
+python -m tools.pilot draft-review check round-1 --archive /path/to/archive --prepared "$prepared" \
+  --batch first "$FIRST_SHA256" --batch second "$SECOND_SHA256" --route status-1
+```
+
+Give the [checker](../tools/pilot/draft_review.py) the actual preparation date, a new review name and one `--batch` with its retained archive fingerprint for each batch, including any with only withdrawals. Keep these arguments unchanged for every check. The tool sorts batch names, verifies their complete records against the same validated OCT snapshot, and requires both panel assessments and any adjudication. Preserve any holds. Do not remove a batch to make a review pass.
+
+By default the comparison uses only these drafts and OCT `en-GB`. For a mixed project, the independent team should add `--include-pools` on **both** commands to check every submission against both complete [open candidate pools](pilot.md#reproduce-the-harvest). This needs the local `candidates` and `investigations` files. The team gets no comparator data, clinical assessments of the candidates or ranking information. A source match gives no permission to use its content. Keep [source-to-source checks](pilot.md#check-duplicate-candidates-across-samples) separate.
+
+The private `manifest.json` records the pinned rounds and a list of pairs. `draft:batch:slot` distinguishes local slots with the same number. Every pair involves a submitted draft. Check pairs within and between batches, including held or excluded drafts. Check each OCT identifier once per draft, including inactive concepts and alternative descriptions. Where several lines match, report a shared spelling ahead of reordered words. Compare open candidates by source key when requested. The screen uses NFC, case folding and whitespace folding, then checks sorted words. It cannot recognise all duplicates or tell whether two meanings coincide. Examine synonyms, units, qualifiers and intended scope even where no neighbour was found.
+
+### Independent forms
+
+1. Use separate people for writing, the original panel, evidence, pair reviewer A, pair reviewer B and pair adjudication across the entire round. Use one alias per person throughout, including for withdrawn work. The custodian must check identities and conflicts, including with the adoption and study teams outside these files. Give each reviewer their own form and access only to the material needed to judge their assignments independently.
+2. In `evidence.tsv` check each distinct brief once. Check the scope, roster, slots and withdrawals of each batch. For each submission authenticate the original declaration and the panel records, including any disputed decision. Use `recorded` with reason `checked`, or a hold.
+3. In `reviewer-a.tsv` and `reviewer-b.tsv` record `same_meaning` or `different_meanings` with reason `compared`, or a hold. Resolve disagreements in `adjudicator.tsv` only after both assessments. Even one hold requires investigation. No adjudicator may override it.
+4. Use `hold` with `authorship`, `rights`, `independence`, `scope`, `meaning`, `safety` or `uncertain` on any form. Leave unassessed responses blank. Keep row order and the first three columns. Supply `person`, `reviewed` (actual date on or after preparation), `decision`, `reason`, `review_sha256` and the three timing fields above. Count only additional work.
+5. Retain a distinct signed record for each response using the [archive format](#check-the-original-records). Its header contains the first seven fields from `manifest_sha256` to `reason` inclusive, separated by literal tabs. Include the evidence, findings, outstanding concerns and resolution in the supporting notes. Record the digest of the exact file in `review_sha256`.
+
+`check` reports counts and additional time, excluding waiting. A draft inherits a hold on its brief, batch, original evidence, panel or any pair. Missing checks give `incomplete`. After those checks, an exclusion stays excluded. Any remaining neighbour still requires human reconciliation, including a different meaning that could be confused on display. `records_checked` means the records were accounted for with no flagged neighbour. Nothing merges drafts or authorises an assignment. Independently review any contradictory decisions across several pairs.
+
+Keep the private `--route` output and the inputs separately for each round. Replay with `--expect` and the saved `inputs_sha256`. The same path and digest convention covers the new `manifest.json`, `evidence.tsv`, `reviewer-a.tsv`, `reviewer-b.tsv` and `adjudicator.tsv` in that order, including the original fingerprints through the manifest. Investigate a changed input before starting a new review. Recheck the [integrated revision](contributions.md#rehearse-review-of-the-integrated-revision) separately.
+
+Limits: 100 batches, 500 slots each, 10,000 distinct pairs involving drafts and 32 MiB per independent form. Stop if the review would exceed a limit. Splitting without preserving cross-batch comparisons would hide neighbours. See the [synthetic checks](../tests/test_draft_review.py).

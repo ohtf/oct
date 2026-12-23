@@ -10,8 +10,8 @@ from pathlib import Path
 
 from . import (
     authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, mix, obo_history,
-    planning, providers, reconcile, releases, review, rxnorm_history, settings, sources, study, translations, trends,
-    triage, usage, wording,
+    planning, providers, reconcile, releases, review, rxnorm_history, settings, sources, study, transfer, translations,
+    trends, triage, usage, wording,
 )
 
 
@@ -124,11 +124,13 @@ def main() -> None:
     series = commands.add_parser("gp-series", help="Repeat the annual hold-out test from 2019-20 onwards")
     series.add_argument("--cut", type=int, default=20000)
     series.set_defaults(run=lambda args: trends.analyse(releases.workspace(), args.cut))
-    transfer = commands.add_parser("emergency", help="Compare GP and emergency recording across four hold-outs")
-    transfer.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
-    transfer.set_defaults(run=lambda args: emergency.analyse(releases.workspace(), args.gps))
+    acute = commands.add_parser("emergency", help="Compare GP and emergency recording across four hold-outs")
+    acute.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
+    acute.set_defaults(run=lambda args: emergency.analyse(releases.workspace(), args.gps))
     providers_cmd = commands.add_parser("providers", help="Bound A&E provider shares and two-field matches")
     providers_cmd.set_defaults(run=lambda _: providers.analyse(releases.workspace()))
+    elsewhere = commands.add_parser("provider-transfer", help="Hold each A&E provider out of earlier field counts")
+    elsewhere.set_defaults(run=lambda _: transfer.analyse(releases.workspace()))
     sites = commands.add_parser("centres", help="Test diagnostic activity by leaving out one centre at a time")
     sites.set_defaults(run=lambda _: centres.analyse(releases.workspace()))
     admissions = commands.add_parser("hospital", help="Compare hospital recording by position and measure")

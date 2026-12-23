@@ -25,7 +25,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 19. [authoring.md](authoring.md) - how to commission and time original human descriptions separately from adopted content and clinical evaluation.
 20. [medicines.md](medicines.md) - how product selections transfer between community dispensing and trust stock records.
 21. [settings.md](settings.md) - how many identifiers can serve four settings at once, and what changes when products are renumbered.
-22. [providers.md](providers.md) - how national selections perform at individual A&E providers and bounds on two fields matching in one attendance.
+22. [providers.md](providers.md) - how national selections transfer to individual A&E providers, what changes when each provider is left out and bounds on two fields matching in one attendance.
 
 ## How this folder relates to the rest of the repo
 

@@ -120,6 +120,16 @@ def split(counts: dict[str, Band], selected: set[str]) -> Split:
     return Split(hits, misses, uncoded)
 
 
+def eligible(data: Providers, field: str):
+    """Select known provider codes by the lower bound on all coded counts, before matching."""
+    for org, fields in data.items():
+        if org != "Unknown" and field in fields:
+            counts = fields[field]
+            total = sum((v for k, v in counts.items() if k.isdigit()), ZERO)
+            if total.low >= MINIMUM:
+                yield org, counts, total
+
+
 def local(values: list[Split]) -> dict:
     """Same eligibility under every selection. Compare unrounded ratios to 95%."""
     eligible = [(v.matched, v.missed) for v in values if v.matched.low + v.missed.low >= MINIMUM]
@@ -140,13 +150,7 @@ def provider_ranks(data: Providers, order: list[str]) -> dict:
     result = {}
     for name in emergency.FIELDS:
         ranks = {90: [], 95: []}
-        for org, fields in data.items():
-            if org == "Unknown" or name not in fields:
-                continue
-            counts = fields[name]
-            total = sum((v for k, v in counts.items() if k.isdigit()), ZERO)
-            if total.low < MINIMUM:
-                continue
+        for _, counts, total in eligible(data, name):
             # Keep unranked keys in the denominator. Shares cannot fall when
             # a count moves from the missed to the matched side of the ratio.
             steps = sorted((position[k], v) for k, v in counts.items() if k in position and k.isdigit())

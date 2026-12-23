@@ -59,6 +59,8 @@ class EmergencyTests(unittest.TestCase):
 
     def test_reject_invalid_or_unreconciled_annual_data(self):
         for i, col, bad in [(0, 2, "display (123456789012345111)"), (0, 2, "display (1.234e+17)"),
+                            (0, 2, "display (123456789012345100 )"), (0, 2, "display ( 123456789012345100)"),
+                            (0, 2, "display (123456789012345100)\n"),
                             (0, 4, "1,2,00"), (0, 4, "-7"), (0, 4, "1.200"), (0, 4, "*"),
                             (2, 2, "other (other)"), (3, 4, "1301"), (6, 0, "2024/25")]:
             rows = self.table()

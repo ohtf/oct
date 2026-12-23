@@ -69,7 +69,7 @@ def field(name: str, values: dict[str, int]) -> Field:
 def row_key(name: str, text: str) -> str:
     # The CSV wraps the full identifier in final parentheses, even when the
     # display itself includes numbers or nested parentheses. Never parse as float.
-    match = re.search(r"\(\s*([1-9][0-9]{5,17})\s*\)\s*$", text)
+    match = re.search(r"\(([1-9][0-9]{5,17})\)\Z", text)
     if match:
         gps.partition(match[1])
         return match[1]

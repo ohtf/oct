@@ -64,6 +64,7 @@ class ProviderTests(unittest.TestCase):
     def test_reject_incompatible_files_without_printing_content(self):
         rows = self.rows()
         for col, bad in ((0, "2425"), (2, "ZZ"), (4, "Chief Complaint: Private (1.2345e+17)"),
+                         (4, "Chief Complaint: Private (123456789012345100 )"),
                          (4, "Chief Complaint: Private (123456789012345103)"), (5, "share"),
                          (6, "7"), (6, "5"), (6, "1.5"), (6, ""), (6, "15005")):
             copy = self.rows()

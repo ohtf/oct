@@ -45,6 +45,33 @@ For each provider find the first rank where its upper share reaches 95% and sepa
 
 The chief complaint rank for 95% was 39,127 in 2022-23 and 27,066 in 2023-24. In 2024-25 it lay between 18,976 and 20,669. At 20,000 places, in each of the four scored years, taking the three fields first brought every eligible provider to at least 95% for investigations and treatment. It did not consistently achieve that for complaints. The earlier three fields used 267, 272, 269 and 277 distinct identifiers respectively. Provider codes and eligible populations can change. These are repeated national comparisons with later years, without holding out whole providers from the baseline.
 
+## What transfers from other providers?
+
+Without the scored provider's earlier A&E data, identifiers seen elsewhere two years earlier covered at least 95% of coded investigations and treatments at **every eligible provider** in both tests. For chief complaints, 1 to 2 providers fell short in 2024-25 and 101 in 2025-26.
+
+For each field in isolation, leave one provider code out of the earlier year. Take every identifier recorded in that field by any other known provider, including suppressed counts. Keep shared identifiers. Score that selection at the omitted provider two years later. Repeat with the same priority identifiers and fill to 20,000 distinct places by earlier national GP frequency. No provider-level exclusion is possible in the GP totals. The table counts providers below 95%, using the eligibility and bounds above.
+
+| Field | 2024-25 eligible | Elsewhere in 2022-23 | Then fill from GP | 2025-26 eligible | Elsewhere in 2023-24 | Then fill from GP |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Chief complaint | 149 | 1 to 2 | 0 | 158 | 101 | 4 |
+| First diagnosis | 152 | 20 to 22 | 5 to 19 | 154 | 4 to 23 | 2 to 23 |
+| Secondary diagnosis | 54 | 10 | 5 to 10 | 48 | 1 to 17 | 1 to 17 |
+| Investigation | 141 | 0 | 0 | 146 | 0 | 0 |
+| Treatment | 144 | 0 | 0 | 152 | 0 | 0 |
+
+Each test has its own selection. The five rows do not share one budget. For 2025-26 the earlier complaint selection contained the same 148 identifiers whichever provider was left out. Nationally they matched 87.054% of coded complaints. Putting those 148 first changed 34 places from GP frequency and reached 99.007% nationally. The lowest provider share still lay between 32.45% and 32.51%. There were 66 complaint identifiers absent two years earlier, accounting for 2,451,432 counts, and 14 earlier ones absent later. The coded share fell from 81.09% in 2024-25 to 71.08% in 2025-26 as invalid counts rose from 340,100 to 2,795,003. The tables cannot explain these changes.
+
+Compare a provider's own earlier field with other providers' earlier records only where that provider code had a coded value in both years. For first diagnoses in 2025-26 the same 146 providers had 43 to 61 shortfalls using their own history alone and 4 to 23 using the other providers. For complaints the figures were 97 and 96 of 150. A provider code does not guarantee the same site or service mix. Across all fields, 15 of 185 known codes in 2025-26 were absent in 2023-24. The [November 2023 expansion of permitted diagnoses](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-sets/emergency-care-data-set-ecds/ecds-guidance) falls inside the baseline year. It concerned diagnoses, a separate field from complaints.
+
+Run just this [comparison](../tools/pilot/transfer.py) with the eight files (272 MB) below. They are a subset of the main provider downloads. The [tests](../tests/test_transfer.py) include missing histories, shared identifiers, different fields and suppressed counts.
+
+```bash
+python -m tools.pilot fetch provider-transfer
+python -m tools.pilot provider-transfer > .private/pilot/results-transfer.json
+```
+
+Use the provider CSVs only. Comparing the distinct numeric identifiers in column C of sheets 7 to 11 of the [2020-21](https://files.digital.nhs.uk/19/784CD0/AE2021%20Provider%20Level%20Tables.xlsx) and [2021-22](https://files.digital.nhs.uk/20/3F977C/AE2122%20Provider%20Level%20Tables.xlsx) provider workbooks against the national CSV by field found 5 and 13 missing field-identifier pairs respectively. In every case an extra identifier matched the missing one up to digit 15 with zeroes thereafter. The second workbook had one more unexplained secondary diagnosis identifier. Do not repair identifiers to extend the comparison.
+
 ## Would one selection match both fields on the same attendance?
 
 Consider chief complaint and first diagnosis only. Each field accounts for the same 26,639,584 unplanned attendances in the [national tables](emergency.md#what-counted), including invalid and unsubmitted entries. Assume one slot per field on each attendance and consistent allocation to the reporting provider. Other fields can repeat. We have no linked records and make no independence assumption.

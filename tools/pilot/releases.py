@@ -489,4 +489,5 @@ GROUPS = {
     "medicines": (PCA_JUNE, PRESCRIBING_MAP_JUNE, SCMD_JUNE, PCA, PRESCRIBING_MAP, SCMD_OCTOBER),
     "settings": SETTINGS,
     "providers": (*SETTINGS, *PROVIDERS.values()),
+    "provider-transfer": (ECDS_2023, ECDS_2025, *GP_SERIES[3:5], *PROVIDERS.values()),
 }

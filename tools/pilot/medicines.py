@@ -13,12 +13,17 @@ from decimal import Decimal
 from pathlib import Path
 from statistics import median
 
-from . import dispensing, gps, releases, usage
+from . import dispensing, releases, usage
 
 HEADER = (
     "YEAR_MONTH ODS_CODE VMP_SNOMED_CODE VMP_PRODUCT_NAME VMP_UDFS_UNIT_OF_MEASURE_IDENTIFIER "
     "VMP_UDFS_UNIT_OF_MEASURE_NAME TOTAL_QUANTITY_IN_VMP_UDFS_UNIT_OF_MEASURE "
     "VMP_UNIT_DOSE_UNIT_OF_MEASURE_NAME TOTAL_QUANTITY_IN_VMP_UNIT_DOSE_UNIT_OF_MEASURE INDICATIVE_COST"
+).split()
+# QUANITY is the published spelling before the June 2026 change of schema.
+EARLIER_HEADER = (
+    "YEAR_MONTH ODS_CODE VMP_SNOMED_CODE VMP_PRODUCT_NAME UNIT_OF_MEASURE_IDENTIFIER "
+    "UNIT_OF_MEASURE_NAME TOTAL_QUANITY_IN_VMP_UNIT INDICATIVE_COST"
 ).split()
 CUTS = (100, 500, 1000, 2000, 5000, 10000, 20000)
 
@@ -28,6 +33,16 @@ class Stock:
     organisations: dict[str, set[str]]
     pairs: Counter
     positive: Counter
+    zero_pairs: int = 0
+
+    def summary(self) -> dict:
+        return {
+            "organisations": len(self.organisations),
+            "products": len(self.pairs),
+            "pairs": self.pairs.total(),
+            "negative_pairs": self.pairs.total() - self.positive.total() - self.zero_pairs,
+            "zero_pairs": self.zero_pairs,
+        }
 
     def score(self, selected: set[str]) -> dict:
         # Some ODS codes report just one product. Keep all rows in the national totals.
@@ -46,26 +61,34 @@ def read_stock(path: Path, month: str) -> Stock:
     by_org = defaultdict(set)
     pairs = Counter()
     positive = Counter()
-    for row in dispensing.records(path, HEADER):
+    zero_pairs = 0
+    earlier = month in {f"{year}10" for year in releases.OCTOBERS}
+    for row in dispensing.records(path, EARLIER_HEADER if earlier else HEADER):
         org, code = row["ODS_CODE"], row["VMP_SNOMED_CODE"]
         if (row["YEAR_MONTH"] != month or not re.fullmatch(r"[A-Z0-9]{3}(?:[A-Z0-9]{2})?", org)
-                or gps.partition(code) != "10" or code in by_org[org]):
+                or not dispensing.product_key(code, month) or code in by_org[org]):
             raise ValueError("unexpected SCMD month, identifier or repeated organisation-product pair")
         # Different units cannot be summed. Use the two signs as a consistency check only.
-        quantities = [row["TOTAL_QUANTITY_IN_VMP_UDFS_UNIT_OF_MEASURE"],
-                      row["TOTAL_QUANTITY_IN_VMP_UNIT_DOSE_UNIT_OF_MEASURE"]]
+        quantities = ([row["TOTAL_QUANITY_IN_VMP_UNIT"]] if earlier else
+                      [row["TOTAL_QUANTITY_IN_VMP_UDFS_UNIT_OF_MEASURE"],
+                       row["TOTAL_QUANTITY_IN_VMP_UNIT_DOSE_UNIT_OF_MEASURE"]])
         # The CSV writes whole quantities with a trailing decimal point.
-        if any(not re.fullmatch(r"-?[0-9]+(?:\.[0-9]*)?", x) or not Decimal(x) for x in quantities):
-            raise ValueError("expected non-zero SCMD quantities")
-        if quantities[0].startswith("-") != quantities[1].startswith("-"):
+        if any(not re.fullmatch(r"-?[0-9]+(?:\.[0-9]*)?", x) for x in quantities):
+            raise ValueError("invalid SCMD quantity")
+        signs = {Decimal(x).compare(0) for x in quantities}
+        if len(signs) != 1:
             raise ValueError("SCMD quantity signs disagree")
+        if 0 in signs and not earlier:
+            raise ValueError("unexpected zero SCMD quantity")
         by_org[org].add(code)
         pairs[code] += 1
-        if not quantities[0].startswith("-"):
+        if 1 in signs:
             positive[code] += 1
+        elif 0 in signs:
+            zero_pairs += 1
     if not positive:
         raise ValueError("no positive SCMD records")
-    return Stock(dict(by_org), pairs, positive)
+    return Stock(dict(by_org), pairs, positive, zero_pairs)
 
 
 @dataclass
@@ -85,10 +108,7 @@ class Month:
                 for view, counts in self.community.items()
             },
             "scmd": {
-                "organisations": len(self.stock.organisations),
-                "products": len(self.stock.pairs),
-                "pairs": self.stock.pairs.total(),
-                "negative_pairs": self.stock.pairs.total() - self.stock.positive.total(),
+                **self.stock.summary(),
                 "products_missing_from_map": len(self.unmatched_stock),
                 "pairs_missing_from_map": self.unmatched_stock.total(),
             },

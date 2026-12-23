@@ -328,12 +328,68 @@ SCMD_OCTOBER = Asset(
     BSA + "74f3e468-095b-44c0-b957-f3766a92514e/resource/63507eea-2de9-4657-846a-cb5c22f9c5ad/download/scmd_provisional_202610.csv",
     "2613b47bd15e6d53a796c166f77ec6e5d5fe157e28a6420fb8bfe28f2132bf84", 42737282,
 )
+
+
+def _october(year: int, stem: str, resource: str, size: int, checksum: str) -> Asset:
+    dataset, prefix = {
+        "pca": ("358e443c-b299-4370-aed4-eca63ce3ba68", "pca"),
+        "scmd": ("74f3e468-095b-44c0-b957-f3766a92514e", "scmd_wip" if year == 2022 else "scmd_provisional"),
+        "scmd-final": ("b63be82b-8764-484a-82a1-155b050586da", "scmd_final"),
+    }[stem]
+    url = f"{BSA}{dataset}/resource/{resource}/download/{prefix}_{year}10.csv"
+    return Asset(f"{stem}-{year}-10.csv", url, checksum, size)
+
+
+# Keep the two versions of the same month's stock records separate.
+OCTOBERS = {
+    2021: (
+        _october(2021, "pca", "b299eb62-beb5-423a-a7a3-13c5b94ef1f8", 231725658,
+                 "7536935cd9edcfdfc250807f945e4ef666b6e017030a3aeecde392f04374257e"),
+        _october(2021, "scmd", "0b963c8c-67bc-4d8a-8f23-6832b1c50ab5", 34539389,
+                 "c3480632b53f158388e4ea01984fb6478f73e454b681b9d8b1ad8d5cb6df7134"),
+        _october(2021, "scmd-final", "a40f7899-3514-4681-83b3-b51a80f49eeb", 34905494,
+                 "c2863f3270d2f7d5b3f2c983e887f2f672f87fc1cf89d831cfdbe4a45c64e4a0"),
+    ),
+    2022: (
+        _october(2022, "pca", "cab29791-e27b-4a35-bf56-e4d9da1d8b90", 244680618,
+                 "8bd468a20f3cb26c7a00b950ce319d24d21dddc029f4020a674c23a7338b1fcd"),
+        _october(2022, "scmd", "707b9d2f-960d-46ad-aa8d-734e95de33f7", 33412975,
+                 "685d43a292276f700b069654959c586e066ef79d7277c2d7bb74937c0e3305e5"),
+        _october(2022, "scmd-final", "926ff03d-90d3-4634-852e-2e487a9d9107", 35017262,
+                 "3de79d15e43986d22732051a5d7cfbdcdbc178368750dc98e402303d0e023ccc"),
+    ),
+    2023: (
+        _october(2023, "pca", "61237af0-1350-436a-a4d6-db2633958653", 245432485,
+                 "b503d361664445844d35dc1c281d47a01d63cf00639a13b332fcb24595fd001b"),
+        _october(2023, "scmd", "3ce28089-9a5f-416d-87f1-b991ad3a6a8e", 34646597,
+                 "35c567a8075ce561237e4e0690eeca927e994ba9f749d0b7074ef98ad7c22558"),
+        _october(2023, "scmd-final", "d6661a12-6198-4af3-b720-5be53cac670a", 35504121,
+                 "23d5627088de22ecdff6e4511edbd8d8f8e7eb4629c0516ba87af0b2716f737e"),
+    ),
+    2024: (
+        _october(2024, "pca", "5f6d1911-8510-4419-bf0c-50e038266eb9", 258346246,
+                 "0f9a31e478c626315646c44139affd937668c06afe2d594076dcb7fd4a735c49"),
+        _october(2024, "scmd", "207278a2-aa9c-45d4-a5a6-2bbf484324cb", 36065762,
+                 "27ccbe871d31f09af24d7f5a787e76e62e579542cfe4063f4a5af855aeaf372a"),
+        _october(2024, "scmd-final", "88763d12-f7cb-4f61-8f69-770c9493ddde", 36333568,
+                 "ae0c2ef1db1f175462c358a80c74793fd763f87fe54b6cdb0e60c9edd7566e1b"),
+    ),
+    2025: (
+        _october(2025, "pca", "b7e09a8f-05db-4665-9c68-0f96d6108a9f", 257836852,
+                 "7ee9ff99902d902e03da279667e51fcf6c33d9f54beaec6900696d897497fac4"),
+        _october(2025, "scmd", "bd3d1360-6916-4b56-8c0e-7daef1a801f5", 35884062,
+                 "198463e6144a078e3504b60b08eda110f4a820aad207e59f6a47981b28db43b7"),
+        _october(2025, "scmd-final", "0d39f680-5bc3-4ff0-8fe8-684734d1a990", 36254004,
+                 "9f916369481f022571681404ffba3b83462ead5628a8910f03a6a75e08fc0c1d"),
+    ),
+}
+EMERGENCY = (ECDS_2023, ECDS_2025, *GP_SERIES[1:])
 GROUPS = {
     "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
     "investigations": (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
-    "emergency": (ECDS_2023, ECDS_2025, *GP_SERIES[1:]),
+    "emergency": EMERGENCY,
     "centres": (CDC_2025, CDC_2026),
     "laboratories": tuple(LABORATORIES.values()),
     "hospital": tuple(asset for years in HOSPITAL.values() for pair in years.values() for asset in pair),
@@ -341,4 +397,5 @@ GROUPS = {
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
     "medicines": (PCA_JUNE, PRESCRIBING_MAP_JUNE, SCMD_JUNE, PCA, PRESCRIBING_MAP, SCMD_OCTOBER),
+    "settings": (*EMERGENCY, *(asset for month in OCTOBERS.values() for asset in month)),
 }

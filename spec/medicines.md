@@ -9,6 +9,8 @@ The most frequent 5,000 product identifiers in English community dispensing in J
 
 Test medicines separately in each setting. An exact identifier lookup says nothing about prescribing safety, availability, substitution, the distinctions a clinician needs or which descriptions OCT can adopt. A stock record here is one organisation reporting one virtual product in a month. There is no common unit of clinical activity across the two files.
 
+The [four-setting comparison](settings.md) shares places with general practice and emergency care. The [earlier years](settings.md#earlier-periods-and-revisions) show how a change to product identifiers or a retrospective revision can alter apparent coverage.
+
 ## One selection, two measures
 
 Use the [NHS Business Services Authority (NHSBSA) Prescription Cost Analysis monthly data](https://opendata.nhsbsa.net/dataset/prescription-cost-analysis-pca-monthly-data) (PCA) for items dispensed in the community in England and submitted for reimbursement. This includes appliances and dressings. Use [provisional Secondary Care Medicines Data](https://opendata.nhsbsa.net/dataset/secondary-care-medicines-data-indicative-price) (SCMD), published for NHS England, for pharmacy stock control across trusts, including community and mental health services. Hospital prescriptions dispensed in the community are outside SCMD. These are management information releases.

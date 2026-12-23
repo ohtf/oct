@@ -15,7 +15,7 @@ The [diagnostic centre comparison](centres.md) leaves out each centre in turn. T
 
 In [admitted care](hospital.md), the 1,000 most frequent main procedure categories in 2023-24 accounted for 94.92% of main episodes but only 43.33% of all procedure occurrences two years later. Use separate denominators for different recording tasks.
 
-The [medicines test](medicines.md) compares community dispensing items with the products recorded by trusts. The two settings use different product levels.
+The [medicines test](medicines.md) compares community dispensing items with the products recorded by trusts. In the [four-setting comparison](settings.md), the first 19,318 earlier identifiers reached 95% in all 15 groups in the latest year. The previous test needed 27,034 and two earlier tests missed 95% even with every identifier.
 
 ## English general practice
 

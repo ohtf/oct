@@ -24,6 +24,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 18. [laboratories.md](laboratories.md) - how the six sources compare with three Scottish laboratory lists and which UK sources remain on hold.
 19. [authoring.md](authoring.md) - how to commission and time original human descriptions separately from adopted content and clinical evaluation.
 20. [medicines.md](medicines.md) - how product selections transfer between community dispensing and trust stock records.
+21. [settings.md](settings.md) - how many identifiers can serve four settings at once, and what changes when products are renumbered.
 
 ## How this folder relates to the rest of the repo
 

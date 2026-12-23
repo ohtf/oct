@@ -63,7 +63,7 @@ class MedicinesTests(unittest.TestCase):
         self.assertEqual(month.items, {"vmp": 16, "amp_one_link": 3, "amp_conflicting_keys": 2,
                                        "blank": 3, "sentinel": 1, "unmapped": 4})
         self.assertEqual(month.summary()["scmd"], {
-            "organisations": 3, "products": 3, "pairs": 4, "negative_pairs": 1,
+            "organisations": 3, "products": 3, "pairs": 4, "negative_pairs": 1, "zero_pairs": 0,
             "products_missing_from_map": 1, "pairs_missing_from_map": 1,
         })
         result = medicines.compare(month, month, (1, 20))["with_generic"]["cuts"]

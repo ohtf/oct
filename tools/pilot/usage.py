@@ -9,6 +9,7 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from itertools import accumulate
+from math import lcm
 from pathlib import Path
 
 HEADER = ["SNOMED_Concept_ID", "Description", "Usage", "Active_at_Start", "Active_at_End"]
@@ -157,19 +158,36 @@ def by_suffix(rows: list[Addition]) -> dict[str, dict[str, float]]:
     return groups
 
 
+def suffix_shares(groups: dict[str, dict[str, float]], selected: set[str]) -> dict[str, float]:
+    return {
+        name: 100 * sum(counts[key] for key in counts.keys() & selected) / sum(counts.values())
+        for name, counts in sorted(groups.items())
+    }
+
+
+def half_units(count: float) -> int:
+    """Keep halves from the suppressed GP counts exact even when comparing large totals."""
+    units = 2 * count
+    if count < 0 or int(units) != units:
+        raise ValueError("expected a non-negative count in half units")
+    return int(units)
+
+
 def balanced_order(groups: dict[str, dict[str, float]], k: int) -> list[str]:
     """Equalise shares of earlier use. One place counts in every group containing that key."""
-    totals = {g: sum(items.values()) for g, items in groups.items()}
-    if k <= 0 or any(total <= 0 for total in totals.values()):
+    totals = {g: sum(map(half_units, items.values())) for g, items in groups.items()}
+    if k <= 0 or not totals or any(total <= 0 for total in totals.values()):
         raise ValueError("expected a positive cut and positive volume in each group")
+    scale = lcm(*totals.values())
+    factors = {g: scale // total for g, total in totals.items()}
     ranks = {g: iter(sorted(items, key=lambda key: (-items[key], key))) for g, items in groups.items()}
     chosen = set()
     ordered = []
-    sums = dict.fromkeys(groups, 0.0)
+    shares = dict.fromkeys(groups, 0)
     while len(ordered) < k:
         if not ranks:
             raise ValueError("rank cut exceeds the distinct identifiers")
-        group = min(ranks, key=lambda g: (sums[g] / totals[g], g))
+        group = min(ranks, key=lambda g: (shares[g], g))
         key = next((i for i in ranks[group] if i not in chosen), None)
         if key is None:
             del ranks[group]
@@ -177,7 +195,8 @@ def balanced_order(groups: dict[str, dict[str, float]], k: int) -> list[str]:
         chosen.add(key)
         ordered.append(key)
         for g in ranks:
-            sums[g] += groups[g].get(key, 0)
+            if key in groups[g]:
+                shares[g] += factors[g] * half_units(groups[g][key])
     return ordered
 
 

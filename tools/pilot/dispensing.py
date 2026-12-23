@@ -18,6 +18,8 @@ PCA_HEADER = (
     "BNF_CHAPTER_CODE BNF_CHAPTER PREP_CLASS PRESCRIBED_PREP_CLASS ITEMS TOTAL_QUANTITY NIC "
     "PHARMACY_ADVANCED_SERVICE"
 ).split()
+PCA_2022_23_HEADER = PCA_HEADER[:-1]
+PCA_2021_HEADER = PCA_HEADER[:3] + ["STP_NAME", "STP_CODE"] + PCA_HEADER[5:-1]
 MAP_HEADER = (
     "PRESENTATION_PACK_LEVEL VMP_VMPP_AMP_AMPP BNF_CODE BNF_NAME SNOMED_CODE DMD_PRODUCT_DESC "
     "STRENGTH UNIT_OF_MEASURE DMD_PRODUCT_PACK_DESC PACK SUB_PACK VTM VTM_NAME"
@@ -36,13 +38,19 @@ def records(path: Path, header: list[str]) -> Iterator[dict[str, str]]:
             yield dict(zip(header, row))
 
 
+def product_key(identifier: str, month: str) -> bool:
+    # The older files predate migration of core VMP identifiers to the UK extension.
+    return gps.partition(identifier) == "10" or month in {"202110", "202210"}
+
+
 def pca_records(path: Path, month: str) -> Iterator[dict[str, str]]:
-    for row in records(path, PCA_HEADER):
+    header = {"202110": PCA_2021_HEADER, "202210": PCA_2022_23_HEADER, "202310": PCA_2022_23_HEADER}
+    for row in records(path, header.get(month, PCA_HEADER)):
         product = row["SNOMED_CODE"]
         if (row["YEAR_MONTH"] != month or not BNF.fullmatch(row["BNF_PRESENTATION_CODE"])
                 or not BNF.fullmatch(row["GENERIC_BNF_EQUIVALENT_CODE"])
                 or not re.fullmatch(r"[1-9][0-9]*", row["ITEMS"]) or not row["BNF_CHEMICAL_SUBSTANCE_CODE"]
-                or (product not in {"", "-1"} and gps.partition(product) != "10")):
+                or (product not in {"", "-1"} and not product_key(product, month))):
             raise ValueError("unexpected PCA month, identifier or item count")
         yield row
 

@@ -133,10 +133,7 @@ def compare(previous: list[usage.Addition], target: list[usage.Addition],
             "different_from_gp_balanced": len(selected - balanced),
             "absent_from_earlier_gp": len(selected - all_gp),
             "gp": total.subset(row for row in target if row.identifier in selected),
-            "gp_percent_by_suffix": {
-                name: 100 * sum(counts[key] for key in counts.keys() & selected) / sum(counts.values())
-                for name, counts in sorted(suffixes.items())
-            },
+            "gp_percent_by_suffix": usage.suffix_shares(suffixes, selected),
             "emergency": {name: item.subset(selected) for name, item in later.items()},
         }
 
@@ -162,11 +159,16 @@ def compare(previous: list[usage.Addition], target: list[usage.Addition],
     }
 
 
-def analyse(directory: Path, gps_file: Path | None = None) -> dict:
-    baseline = read_annual(releases.ECDS_2023.checked(directory), range(2020, 2024))
-    target = read_annual(releases.ECDS_2025.checked(directory), range(2020, 2026))
+def years(earlier: Path, later: Path) -> dict[int, dict[str, Field]]:
+    baseline = read_annual(earlier, range(2020, 2024))
+    target = read_annual(later, range(2020, 2026))
     if any(target[y] != fields for y, fields in baseline.items()):
         raise ValueError("repeated annual emergency counts differ between releases")
+    return {**target, **baseline}
+
+
+def analyse(directory: Path, gps_file: Path | None = None) -> dict:
+    target = years(releases.ECDS_2023.checked(directory), releases.ECDS_2025.checked(directory))
     assets = dict(zip(target, releases.GP_SERIES[1:], strict=True))
     result = {
         "measure": "exact identifiers only; no OCT coverage, clinical equivalence or new meanings inferred",
@@ -175,11 +177,11 @@ def analyse(directory: Path, gps_file: Path | None = None) -> dict:
         "sha256": {asset.filename: asset.sha256 for asset in releases.GROUPS["emergency"]},
         "holdouts": {},
     }
-    for year, fields in baseline.items():
+    for year in range(2020, 2024):
         previous = usage.read_usage(assets[year].checked(directory))
         later = usage.read_usage(assets[year + 2].checked(directory))
         result["holdouts"][str(year + 2)] = {
-            "baseline": year, **compare(previous, later, fields, target[year + 2]),
+            "baseline": year, **compare(previous, later, target[year], target[year + 2]),
         }
     if gps_file is not None:
         index = gps.checked_index(gps_file.expanduser())

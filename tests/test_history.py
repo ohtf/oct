@@ -106,7 +106,27 @@ class HistoryTests(unittest.TestCase):
             for when in (None, date(2024, 1, 2), today + timedelta(days=1)):
                 with self.assertRaises(ValueError):
                     history.analyse(self.root, "sample", "rejected", when)
-            (folder / "trace-first.txt").write_text("ORPHA:02\n")
-            with self.assertRaisesRegex(ValueError, "stale"):
-                history.analyse(self.root, "sample", "rejected", today)
+            for trace in (b"ORPHA:02\n", b"ORPHA:01", b"ORPHA:01\r\n"):
+                (folder / "trace-first.txt").write_bytes(trace)
+                with self.assertRaisesRegex(ValueError, "stale"):
+                    history.analyse(self.root, "sample", "rejected", today)
             self.assertFalse((folder / "rejected").exists())
+
+    def test_missing_or_ambiguous_pack_member_stops_before_extraction(self):
+        path = self.root / "input.zip"
+        for copies in (0, 2):
+            with ZipFile(path, "w") as archive:
+                if copies:
+                    archive.writestr(history.member(2026), b"ignored")
+                    with self.assertWarns(UserWarning):
+                        archive.writestr(history.member(2026), b"also ignored")
+            asset = releases.Asset(path.name, "https://example.org", releases.digest(path), path.stat().st_size)
+            with patch.dict(releases.ORPHA_SERIES, {2026: asset}), self.assertRaisesRegex(ValueError, "single"):
+                history.pack(self.root, 2026)
+            with self.assertRaisesRegex(ValueError, "single"):
+                sources.orpha_names(path, historical=False)
+        xml = '<DisorderList count="1"><Disorder><OrphaCode>1</OrphaCode></Disorder></DisorderList>'
+        with ZipFile(path, "w") as archive:
+            archive.writestr(history.member(2026), f"<JDBOR>{xml}{xml}</JDBOR>")
+        with self.assertRaisesRegex(ValueError, "count"):
+            sources.orpha_names(path, historical=False)

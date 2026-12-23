@@ -230,6 +230,15 @@ ORPHA_SERIES = {
     },
     2026: ORPHANET,
 }
+# Article versions from PMC Open Access. Separate from the candidate harvest.
+ORPHA_PAPERS = {
+    version: Asset(f"{version.lower()}.xml",
+                   f"https://pmc-oa-opendata.s3.amazonaws.com/{version}/{version}.xml", checksum, size)
+    for version, size, checksum in (
+        ("PMC12239321.1", 126085, "8ac1f8f97aa557026d265d0853e1317981eccf77440b3a98dd1dc60ab5f8ccd7"),
+        ("PMC10822150.1", 73445, "40ed71a3d6f25b3c727f6c348fbc54eabf8a459e83e4213a57356415929df005"),
+    )
+}
 LANGUAGES = {
     lang: Asset(f"orpha-{lang}-2026.zip", ORPHA + f"packs/Orphanet_Nomenclature_Pack_{lang.upper()}.zip",
                 checksum, size)
@@ -623,6 +632,7 @@ GROUPS = {
                      MAXO_EDIT, *MAXO_COMPONENTS.values(), UNITS, *GP_SERIES, ECDS_2025, *LABORATORIES.values()),
     "hospital": tuple(asset for years in HOSPITAL.values() for pair in years.values() for asset in pair),
     "orpha-history": tuple(ORPHA_SERIES.values()),
+    "orpha-publications": (*ORPHA_SERIES.values(), *ORPHA_PAPERS.values()),
     "obo-history": (*OBO_SERIES["SYMP"].values(), *OBO_SERIES["DOID"].values(), *OBO_EDIT.values()),
     "rxnorm-history": tuple(RX_SERIES.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),

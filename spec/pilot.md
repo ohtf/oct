@@ -150,6 +150,31 @@ In 2026, 429 rows would need inspection on these criteria, even though the selec
 
 The private `history.jsonl` records only the selected keys, hashes of each parsed UTF-8 name, inclusion and agreement flags. The adjacent manifest records the input and output hashes. Neither file changes a review decision. The [Orphanet production procedure](https://www.orphadata.com/docs/eproc_disease_inventory_R1_Nom_Dis_EP_05.pdf) describes English editing by information scientists and review by committee or experts (June 2023, version 05, pp. 3, 6, 14-15). It cannot certify the origin of a particular description. Seek field-specific evidence from the publisher or a trace to the individual authors.
 
+### What two expert publications establish
+
+Two papers describe decisions on 36 named identifiers. **None occurs in the 125 sampled Orphanet rows** or the first 50 traces. They illustrate how to investigate a particular contribution. Do not replace rows in the fixed sample with well documented examples or use the papers' agreement rates to forecast yield.
+
+```bash
+python -m tools.pilot fetch orpha-publications
+python -m tools.pilot orpha-publications first-review --route orpha-publications --retrieved "$(date -u +%F)"
+```
+
+Omit the arguments after `orpha-publications` for counts without a sample. Omit both flags to check overlap without saving files. Saving requires a new directory name and the common retrieval date of the two articles and six intervening packs. The endpoints use the original review date. The [reader](../tools/pilot/publications.py) checks the pinned article versions, publication dates and licences. It joins by exact identifier and checks each English string without normalisation. A source record passes the candidate screen only at disorder level with status `Active` and flag `1`.
+
+| Article location | Identifiers | Selected in 2026 | Exact preferred among selected | Exact synonym only among selected | Same level and exact selected preferred throughout, identifier absent earlier |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Dhombres et al., Table 5, updates, from 2023 | 10 | 4 | 2 | 2 | 0 |
+| Dhombres et al., Table 6, creations, from 2023 | 25 | 13 | 13 | 0 | 12 |
+| Angin et al., paragraph 22, from 2022 | 1 | 1 | 1 | 0 | 1 |
+
+[Dhombres et al.](https://doi.org/10.1186/s13023-025-03856-4) describe voting on individual terms, synonyms and definitions, an 80% validation threshold and committee affirmation of 24 entities. The tables include 11 groups as well as 18 disorders and six subtypes. The authors identify the people who integrated the classification and explicitly declare no use of AI or large language models by the authors at any stage of this work. The declaration covers their work. Earlier wording, other contributors and later releases need independent evidence. The [OD4RD2 final report](https://od4rd.eu/03-deliverables) (D2.3, March 2026, pp. 10-11) dates implementation to the 2023 pack. The paper appeared on 8 July 2025.
+
+One entry listed as a disorder in Table 6 was a group in every pack from 2023. Another already existed under a different preferred name before 2023. Two updated disorders were previously subtypes. Their article wording occurs as synonyms and their synonym positions changed. Inspect the exact field and year before crediting any description. All 15 matching selected preferred names agreed in every 2023-26 snapshot. Tables 2-4 describe 56 findings with article-local references. Keep these separate from the ORPHAcodes. A finding and a disorder described using that finding need separate clinical assessment.
+
+[Angin et al.](https://doi.org/10.1186/s13023-024-03030-2) identify five participants in creating one ORPHAcode in July 2022. Paragraphs 22, 31 and 32 give the same identifier and preferred wording, counted once. The paper appeared on 27 January 2024. Its contribution statement does not make the same declaration about AI.
+
+`locations.jsonl` gives the article version, identifier, reported level and location (`table:body row:entry` or paragraph ID). `years` gives `null` for absence and otherwise the level, preferred name hash, selection and agreement flags and matching one-based synonym positions. `findings.jsonl` records only the separate finding references, locations (`table:body row:column`), hashes and pending status. Hashes cover UTF-8 after XML parsing. The manifest includes each author contribution paragraph hash, input versions, output hashes and links to the verified sample and trace selection. [Tests](../tests/test_publications.py) cover the unwrapped subtype cell, interrupted agreement and the distinction between a preferred name and a synonym. None of these files supplies a decision in the [evidence inventory](#check-authorship-and-rights-against-the-sample).
+
 ## Check 19 RxNorm releases
 
 Of 21,093 selected RxNorm rows, 16,524 retained their identifier between December 2019 and December 2026. Of those, **6,100 retained the exact wording**. Ignoring case would raise this to 16,113. NLM [changed the capitalisation of ingredient names in May 2020](https://www.nlm.nih.gov/research/umls/rxnorm/docs/2020/rxnorm_releasenotes_full_05042020.html). A spelling comparison can hide editorial changes. Preserve the original case, including units.
@@ -342,7 +367,9 @@ Contains information from NHS England, licenced under the current version of the
 
 Disease Ontology team, Symptom Ontology and Human Disease Ontology, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) at the snapshots above. Schriml et al. [GeMInA](https://doi.org/10.1093/nar/gkp832), Nucleic Acids Research 2010;38:D754-D764 and [The Human Disease Ontology 2022 update](https://doi.org/10.1093/nar/gkab1063), 2022;50:D1255-D1261. See also Baron et al. [The DO-KB knowledgebase 2026 update](https://doi.org/10.1093/nar/gkaf1213).
 
-ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Annual data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. Published preferred names selected verbatim for comparison and bilingual review, editorial fields compared, other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
+ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Annual data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. This AI-assisted analysis selected published preferred names verbatim for comparison and bilingual review and compared synonyms and editorial fields. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
+
+[Dhombres et al.](https://doi.org/10.1186/s13023-025-03856-4), © The Author(s) 2025, PMC12239321.1. [Angin et al.](https://doi.org/10.1186/s13023-024-03030-2), © The Author(s) 2024, PMC10822150.1. Both articles: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected text hashed and compared locally, contributions summarised. Figures and other third-party material excluded.
 
 [Ontology for Biomedical Investigations](https://obi-ontology.org/), OBI contributors, 12 November 2019, 14 December 2022, 18 December 2025 and 3 November 2026. [CC BY 4.0](https://github.com/obi-ontology/obi/blob/v2026-11-03/LICENSE). Bandrowski et al. [The Ontology for Biomedical Investigations](https://doi.org/10.1371/journal.pone.0154556). PLOS ONE 2016;11:e0154556. Selected labels verbatim for private comparison and review.
 

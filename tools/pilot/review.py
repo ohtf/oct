@@ -32,6 +32,15 @@ def trace_keys(rows: list[sources.Candidate]) -> list[str]:
     return [r.key for r in rows if r.source == "ORPHA" and r.same_in_2019][:50]
 
 
+def verified_trace(folder: Path, rows: list[sources.Candidate]) -> tuple[Path, list[str]]:
+    """Compare the exact ordered selection, including its LF separators."""
+    keys = trace_keys(rows)
+    path = releases.regular(folder / "trace-first.txt")
+    if path.read_bytes() != "".join(k + "\n" for k in keys).encode("utf-8"):
+        raise ValueError("stale trace selection")
+    return path, keys
+
+
 def prepare(folder: Path, rows: list[sources.Candidate]) -> None:
     """Never put externally supplied descriptions into spreadsheet cells."""
     checksum = releases.digest(releases.regular(folder / "manifest.json"))
@@ -39,7 +48,7 @@ def prepare(folder: Path, rows: list[sources.Candidate]) -> None:
         write(folder / f"{role}.tsv", FIELDS, (
             {"key": row.key, "manifest_sha256": checksum, "role": role} for row in rows
         ))
-    with (folder / "trace-first.txt").open("x", encoding="utf-8") as stream:
+    with (folder / "trace-first.txt").open("x", encoding="utf-8", newline="\n") as stream:
         for key in trace_keys(rows):
             stream.write(key + "\n")
 

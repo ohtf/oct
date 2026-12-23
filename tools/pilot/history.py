@@ -9,7 +9,6 @@ import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
 from datetime import date
 from pathlib import Path
-from zipfile import ZipFile
 
 from . import releases, review, sources, triage
 
@@ -37,6 +36,13 @@ STATUSES = {
 }
 # SHA-256 of the 6 July file in the publisher's RD-CODE repository. See spec/pilot.md.
 CORRECTED_2020 = "6910320bd22fa1f918ff72eec6df9f627c4941f537f93052e1fe24e6358350ef"
+ATTRIBUTION = (
+    "ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. "
+    "© INSERM 1999. Available on https://www.orphacode.org/ Data versions 2019 to 2026. "
+    "Orphanet © 2019-2026. English preferred names hashed and editorial fields compared. "
+    "https://creativecommons.org/licenses/by/4.0/ Outputs may not reflect Orphanet data accurately. "
+    "Orphanet is not responsible for their quality."
+)
 
 
 def member(year: int) -> str:
@@ -67,10 +73,10 @@ def record(node: ET.Element, year: int) -> Record:
     return Record(sources.english_name(node), status, flag, number, kind)
 
 
-def snapshot(directory: Path, year: int) -> tuple[Snapshot, dict]:
+def pack(directory: Path, year: int) -> tuple[dict[str, ET.Element], dict]:
+    """Verify the pack before reading any fields, using direct records only."""
     asset = releases.ORPHA_SERIES[year]
-    with ZipFile(asset.checked(directory)) as archive:
-        raw = archive.read(member(year))
+    raw = sources.orpha_xml(asset.checked(directory), member(year))
     root = ET.fromstring(raw)
     extracted = (root.get("ExtractionDate") or root.get("date") or "")[:10]
     licence = root.findtext("Availability/Licence/ShortIdentifier")
@@ -87,12 +93,17 @@ def snapshot(directory: Path, year: int) -> tuple[Snapshot, dict]:
         corrected = raw.replace(b'<DisorderList count="10469"', b'<DisorderList count="10468"', 1)
         if (year, declared, len(records), hashlib.sha256(corrected).hexdigest()) != (2020, 10469, 10468, CORRECTED_2020):
             raise ValueError(f"{year}: unexpected Orphanet record count")
-    rows = {key: record(node, year) for key, node in sources.direct_records(records, historical=year == 2019)}
-    return rows, {
+    nodes = dict(sources.direct_records(records, historical=year == 2019))
+    return nodes, {
         "archive": asdict(asset), "member": member(year), "xml_sha256": hashlib.sha256(raw).hexdigest(),
-        "extracted": extracted, "xml_licence": licence, "declared": declared, "observed": len(rows),
-        "included": sum(item.included for item in rows.values()),
+        "extracted": extracted, "xml_licence": licence, "declared": declared, "observed": len(nodes),
     }
+
+
+def snapshot(directory: Path, year: int) -> tuple[Snapshot, dict]:
+    nodes, metadata = pack(directory, year)
+    rows = {key: record(node, year) for key, node in nodes.items()}
+    return rows, {**metadata, "included": sum(item.included for item in rows.values())}
 
 
 def changes(before: Snapshot, after: Snapshot) -> dict:
@@ -158,10 +169,9 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
         return result
     folder = releases.private_folder(directory, queue, create=False)
     rows = review.verified(folder, sources.harvest(directory))
-    keys = review.trace_keys(rows)
-    path = releases.regular(folder / "trace-first.txt")
-    if not keys or path.read_text("utf-8").splitlines() != keys:
-        raise ValueError("missing or stale trace selection")
+    path, keys = review.verified_trace(folder, rows)
+    if not keys:
+        raise ValueError("empty trace selection")
     codes = {key.removeprefix("ORPHA:") for key in keys}
     if not codes <= selected or any(row.source_id in codes and row.description != series[2026][row.source_id].name
                                     for row in rows if row.source == "ORPHA"):
@@ -181,13 +191,7 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
             "selection_sha256": releases.digest(path), "history_sha256": releases.digest(evidence),
             "retrieved": dates,
             "licence_url": sources.SOURCES["ORPHA"].licence_url,
-            "attribution": (
-                "ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. "
-                "© INSERM 1999. Available on https://www.orphacode.org/ Data versions 2019 to 2026. "
-                "Orphanet © 2019-2026. English preferred names hashed and editorial fields compared. "
-                "https://creativecommons.org/licenses/by/4.0/ Outputs may not reflect Orphanet data accurately. "
-                "Orphanet is not responsible for their quality."
-            ),
+            "attribution": ATTRIBUTION,
         }
         (output / "manifest.json").write_text(json.dumps(metadata, indent=2) + "\n", "utf-8")
         result["route"] = str(output)

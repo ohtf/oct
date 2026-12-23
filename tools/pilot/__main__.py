@@ -12,7 +12,7 @@ from . import (
     alternatives, authoring, centres, community, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps,
     history, history_supply, hospital, investigations_history, laboratories, maintenance, measurements, medicines,
     mental, mix, obo_history, planning,
-    providers, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
+    providers, publications, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
     settings, sources, study, study_size, study_time, transfer, translations, trends, triage, usage, wording,
 )
 
@@ -113,6 +113,8 @@ def main() -> None:
     for name, description, files, analyse in [
         ("orpha-history", "Compare eight annual Orphanet releases and check trace-first",
          "2020-25 archives", history.analyse),
+        ("orpha-publications", "Locate individual Orphanet decisions in two expert publications",
+         "two articles and 2020-25 packs", publications.analyse),
         ("obo-history", "Trace SYMP and DOID names and annotations through four releases each",
          "intermediate releases and 2026 editor files", obo_history.analyse),
         ("rxnorm-history", "Compare RxNorm identifiers and names across 19 prescribable subsets",

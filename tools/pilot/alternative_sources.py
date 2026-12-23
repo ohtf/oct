@@ -61,13 +61,7 @@ def orpha(path: Path, lang: str, english: dict[str, str]) -> Names:
         if code not in english:
             continue
         seen.add(code)
-        lists = record.findall("SynonymList")
-        if len(lists) != 1 or lists[0].attrib != {"count": str(len(lists[0]))}:
-            raise ValueError("unexpected Orphanet synonym list or count")
-        for item in lists[0]:
-            if (item.tag != "Synonym" or len(item) or item.attrib.keys() != {"lang"}
-                    or item.get("lang") not in {lang, "en"}):
-                raise ValueError("unexpected Orphanet synonym or language")
+        for item in sources.orpha_synonyms(record, lang):
             if item.get("lang") != lang:
                 result.excluded["english_fallback"] += 1
             elif code not in preferred:

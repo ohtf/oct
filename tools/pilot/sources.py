@@ -191,14 +191,22 @@ def obo_names(path: Path, prefix: str) -> dict[str, str]:
     return {key: record.name for key, record in obo_records(path, prefix).items()}
 
 
+def orpha_xml(path: Path, member: str) -> bytes:
+    """Never select one of several members with the same name."""
+    with ZipFile(path) as archive:
+        if archive.namelist().count(member) != 1:
+            raise ValueError(f"{path.name}: expected a single Orphanet nomenclature file")
+        return archive.read(member)
+
+
 def orpha_records(path: Path, lang: str = "en", *, historical: bool = False) -> Iterator[tuple[str, ET.Element]]:
     """Read exact archive members after release verification; ignore all associations."""
     member = "ORPHAnomenclature_en.xml" if historical else f"ORPHAnomenclature_{lang}_2026.xml"
-    with ZipFile(path) as archive, archive.open(f"Orphanet_Nomenclature_Pack_{lang.upper()}/" + member) as stream:
-        records = ET.parse(stream).find("DisorderList")
-    if records is None or not len(records) or str(len(records)) != records.get("count"):
+    root = ET.fromstring(orpha_xml(path, f"Orphanet_Nomenclature_Pack_{lang.upper()}/" + member))
+    lists = root.findall("DisorderList")
+    if len(lists) != 1 or not len(lists[0]) or str(len(lists[0])) != lists[0].get("count"):
         raise ValueError("unexpected Orphanet record count")
-    yield from direct_records(records, historical=historical)
+    yield from direct_records(lists[0], historical=historical)
 
 
 def direct_records(records: ET.Element, *, historical: bool) -> Iterator[tuple[str, ET.Element]]:
@@ -219,6 +227,18 @@ def english_name(record: ET.Element) -> str:
     if len(labels) != 1 or labels[0].get("lang") != "en" or len(labels[0]):
         raise ValueError("expected a single English preferred name")
     return checked_text(labels[0].text or "")
+
+
+def orpha_synonyms(record: ET.Element, lang: str) -> Iterator[ET.Element]:
+    """Keep the declared language and original order, including English fallbacks."""
+    lists = record.findall("SynonymList")
+    if len(lists) != 1 or lists[0].attrib != {"count": str(len(lists[0]))}:
+        raise ValueError("unexpected Orphanet synonym list or count")
+    for item in lists[0]:
+        if (item.tag != "Synonym" or len(item) or item.attrib.keys() != {"lang"}
+                or item.get("lang") not in {lang, "en"}):
+            raise ValueError("unexpected Orphanet synonym or language")
+        yield item
 
 
 def orpha_names(path: Path, *, historical: bool) -> dict[str, str]:

@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from zipfile import ZipFile
 
-from . import releases
+from . import investigations, releases
 
 
 def orpha_notice(*, translations: bool = False) -> str:
@@ -67,6 +67,44 @@ SOURCES = {
         "J Am Med Inform Assoc. 2011;18(4):441-8. doi:10.1136/amiajnl-2011-000116.",
     ),
 }
+
+
+@dataclass(frozen=True, kw_only=True)
+class EditedSource(Source):
+    edits: releases.Asset
+
+
+INVESTIGATIONS = {
+    "OBI": EditedSource(
+        "Ontology for Biomedical Investigations", "2026-11-03", releases.OBI, "CC-BY-4.0",
+        "https://github.com/obi-ontology/obi/blob/v2026-11-03/LICENSE",
+        "owl:Class/rdfs:label, confirmed in obi-edit.owl", "en",
+        "OBI contributors, https://obi-ontology.org/. Releases 2019-11-12 and 2026-11-03. "
+        "Selected labels verbatim, other fields omitted. CC BY 4.0. Bandrowski et al., "
+        "The Ontology for Biomedical Investigations. PLOS ONE 2016;11:e0154556. "
+        "https://doi.org/10.1371/journal.pone.0154556",
+        releases.OBI_2019, edits=releases.OBI_EDIT,
+    ),
+    "NCIT": Source(
+        "NCI Thesaurus", "26.11e", releases.NCIT, "CC-BY-4.0",
+        releases.NCI + "ThesaurusTermsofUse.htm", "Thesaurus.owl:P108 with matching P90 NCI PT", "en-US",
+        "NCI Thesaurus™ was originally published by the National Cancer Institute, Enterprise Vocabulary "
+        "Services, Center for Biomedical Informatics and Information Technology, Maryland, USA. "
+        "https://evs.nci.nih.gov/thesaurus-downloads. Selected 26.11e preferred names verbatim, "
+        "other fields omitted. Historical comparison with 19.12e. CC BY 4.0. No NCI endorsement.",
+        releases.NCIT_2019,
+    ),
+}
+POOLS = {"initial": SOURCES, "investigations": INVESTIGATIONS}
+ALL_SOURCES = {**SOURCES, **INVESTIGATIONS}
+
+
+def catalogue(prefixes: set[str]) -> dict[str, Source]:
+    """A review has a single set of releases and a single retrieval date."""
+    for entries in POOLS.values():
+        if prefixes and prefixes <= entries.keys():
+            return entries
+    raise ValueError("choose a single registered source pool for each review")
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,14 +212,22 @@ def rxnorm(path: Path) -> Iterator[Candidate]:
             yield Candidate("RXNORM", row[0], checked_text(row[14]), None, row[7], row[12])
 
 
-def harvest(directory: Path) -> list[Candidate]:
+def harvest(directory: Path, pool: str = "initial") -> list[Candidate]:
+    if pool not in POOLS:
+        raise ValueError("unknown candidate pool")
     candidates = []
-    for prefix, source in SOURCES.items():
+    for prefix, source in POOLS[pool].items():
         current = source.asset.checked(directory)
         if prefix == "RXNORM":
             candidates.extend(rxnorm(current))
             continue
         old = source.history.checked(directory)
+        if prefix in INVESTIGATIONS:
+            rows = (investigations.obi(current, source.edits.checked(directory), old)
+                    if isinstance(source, EditedSource) else investigations.ncit(current, old))
+            candidates.extend(Candidate(prefix, code, checked_text(name), same, kind=kind)
+                              for code, name, same, kind in rows)
+            continue
         if prefix == "ORPHA":
             names = orpha_names(current, historical=False)
             history = orpha_names(old, historical=True)
@@ -192,6 +238,8 @@ def harvest(directory: Path) -> list[Candidate]:
             Candidate(prefix, code, name, history.get(code) == name)
             for code, name in names.items()
         )
+    if {c.source for c in candidates} != POOLS[pool].keys():
+        raise ValueError("no eligible candidates in a pinned source")
     if len({c.key for c in candidates}) != len(candidates):
         raise ValueError("multiple descriptions for an upstream identifier")
     return sorted(candidates, key=lambda c: c.key)

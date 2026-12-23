@@ -34,7 +34,7 @@ Legend: `[x]` done, `[~]` in progress / partial, `[ ]` not started.
 
 ## Terminology population
 
-- [~] **R1 - Populate the initial release** - [GP benchmark and GPS comparison](coverage.md) and [40,772-row candidate pilot](pilot.md) complete. No pilot row is an approved concept. Human evidence, rights, clinical review and R12 are required before adoption.
+- [~] **R1 - Populate the initial release** - [GP benchmark and GPS comparison](coverage.md) and [46,585 candidates from six sources](pilot.md) available. No pilot row is an approved concept. Human evidence, rights, clinical review and R12 are required before adoption.
 - [x] **R5 - Provenance register** - [required, tested per concept and per description](standard.md#provenance-register). Evidence and rights still require review.
 - [x] **R3 - Agentic mapping/gap-analysis pipeline** - the [pilot](pilot.md) screens possible OCT matches, duplicate spellings and translation gaps, stages source wording for humans and checks independent decisions. No step authors clinical content or approves adoption.
 

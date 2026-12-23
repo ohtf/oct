@@ -52,7 +52,8 @@ def verified(folder: Path, pool: list[sources.Candidate]) -> list[sources.Candid
     if not isinstance(doc, dict) or not isinstance(doc.get("retrieved"), str) or type(doc.get("rows")) is not int:
         raise ValueError("invalid review manifest")
     n = doc["rows"]
-    if doc != triage.manifest(date.fromisoformat(doc["retrieved"]), n, releases.digest(queue)):
+    prefixes = {row.source for row in pool}
+    if doc != triage.manifest(date.fromisoformat(doc["retrieved"]), n, releases.digest(queue), prefixes):
         raise ValueError("stale source, manifest or queue; preserve the original review and check the release")
     selected = triage.sample(pool, n)
     with queue.open("r", encoding="utf-8") as stream:

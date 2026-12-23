@@ -32,12 +32,22 @@ class PilotTests(unittest.TestCase):
                 self.assertGreater(asset.size, 0)
                 assets.add(asset)
         self.assertEqual(len(assets), len({a.filename for a in assets}))
-        for source in sources.SOURCES.values():
-            self.assertTrue(all([source.licence, source.field, source.release, source.attribution]))
-            self.assertTrue(source.licence_url.startswith("https://"))
-            self.assertIn(source.asset, releases.GROUPS["candidates"])
-            self.assertNotIn(source.asset, releases.GROUPS["gp"])
-        self.assertNotIn(releases.PRESCRIBING_MAP, releases.GROUPS["candidates"])
+        prefixes = set()
+        for name, pool in sources.POOLS.items():
+            group = releases.GROUPS["candidates" if name == "initial" else name]
+            self.assertFalse(prefixes.intersection(pool))
+            prefixes.update(pool)
+            self.assertFalse(set(group).intersection(releases.GP_SERIES))
+            self.assertNotIn(releases.PRESCRIBING_MAP, group)
+            for source in pool.values():
+                self.assertTrue(all([source.licence, source.field, source.release, source.attribution]))
+                self.assertTrue(source.licence_url.startswith("https://"))
+                self.assertIn(source.asset, group)
+                if source.history:
+                    self.assertIn(source.history, group)
+                if isinstance(source, sources.EditedSource):
+                    self.assertIn(source.edits, group)
+        self.assertEqual(prefixes, sources.ALL_SOURCES.keys())
 
     def test_fetch_never_replaces_a_file_or_keeps_unverified_bytes(self):
         asset = releases.Asset("file", "https://example.org", hashlib.sha256(b"a").hexdigest(), 1)

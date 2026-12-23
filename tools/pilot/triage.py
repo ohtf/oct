@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 
 from .releases import digest, private_folder
-from .sources import SOURCES, Candidate
+from .sources import Candidate, catalogue
 
 
 def spelling(text: str) -> str:
@@ -52,11 +52,14 @@ class Index:
         self.exact = defaultdict(list)
         self.tokens = defaultdict(list)
         self.by_source = Counter()
+        self.by_kind = defaultdict(Counter)
         self.historical = Counter()
         for row in rows:
             self.exact[spelling(row.description)].append(row.key)
             self.tokens[token_key(row.description)].append(row.key)
             self.by_source[row.source] += 1
+            if row.kind:
+                self.by_kind[row.source][row.kind] += 1
             if row.same_in_2019:
                 self.historical[row.source] += 1
 
@@ -64,6 +67,7 @@ class Index:
         return {
             "candidate_rows": sum(self.by_source.values()),
             "rows_by_source": self.by_source,
+            "kinds_within_source": dict(self.by_kind),
             "unchanged_id_and_description_at_2019_endpoint": self.historical,
             "distinct_normalised_spellings": len(self.exact),
             "spellings_with_multiple_candidates": sum(len(ids) > 1 for ids in self.exact.values()),
@@ -90,7 +94,7 @@ def write_jsonl(path: Path, records: Iterator[dict]) -> None:
             stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
 
 
-def manifest(retrieved: date, count: int, checksum: str) -> dict:
+def manifest(retrieved: date, count: int, checksum: str, prefixes: set[str]) -> dict:
     if retrieved > date.today():
         raise ValueError("retrieval date cannot be in the future")
     return {
@@ -98,7 +102,7 @@ def manifest(retrieved: date, count: int, checksum: str) -> dict:
         "purpose": "Unverified candidates only. Do not use for patient care or publish.",
         "retrieved": retrieved.isoformat(),
         "transformation": "Verbatim preferred descriptions. No definitions, aliases or maps.",
-        "sources": {key: asdict(source) for key, source in SOURCES.items()},
+        "sources": {key: asdict(source) for key, source in catalogue(prefixes).items()},
         "queue_sha256": checksum,
         "rows": count,
     }
@@ -107,10 +111,13 @@ def manifest(retrieved: date, count: int, checksum: str) -> dict:
 def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidate], index: Index) -> Path:
     if retrieved > date.today() or not rows:
         raise ValueError("expected a non-empty queue with an actual retrieval date")
+    prefixes = set(index.by_source)
+    if not {row.source for row in rows} <= catalogue(prefixes).keys():
+        raise ValueError("sample contains a source outside the selected pool")
     output = private_folder(directory, name, create=True)
     queue = output / "candidates.jsonl"
     write_jsonl(queue, index.proposals(rows))
-    metadata = manifest(retrieved, len(rows), digest(queue))
+    metadata = manifest(retrieved, len(rows), digest(queue), prefixes)
     (output / "manifest.json").write_text(
         json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

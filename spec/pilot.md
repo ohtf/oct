@@ -5,7 +5,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Open-source candidate pilot
 
-The first run on 22 December 2026 produced 40,772 unreviewed rows with 39,550 distinct normalised spellings. Only 798 of the most frequent 20,000 English GP identifiers had a wording match. The next source investigation should prioritise observations, findings and procedures. Adding more disease catalogues alone would miss much of that work.
+Six sources yielded 46,585 unreviewed rows with 45,294 distinct normalised spellings. Only 883 of the most frequent 20,000 English GP identifiers had a wording match. Even after adding [investigations and findings](#investigations-and-findings), matches accounted for less than 0.1% of additions in each of the `observable entity` and `procedure` groups. Test UK sources and independently commissioned work next.
 
 **For local research only.** No row has been approved for adoption. None of these commands allocates an `oct` identifier, edits `terms/` or transfers a review to a server. Do not add patient data. Never commit the downloads, the queue or material derived from protected comparator content.
 
@@ -36,6 +36,36 @@ The extractor omits imported classes, maps, alternate names, definitions, brande
 
 Three warm runs took 2.12, 2.40 and 2.27 seconds to verify local inputs, extract, index and write the full queue on one development machine. This excludes downloading, engineering, evidence review and clinical work. Time authoring and independent review separately. Record minutes, conflicts, adjudication, exclusions and rework for every candidate, including rejected ones. Forecast person-hours as `target accepted meanings × mean person-minutes per candidate / (60 × acceptance fraction)`.
 
+## Investigations and findings
+
+The separate 23 December 2026 pool tests whether two more sources help with the weak areas. Keep its review separate from the first 500. Running the following commands leaves the first queue and its release manifest unchanged.
+
+```bash
+python -m tools.pilot fetch investigations
+python -m tools.pilot candidates --pool investigations --queue investigations-2026 --sample 250 --retrieved "$(date -u +%F)"
+python -m tools.pilot review investigations-2026 --pool investigations
+python -m tools.pilot gaps --pool investigations --lang en-GB
+```
+
+The [OBI editing guide](https://github.com/obi-ontology/obi/blob/v2026-11-03/README.md) distinguishes imports, templates and the editor file. The [base release](https://github.com/obi-ontology/obi/tree/v2026-11-03/views) has 4,296 native non-deprecated classes with a label. Of these, 1,216 match the editor file. Require an identical native identifier and label, a non-empty term editor annotation and no `source` element on the editor class. Accept only untagged or English labels. After the additional screen below, 1,092 remain. Of those, 959 matched the [November 2019 release](https://github.com/obi-ontology/obi/tree/c81475c7edcdff96b0ee3ff320d4ea73fc9089b5) by identifier and label. OBI covers research methods, devices and objectives as well as investigations. An editor annotation alone cannot establish who wrote a label.
+
+For the [NCI Thesaurus](https://evs.nci.nih.gov/thesaurus-downloads), read the asserted 26.11e OWL release only. Of the classes with no concept status, 42,413 have one of seven selected semantic types. Exclude classes with a contributing source, subset, map, alternative definition, deprecation marker or multiple types. Require the preferred name (`P108`) as a full synonym (`P90`) with an exact annotation for that subject, property and text, term type `PT` and source `NCI`. Exclude multiple NCI preferred annotations, subsources and terms or definitions marked with another source. Ignore definitions, synonyms for export, hierarchy and cross-references. The [NCI Metathesaurus](https://www.cancer.gov/about-nci/organization/cbiit/data-standards/vocabulary) is a different product and outside the pilot.
+
+In both sources the [extractor](../tools/pilot/investigations.py) also omits names containing selected markers for staging systems, versions, assessments and third-party rights. This deliberately loses some suitable material and cannot identify all third-party content. Check the original evidence for each remaining row. No filter establishes human authorship, suitability for UK care, the clinical meaning of a test or permission to publish a particular description.
+
+| NCI semantic type | Remaining rows |
+| --- | ---: |
+| Finding | 2,354 |
+| Laboratory Procedure | 894 |
+| Therapeutic or Preventive Procedure | 627 |
+| Laboratory or Test Result | 382 |
+| Diagnostic Procedure | 243 |
+| Clinical Attribute | 125 |
+| Sign or Symptom | 96 |
+| Total | 4,721 |
+
+For 3,863 NCI records the same identifier and wording occur in the first synonym slot of a status-free row in the [19.12e flat file](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/archive/2019/19.12e_Release/ReadMe.txt). This field may contain a fallback. Never use that historical wording for authoring. The additional pool contains 5,813 rows and 5,811 distinct normalised spellings. Its 250-row sample comprises 125 from each source. Neither sample represents the other. Resolve duplicates across pools separately before considering any proposal.
+
 ## Record the first 500 reviews
 
 The December sample has 298 matching historical pairs, 42 rows sharing a spelling elsewhere in the full pool and one with a reordered-token neighbour. These flags are for investigation. Start by tracing the 50 Orphanet keys in `trace-first.txt` back to the 2019 and current editions. They are part of the 500, so count their time once. The sample covers four existing sources. Time newly commissioned clinical work separately before estimating its throughput.
@@ -62,7 +92,7 @@ The tool regenerates the projection and checks the manifest and form membership,
 
 Each source has 125 places in the sample, but accounts for between 895 and 21,093 rows in the pool. Once every source has been sampled and all pairs and disputes are complete, `source_weighted_projection` estimates the recommendations and person-hours for a single pass over the pool. Multiply each source's mean per sampled row by its full row count and sum. A hold contributes time and zero recommendations. The estimate assumes reviewed rows represent their source. Further evidence, reconciliation across the full pool, new authoring, approval and maintenance can change both time and yield. Earlier output leaves this projection `null`.
 
-`gaps` looks for the candidate wording and reordered tokens in the local validated OCT snapshot only, retaining all possible identifiers and their activity flags. It never assumes a US or unspecified English description is suitable for the UK. No match is a prompt to investigate. With the single existing concept, all 40,772 candidates require that check.
+`gaps` looks for the candidate wording and reordered tokens in the local validated OCT snapshot only, retaining all possible identifiers and their activity flags. It never assumes a US or unspecified English description is suitable for the UK. No match is a prompt to investigate. With the single existing concept, all 46,585 candidates across both pools require that check.
 
 ## Triage published translations
 
@@ -94,20 +124,21 @@ Run the aggregate comparison separately from candidate selection. The inputs are
 ```bash
 python -m tools.pilot fetch gp
 python -m tools.pilot overlap
+python -m tools.pilot overlap --pool combined
 ```
 
-Remove one final space and parenthesised suffix from each 2025-26 GP description if present, then compare the key above against the full candidate pool. Count each GP identifier once even if multiple candidates match. The denominator and rounding assumptions are in [the coverage benchmark](coverage.md).
+Remove one final space and parenthesised suffix from each 2025-26 GP description if present, then compare the key above against each candidate pool. `combined` requires both sets of downloads. Count each GP identifier once even if multiple candidates match. The denominator and rounding assumptions are in [the coverage benchmark](coverage.md).
 
-| Scope | Identifiers with a wording match | Identifiers in scope | Estimated share of additions with a wording match |
-| --- | ---: | ---: | ---: |
-| All | 4,449 | 174,909 | 1.324% |
-| Current top 20,000 | 798 | 20,000 | 1.316% |
-| Disorder | 3,017 | 54,122 | 32.870% |
-| Finding | 239 | 31,426 | 2.586% |
-| Observable entity | 4 | 11,199 | 0.066% |
-| Procedure | 2 | 36,734 | 0.031% |
+| Scope | Identifiers in scope | Four sources: matches | Share of additions | Six sources: matches | Share of additions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All | 174,909 | 4,449 | 1.324% | 4,880 | 1.804% |
+| Current top 20,000 | 20,000 | 798 | 1.316% | 883 | 1.796% |
+| Disorder | 54,122 | 3,017 | 32.870% | 3,146 | 33.368% |
+| Finding | 31,426 | 239 | 2.586% | 291 | 2.743% |
+| Observable entity | 11,199 | 4 | 0.066% | 12 | 0.069% |
+| Procedure | 36,734 | 2 | 0.031% | 154 | 0.094% |
 
-Spelling variants, omitted synonyms and differences in granularity hide genuine matches. Removing the suffix, folding case or sharing a spelling can introduce false matches. Only 720 of the 798 matches in the top 20,000 have just one candidate, which can still be wrong. These figures give neither a lower nor an upper bound on clinical coverage. Keep evaluation independent of authoring.
+One `record artifact` match accounted for 88.3% of the extra matched additions. A single ambiguous spelling could therefore distort the comparison. Spelling variants, omitted synonyms and differences in granularity hide genuine matches. Removing the suffix, folding case or sharing a spelling can introduce false matches. Only 789 of the 883 matches in the top 20,000 have just one candidate, which can still be wrong. These figures give neither a lower nor an upper bound on clinical coverage. Keep evaluation independent of authoring.
 
 ## Medicines: separate the ingredient from the presentation
 
@@ -125,5 +156,9 @@ Of 120,111,024 items across 20,736 presentations and 1,779 chemical codes, 80.63
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). NHSBSA Copyright 2021-2026. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA.
 
 ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Data versions July 2019 and July 2026. Orphanet © 2019, 2026. Accessed 22 December 2026. Published preferred names selected verbatim for comparison and bilingual review; other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
+
+[Ontology for Biomedical Investigations](https://obi-ontology.org/), OBI contributors, 12 November 2019 and 3 November 2026. [CC BY 4.0](https://github.com/obi-ontology/obi/blob/v2026-11-03/LICENSE). Bandrowski et al. [The Ontology for Biomedical Investigations](https://doi.org/10.1371/journal.pone.0154556). PLOS ONE 2016;11:e0154556. Selected labels verbatim for private comparison and review.
+
+[NCI Thesaurus™](https://evs.nci.nih.gov/thesaurus-downloads) was originally published by the National Cancer Institute, Enterprise Vocabulary Services, Center for Biomedical Informatics and Information Technology, Maryland, USA. [Terms](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ThesaurusTermsofUse.htm), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected 26.11e preferred names verbatim for private comparison and review. Other fields omitted. Historical comparison with 19.12e. No endorsement is implied.
 
 **The historical RxNorm snapshot does not reflect the most current or accurate data available from NLM.** This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product. Nelson SJ, Zeng K, Kilbourne J, Powell T, Moore R. [Normalized names for clinical drugs: RxNorm at 6 years](https://doi.org/10.1136/amiajnl-2011-000116). J Am Med Inform Assoc. 2011 Jul-Aug;18(4):441-8.

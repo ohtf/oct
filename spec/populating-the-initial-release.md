@@ -17,7 +17,8 @@ Candidates to *adopt* from, each requiring a provenance record and a licence che
 
 - **CTV3 / Read Codes** (Crown Copyright, potentially OGL) - a strong English clinical spine. Caveat: historically distributed via NHS TRUD under terms that are not automatically OGL; confirm the exact licence on the specific file before adopting.
 - **NHS Data Dictionary and dm+d** - inspect the [exceptions for Information Standards](https://www.datadictionary.nhs.uk/notices/terms_and_conditions.html), [TRUD account condition](https://isd.digital.nhs.uk/trud/users/guest/filters/0/licence/1) and third-party rights separately. A public statistical extract does not clear the underlying dictionary.
-- **OBO Foundry ontologies** - verify each release, its imported content and each selected field. [The pilot](pilot.md) screens native preferred names in two CC0 releases. No hierarchy enters the namespace.
+- **OBO Foundry ontologies** - verify each release, its imported content and each selected field. [The pilot](pilot.md) screens native preferred names in two CC0 releases and a separately checked selection of OBI labels. No hierarchy enters the namespace.
+- **NCI Thesaurus** - [screened preferred names](pilot.md#investigations-and-findings) only. Exclude partner content, staging systems and instruments. Check individual provenance even where the term source says NCI.
 - **Wikidata** - use structured CC0 data to locate primary evidence. Check revisions for automated contributions and copied descriptions.
 - **WHO classifications and LOINC** - exclude from development unless expressly authorised. Check the [WHO digital agreement](https://icd.who.int/en/docs/icd11-license.pdf) and [LOINC licence](https://loinc.org/kb/license) before considering any other use.
 

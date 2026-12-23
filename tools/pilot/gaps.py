@@ -28,12 +28,12 @@ def screen(pool: list[sources.Candidate], snapshot: dict, language: str) -> list
                 for key, active in sorted(pairs)]
         rows.append({
             "key": row.key, "state": "check_matches" if hits else "check_gap",
-            "source_language": sources.SOURCES[row.source].language, "possible_matches": hits,
+            "source_language": sources.ALL_SOURCES[row.source].language, "possible_matches": hits,
         })
     return rows
 
 
-def analyse(directory: Path, lang: str, queue: str | None) -> dict:
+def analyse(directory: Path, lang: str, queue: str | None, pool: str = "initial") -> dict:
     try:
         import oct_terminology
     except ImportError as exc:
@@ -46,8 +46,7 @@ def analyse(directory: Path, lang: str, queue: str | None) -> dict:
         raise ValueError("expected a verified OCT research snapshot")
     if not any(lang in c["descriptions"] for c in snapshot["concepts"]):
         raise ValueError("no OCT descriptions in this language; check missing --lang first")
-    pool = sources.harvest(directory)
-    rows = screen(pool, snapshot, lang)
+    rows = screen(sources.harvest(directory, pool), snapshot, lang)
     result = {
         "measure": "English wording screen against OCT only. Absence of a match does not establish a new meaning.",
         "language": lang,
@@ -61,7 +60,7 @@ def analyse(directory: Path, lang: str, queue: str | None) -> dict:
         triage.write_jsonl(path, iter(rows))
         encoded = json.dumps(snapshot, sort_keys=True, separators=(",", ":")).encode("utf-8")
         manifest = {
-            "schema": 1, **result, "sources": {k: asdict(v) for k, v in sources.SOURCES.items()},
+            "schema": 1, **result, "sources": {k: asdict(v) for k, v in sources.POOLS[pool].items()},
             "snapshot_sha256": hashlib.sha256(encoded).hexdigest(), "queue_sha256": releases.digest(path),
         }
         (folder / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", "utf-8")

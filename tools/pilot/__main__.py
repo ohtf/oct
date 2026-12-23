@@ -31,7 +31,7 @@ def candidates(args: argparse.Namespace) -> dict:
             or (args.sample is not None and not args.queue)):
         raise ValueError("saving a sample requires --queue NAME and --retrieved YYYY-MM-DD")
     directory = releases.workspace()
-    rows = sources.harvest(directory)
+    rows = sources.harvest(directory, args.pool)
     index = triage.Index(rows)
     result = index.summary()
     if args.queue:
@@ -45,12 +45,13 @@ def candidates(args: argparse.Namespace) -> dict:
 
 def reviews(args: argparse.Namespace) -> dict:
     directory = releases.workspace()
-    return review.summarise(directory, args.queue, sources.harvest(directory), args.route)
+    return review.summarise(directory, args.queue, sources.harvest(directory, args.pool), args.route)
 
 
-def overlap(_args: argparse.Namespace) -> dict:
+def overlap(args: argparse.Namespace) -> dict:
     directory = releases.workspace()
-    index = triage.Index(sources.harvest(directory))
+    pools = sources.POOLS if args.pool == "combined" else [args.pool]
+    index = triage.Index([row for pool in pools for row in sources.harvest(directory, pool)])
     target = releases.GP_2025.checked(directory)
 
     def count(text: str) -> int:
@@ -81,7 +82,9 @@ def main() -> None:
     local = commands.add_parser("gaps", help="Screen English candidates against the local OCT namespace")
     local.add_argument("--lang", default="en-GB", help="Exact OCT language tag")
     local.add_argument("--queue", help="Save possible OCT matches in a new private directory")
-    local.set_defaults(run=lambda args: gaps.analyse(releases.workspace(), args.lang, args.queue))
+    local.set_defaults(run=lambda args: gaps.analyse(releases.workspace(), args.lang, args.queue, args.pool))
+    for command in (stage, decisions, local):
+        command.add_argument("--pool", choices=sources.POOLS, default="initial")
     languages = commands.add_parser("translations", help="Triage published Orphanet names by declared language")
     languages.add_argument("--queue", help="New directory name under .private/pilot")
     languages.add_argument("--retrieved", type=date.fromisoformat, help="Actual retrieval date, YYYY-MM-DD")
@@ -98,6 +101,7 @@ def main() -> None:
     lookup.add_argument("file", type=Path, help="Unchanged GPS text file obtained separately")
     lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))
     screen = commands.add_parser("overlap", help="Measure aggregate GP wording overlap")
+    screen.add_argument("--pool", choices=[*sources.POOLS, "combined"], default="initial")
     screen.set_defaults(run=overlap)
     drugs = commands.add_parser("dispensing", help="Measure aggregate NHSBSA catalogue links")
     drugs.set_defaults(run=lambda _: dispensing.analyse(releases.workspace()))

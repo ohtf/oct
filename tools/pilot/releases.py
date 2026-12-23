@@ -124,6 +124,28 @@ RXNORM = Asset(
     "rxnorm-2026-12.zip", "https://download.nlm.nih.gov/rxnorm/RxNorm_full_prescribe_12072026.zip",
     "aed29ece757239fb5fab943ae4ac779576b781c13631b497ad0f370885389487", 75153777,
 )
+OBI_ROOT = "https://raw.githubusercontent.com/obi-ontology/obi/"
+OBI = Asset(
+    "obi-base-2026.owl", OBI_ROOT + "v2026-11-03/views/obi-base.owl",
+    "2c93f507b1dfd0141816230be41c629e80c688fba1ad3bada80f3348b0d42b94", 9034411,
+)
+OBI_EDIT = Asset(
+    "obi-edit-2026.owl", OBI_ROOT + "v2026-11-03/src/ontology/obi-edit.owl",
+    "7f0ab45e156bf2f9aff153b2a3cb1d31a7d73835439a906029526cb2ab53265b", 1864557,
+)
+OBI_2019 = Asset(
+    "obi-2019.owl", OBI_ROOT + "c81475c7edcdff96b0ee3ff320d4ea73fc9089b5/obi.owl",
+    "a4c7293a40b2c564a4e5d360e6e3b7f4c39f46a31c134292aefc85edd9324d85", 6461986,
+)
+NCI = "https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/"
+NCIT = Asset(
+    "ncit-26.11e.zip", NCI + "Thesaurus_26.11e.OWL.zip",
+    "65275553f4b060312519d02346ed5c1e2b2ab224cd0a6c414cbc9e4c696e544b", 46012379,
+)
+NCIT_2019 = Asset(
+    "ncit-19.12e.zip", NCI + "archive/2019/19.12e_Release/Thesaurus_19.12e.FLAT.zip",
+    "d1308e385f2ec03f4d35ed8f062c49b77135f1681e7fed8299f2ab6fdcdc2044", 11302449,
+)
 GP_2024 = Asset(
     "gp-2024-25.tsv", "https://files.digital.nhs.uk/9F/527A2C/SNOMED_code_usage_2024-25.txt",
     "d3ee08e22be0d647d920463fde33a4896dcc4338e954c0aa567b36487c8d2b0e", 10626396,
@@ -158,6 +180,7 @@ PRESCRIBING_MAP = Asset(
 )
 GROUPS = {
     "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
+    "investigations": (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
     "translations": (ORPHANET, *LANGUAGES.values()),

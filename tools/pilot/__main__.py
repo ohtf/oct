@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, mix, obo_history,
+    authoring, centres, dispensing, emergency, etos, gaps, gps, history, hospital, laboratories, medicines, mix, obo_history,
     planning, providers, reconcile, releases, review, rxnorm_history, settings, sources, study, transfer, translations,
     trends, triage, usage, wording,
 )
@@ -131,6 +131,9 @@ def main() -> None:
     providers_cmd.set_defaults(run=lambda _: providers.analyse(releases.workspace()))
     elsewhere = commands.add_parser("provider-transfer", help="Hold each A&E provider out of earlier field counts")
     elsewhere.set_defaults(run=lambda _: transfer.analyse(releases.workspace()))
+    fields = commands.add_parser("etos", help="Compare A&E recording with separately obtained ETOS workbooks")
+    fields.add_argument("workbooks", nargs="+", type=Path, help="Unchanged ETOS 4.0.7 or 4.0.8 workbook")
+    fields.set_defaults(run=lambda args: etos.analyse(releases.workspace(), args.workbooks))
     sites = commands.add_parser("centres", help="Test diagnostic activity by leaving out one centre at a time")
     sites.set_defaults(run=lambda _: centres.analyse(releases.workspace()))
     admissions = commands.add_parser("hospital", help="Compare hospital recording by position and measure")

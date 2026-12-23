@@ -236,6 +236,11 @@ def score(data: Providers, target: settings.Period, selected: set[str]) -> dict:
     }
 
 
+def prioritise(priority: set[str], balanced: list[str]) -> list[str]:
+    """Charge each distinct priority identifier once, then preserve the earlier order."""
+    return sorted(priority) + [key for key in balanced if key not in priority]
+
+
 def compare(previous: settings.Period, target: settings.Period, data: Providers,
             cuts: tuple[int, ...] = emergency.CUTS) -> dict:
     priority = set().union(*(previous.fields[name].counts for name in PRIORITY))
@@ -245,7 +250,7 @@ def compare(previous: settings.Period, target: settings.Period, data: Providers,
     orders = {
         "gp_frequency": [row.identifier for row in previous.gp],
         "all_settings_by_suffix": balanced,
-        "three_fields_first": sorted(priority) + [key for key in balanced if key not in priority],
+        "three_fields_first": prioritise(priority, balanced),
     }
     result = {}
     for k in cuts:

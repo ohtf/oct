@@ -13,6 +13,50 @@ fn suite() -> Value {
     serde_json::from_str(include_str!("conformance/cases.json")).unwrap()
 }
 
+#[test]
+fn portable_codelist_membership() -> Result<()> {
+    let directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/conformance/codelists");
+    let expected: Value =
+        serde_json::from_str(include_str!("conformance/codelists/expected.json"))?;
+    for (id, rows) in expected.as_object().unwrap() {
+        let output = Command::new(env!("CARGO_BIN_EXE_oct"))
+            .args(["codelist", "--format=json"])
+            .arg(directory.join(format!("{id}.codelist")))
+            .output()?;
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let value: Value = serde_json::from_slice(&output.stdout)?;
+        assert_eq!(value["status"], "research-only");
+        assert_eq!(value["verification"], "structural-only");
+        assert_eq!(value["root"], id.as_str());
+        let members: Vec<_> = value["members"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| json!([m["reference"], m["display"], m["source"], m["line"]]))
+            .collect();
+        assert_eq!(json!(members), *rows);
+        assert_eq!(
+            value["sources"]["base"]["pending"][0]["reference"],
+            "sct:444444"
+        );
+    }
+    let temp = tempfile::tempdir()?;
+    let file = temp.path().join("classic.codelist");
+    fs::copy(directory.join("classic.codelist"), &file)?;
+    let rejected = Command::new(env!("CARGO_BIN_EXE_oct"))
+        .args(["codelist", "--format=json"])
+        .arg(&file)
+        .output()?;
+    assert!(!rejected.status.success());
+    assert!(rejected.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&rejected.stderr).contains("missing codelist"));
+    Ok(())
+}
+
 fn setup(root: &Path, files: &Value) -> Result<()> {
     for (name, contents) in files.as_object().unwrap() {
         let path = root.join(name);

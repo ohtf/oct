@@ -25,6 +25,11 @@ def build(terms, *, baseline_log=None):
     return run("--terms", terms, "build", *options)
 
 
+def codelist(path):
+    """Compose local draft files. No release, clinical or rights checks."""
+    return run("codelist", "--", path)
+
+
 def find(terms, query, *, lang="en-GB", include_inactive=False):
     """Find concepts in exactly one language."""
     options = ("--include-inactive",) if include_inactive else ()

@@ -6,6 +6,7 @@ Run `./oct --help` in a [working checkout](../developers/tooling.md). The [track
 | --- | --- | --- |
 | Check the namespace | `./oct validate` | Checks assignments, descriptions and provenance, including inactive entries. |
 | Build a research snapshot | `./oct build --format json` | Validates and prints all concepts with credits in identifier order. |
+| [Compose draft codelists](commands/graph.md) | `./oct codelist FILE` | Reports structural membership and sources. There is no clinical validation. |
 | [Resolve an identifier](commands/search.md) | `./oct resolve r9j3jq` | Returns the exact record in JSON, including inactive entries. |
 | Search concepts | `./oct find --lang en-GB r9j3jq` | Uses one language. Add `--include-inactive` for historical lookup. |
 | Find missing translations | `./oct missing --lang fr` | Lists active identifiers without that language. |

@@ -1,0 +1,29 @@
+---
+id: classic
+title: Common sct and oct example
+description: Synthetic diamond with an override and a local exclusion.
+terminology: SNOMED CT
+snomed_release: "fixture-2"
+created: 2026-01-02
+updated: 2026-01-03
+version: 3
+status: draft
+licence: Apache-2.0
+copyright: 2026 Open Health Technology Foundation contributors
+appropriate_use: Software tests only.
+misuse: Patient care or inference of meaning from any test identifier.
+includes:
+  - left
+  - base.codelist
+authors:
+  - name: Test author
+warnings:
+  - code: synthetic
+    severity: caution
+    message: Artificial identifiers.
+---
+
+# -- Direct entries
+456789  Parent C  # Overrides in place
+666666  Parent F
+# 222222  Left B

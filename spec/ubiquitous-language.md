@@ -10,6 +10,8 @@ The canonical vocabulary for `oct`. Use these exact terms in code identifiers, C
 | **preferred description** | The single description marked preferred for a given language. | preferred term, FSN |
 | **namespace** | The set of `oct` concept identifiers and their descriptions. `oct` owns this. | code system (imprecise) |
 | **ontology** | A separate artefact that asserts relationships between `oct` concept identifiers. `oct` does not own hierarchy. | hierarchy (when you mean the artefact), graph |
+| **codelist** | A separate, versioned collection of concept references for a stated purpose. Its effective members include those from nested lists after local exclusions. | namespace, equivalence map |
+| **qualified reference** | The pair of namespace and exact identifier. A release specifies the snapshot in which to check it. | bare identifier in a mixed list |
 | **hierarchy** | The relational/subsumption structure over concepts, expressed by an ontology, never by the namespace. | tree |
 | **adopted content** | Terminology imported from an external, licence-compatible source, with recorded provenance. | import, borrowed terms |
 | **provenance** | The recorded origin and licence of adopted content. | source (alone), attribution (alone) |

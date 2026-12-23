@@ -1,0 +1,27 @@
+---
+id: qualified
+title: Multi-namespace example
+description: Synthetic numeric strings recur in three namespaces.
+terminology:
+  profile: 2
+  releases:
+    oct: "fixture-1"
+    sct: "fixture-2"
+    example: "fixture-3"
+created: 2026-01-02
+updated: 2026-01-03
+version: 1
+status: draft
+licence: Apache-2.0
+copyright: 2026 Open Health Technology Foundation contributors
+appropriate_use: Software tests only.
+misuse: Patient care or inference of meaning from any test identifier.
+includes: [classic.codelist]
+---
+
+sct:456789      Qualified C
+oct:123456      Other A
+example:123456  Example A
+oct:000000      Zero
+# sct:666666    Parent F
+# ? oct:aaaaaa  Pending G

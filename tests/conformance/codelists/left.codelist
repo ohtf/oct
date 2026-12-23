@@ -1,0 +1,21 @@
+---
+id: left
+title: Synthetic child
+description: Test local exclusions and overrides.
+terminology: SNOMED CT
+snomed_release: "fixture-2"
+created: 2026-01-02
+updated: 2026-01-02
+version: 1
+status: draft
+licence: Apache-2.0
+copyright: 2026 Open Health Technology Foundation contributors
+appropriate_use: Software tests only.
+misuse: Patient care or inference of meaning from any test identifier.
+includes:
+  - base.codelist
+---
+
+# 123456  Base A  # A sibling still contributes this
+222222  Left B
+555555  Left E

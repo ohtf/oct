@@ -42,7 +42,7 @@ Legend: `[x]` done, `[~]` in progress / partial, `[ ]` not started.
 
 See [snomed-convergence.md](snomed-convergence.md) for the strategic context: these items retain full value whether `oct` stays independent or converges with a SNOMED-official namespace effort.
 
-- [ ] **R13 - Specify the codelist format** - a versioned, nestable codelist artefact (codelists may contain codelists) as the first concrete ontology-layer artefact, namespace-agnostic so entries may reference `oct` identifiers, SCTIDs (e.g. via GPS), or both. Converge with the embryonic `.codelist` spec in the `sct` project rather than forking a second format.
+- [x] **R13 - Specify the codelist format** - [portable `.codelist` profile and proposed extension](codelists.md) for nested lists and multiple namespaces. The offline Rust and Python resolver shares [classic examples](../tests/conformance/codelists/) with `sct`. Adoption of the extension in `sct` is separate.
 - [~] **R14 - Design the codelist registry / package-manager model** - publisher accounts, versioned releases, a declarative resolvable dependency manifest, and crowdsourced quality signals (downloads, citations, maintainers, freshness). Design document first ([registry.md](registry.md), drafted); implementation later.
 
 ## Governance / content

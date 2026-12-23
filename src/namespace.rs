@@ -84,7 +84,7 @@ pub(crate) fn read_text(path: &Path) -> Result<String> {
     fs::read_to_string(path).with_context(|| format!("cannot read {} as UTF-8", path.display()))
 }
 
-fn printable(c: char) -> bool {
+pub(crate) fn printable(c: char) -> bool {
     !c.is_control()
         && !matches!(
             c, '\u{feff}' | '\u{ad}' | '\u{200b}' | '\u{200e}' | '\u{200f}' |

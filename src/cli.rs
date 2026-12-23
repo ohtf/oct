@@ -109,6 +109,11 @@ impl Drafts {
 enum Command {
     /// Validate and emit a deterministic research snapshot on stdout.
     Build(Data),
+    /// Compose a local draft .codelist without validating clinical content or releases.
+    Codelist {
+        #[arg(value_parser = path, value_hint = ValueHint::FilePath)]
+        file: PathBuf,
+    },
     /// Generate or install shell completions.
     Completions(completions::Options),
     /// Find active concepts by identifier or description in a validated namespace.
@@ -206,6 +211,13 @@ impl Cli {
                     }
                     out
                 })
+            }
+            Command::Codelist { file } => {
+                let list = crate::codelist::resolve(file)?;
+                match self.format {
+                    Format::Text => Ok(serde_json::to_string_pretty(&list)?),
+                    Format::Json => Ok(serde_json::to_string(&list)?),
+                }
             }
             Command::Find {
                 language,

@@ -12,3 +12,7 @@ SPDX-License-Identifier: CC-BY-4.0
 3. Compare parsed JSON with `expected`. Preserve array order. For `error`, require failure, no partial output and the given substring in the diagnostic.
 
 `cargo test --locked --test conformance` exercises the Rust executable. With the [wheel installed](../../tools/README.md), `python -m unittest discover -s tests -p test_mint.py` exercises the Python API in process. Both use the same Rust implementation. A separate implementation can use the fixture without Rust or Python. Review proposed changes to the expectations with the specification. No automatic golden regeneration or external data is required.
+
+## Codelists
+
+The hand-written [synthetic lists](codelists/) exercise [CL001 to CL008](../../spec/codelists.md). The expected rows give the qualified reference, display, source slug and one-based physical line, in effective membership order. No numeric string is asserted to be an assigned SCTID. Run `s/test --test conformance` and `s/test-python` to exercise these expectations. With the wheel and an independent `sct` installed, run `python -m tools.check_sct` to compare the classic list and check that older readers reject the extension. It reads only fixtures and needs no clinical database.

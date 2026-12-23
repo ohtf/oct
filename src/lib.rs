@@ -4,6 +4,7 @@
 
 pub mod assignments;
 pub mod cli;
+pub mod codelist;
 mod completions;
 pub mod lookup;
 pub mod namespace;

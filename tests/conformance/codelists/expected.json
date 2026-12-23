@@ -1,0 +1,16 @@
+{
+  "classic": [
+    ["sct:456789", "Parent C", "classic", 27],
+    ["sct:555555", "Left E", "left", 21],
+    ["sct:123456", "Base A", "base", 18],
+    ["sct:666666", "Parent F", "classic", 28]
+  ],
+  "qualified": [
+    ["sct:456789", "Qualified C", "qualified", 22],
+    ["sct:555555", "Left E", "left", 21],
+    ["sct:123456", "Base A", "base", 18],
+    ["oct:123456", "Other A", "qualified", 23],
+    ["example:123456", "Example A", "qualified", 24],
+    ["oct:000000", "Zero", "qualified", 25]
+  ]
+}

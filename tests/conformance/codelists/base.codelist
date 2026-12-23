@@ -1,0 +1,21 @@
+---
+id: base
+title: Synthetic base
+description: Offline parsing fixture with invented identifiers.
+terminology: SNOMED CT
+snomed_release: "fixture-2"
+created: 2026-01-01
+updated: 2026-01-02
+version: 2
+status: draft
+licence: Apache-2.0
+copyright: 2026 Open Health Technology Foundation contributors
+appropriate_use: Software tests only.
+misuse: Patient care or inference of meaning from any test identifier.
+---
+
+# concepts
+123456  Base A
+222222  Base B
+456789  Base C
+# ? 444444  Pending D

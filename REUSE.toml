@@ -38,7 +38,7 @@ SPDX-FileCopyrightText = "2022-2026 Dr Marcus Baw and Baw Medical Ltd"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-path = ["Cargo.lock", "tests/conformance/**.json"]
+path = ["Cargo.lock", "tests/conformance/**.json", "tests/conformance/codelists/*.codelist"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
 SPDX-License-Identifier = "Apache-2.0"

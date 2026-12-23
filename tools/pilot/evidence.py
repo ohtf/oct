@@ -141,28 +141,66 @@ class Archive:
             self._verified(value, limit)
 
 
+def individual_keys(packet: dict) -> set[str]:
+    return {r["key"] for r in packet["rows"] if r["earlier_external_wording_annotations"]}
+
+
+def statement_keys(applies_to: str, known: frozenset[str], ordinary: frozenset[str]) -> frozenset[str]:
+    """A field or list cannot replace a statement for an individual exception."""
+    if applies_to == "field":
+        return ordinary
+    if applies_to in known:
+        return frozenset((applies_to,))
+    if applies_to.startswith("keys:"):
+        keys = applies_to.removeprefix("keys:").split(",")
+        if len(keys) >= 2 and keys == sorted(set(keys)) and known.issuperset(keys):
+            return ordinary.intersection(keys)
+    raise ValueError("expected field, an exact key or a sorted list of distinct keys in this source selection")
+
+
 def statements(folder: Path, packets: dict, archive: Archive) -> dict:
     by_digest = {digest(encode(p)): p for p in packets.values()}
+    known = {d: frozenset(r["key"] for r in p["rows"]) for d, p in by_digest.items()}
+    ordinary = {d: known[d] - individual_keys(p) for d, p in by_digest.items()}
     records = {}
     for n, row in enumerate(forms.read(folder / "statements.tsv", STATEMENT, limit=LIMIT), 2):
         try:
-            packet = by_digest.get(row["scope_sha256"])
+            scope = row["scope_sha256"]
+            packet = by_digest.get(scope)
             if not packet or row["purpose"] not in {*PURPOSES, "both"}:
                 raise ValueError("unknown scope or invalid purpose")
-            if row["applies_to"] != "field" and not any(r["key"] == row["applies_to"] for r in packet["rows"]):
-                raise ValueError("expected field or an exact key in this source selection")
+            keys = statement_keys(row["applies_to"], known[scope], ordinary[scope])
             forms.alias(row["issuer"])
             if day(row["issued"]) < sources.review_from(packet["source"]):
                 raise ValueError("statement predates the source")
             review.evidence(row["url"])
             archive.check(row["statement_sha256"])
-            records[row["statement_sha256"]] = row
+            records[row["statement_sha256"]] = row | {"keys": keys}
         except ValueError as exc:
             raise ValueError(f"statements.tsv:{n}: {exc}") from exc
     return records
 
 
-def check_row(row: dict, records: dict, archive: Archive, retrieved: date, individual: bool,
+def registered_purposes(packets: dict, records: dict) -> dict:
+    """Count distinct keys with documents on file, independently of the review outcomes."""
+    covered = {purpose: set() for purpose in PURPOSES}
+    for record in records.values():
+        for purpose in PURPOSES:
+            if record["purpose"] in {purpose, "both"}:
+                covered[purpose].update(record["keys"])
+    result = {}
+    for prefix, packet in packets.items():
+        keys = {r["key"] for r in packet["rows"]}
+        authorship = keys & covered["authorship"]
+        rights = keys & covered["rights"]
+        result[prefix] = {
+            "both": len(authorship & rights), "authorship_only": len(authorship - rights),
+            "rights_only": len(rights - authorship), "neither": len(keys - authorship - rights),
+        }
+    return result
+
+
+def check_row(row: dict, records: dict, archive: Archive, retrieved: date,
               batch: str, unavailable: set[str]) -> tuple[dict, review.Assessment | None]:
     if not any(row[f] for f in RESPONSE):
         return {}, None
@@ -186,8 +224,8 @@ def check_row(row: dict, records: dict, archive: Archive, retrieved: date, indiv
             raise ValueError("missing statement or wrong purpose or source")
         if day(record["issued"]) > signed:
             raise ValueError("review predates statement")
-        if record["applies_to"] != row["key"] and (individual or record["applies_to"] != "field"):
-            raise ValueError("an individual statement for this exact row is required")
+        if row["key"] not in record["keys"]:
+            raise ValueError("statement does not cover this row; exceptions require individual evidence")
         links[purpose] = record["url"]
         cited[reference] = tuple(record[k] for k in STATEMENT)
     # Bind how each document was applied, including its issuer, scope and public reference.
@@ -215,7 +253,7 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
     packets = scopes(directory, original, selected)
     before.check()
     review.verified_trace(original, selected)
-    fixed, individual, scopes_by_path = [], set(), {}
+    fixed, scopes_by_path = [], {}
     folder = releases.private_folder(directory, batch, create=prepare)
     for prefix, packet in packets.items():
         path = folder / f"{prefix.lower()}.json"
@@ -230,10 +268,9 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
         for item in packet["rows"]:
             fixed.append({"key": item["key"], "description_sha256": item["description_sha256"],
                           "scope_sha256": checksum})
-            if item["earlier_external_wording_annotations"]:
-                individual.add(item["key"])
     summary = {
-        "scope": SCOPE, "sampled": len(selected), "individual_statements_required": len(individual),
+        "scope": SCOPE, "sampled": len(selected),
+        "individual_statements_required": sum(len(individual_keys(p)) for p in packets.values()),
         "by_source": {s: len(packet["rows"]) for s, packet in packets.items()},
         "public_domain_question_open": sum(c.source == "RXNORM" for c in selected),
     }
@@ -265,8 +302,7 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
         prefix = key.partition(":")[0]
         try:
             review.resolve(votes[key])
-            links, entry = check_row(row, records, docs, day(packets[prefix]["retrieved"]), key in individual,
-                                     batch, unavailable)
+            links, entry = check_row(row, records, docs, day(packets[prefix]["retrieved"]), batch, unavailable)
         except ValueError as exc:
             raise ValueError(f"checks.tsv:{i}: {exc}") from exc
         state = entry.decision if entry else "pending"
@@ -288,6 +324,7 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
     review.verified_trace(original, selected)
     return {
         **summary, "inputs_sha256": inputs.sha256, "statements": len(records), "states": states,
+        "registered_purposes_by_source": registered_purposes(packets, records),
         "states_by_source": dict(by_source), "reasons": reasons, "additional_effort": effort,
         "additional_person_hours": (effort["active_seconds"] + effort["rework_seconds"]) / 3600,
         "individual_propose_votes": proposals,

@@ -94,8 +94,11 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(self.prepared["by_source"], {"DOID": 2, "RXNORM": 1})
         self.assertEqual(self.prepared["public_domain_question_open"], 1)
         self.assertEqual(self.prepared["individual_statements_required"], 0)
-        self.assertEqual(self.check()["states"], {"pending": 3})
-        self.assertEqual(self.check()["additional_person_hours"], 0)
+        result = self.check()
+        self.assertEqual(result["states"], {"pending": 3})
+        self.assertEqual(result["additional_person_hours"], 0)
+        self.assertEqual(result["registered_purposes_by_source"]["DOID"],
+                         {"both": 0, "authorship_only": 0, "rights_only": 0, "neither": 2})
         for path in self.batch.iterdir():
             self.assertNotIn("Café", path.read_text("utf-8"))
         data = json.loads((self.batch / "rxnorm.json").read_bytes())
@@ -158,7 +161,10 @@ class EvidenceTests(unittest.TestCase):
         save(self.statements, ev.STATEMENT, [self.record])
         self.vote("author")
         self.fill(decision="hold", reason="uncertain")
-        self.assertEqual(self.check()["individual_propose_votes"], {"without_record": 1})
+        result = self.check()
+        self.assertEqual(result["individual_propose_votes"], {"without_record": 1})
+        self.assertEqual(result["states"], {"hold": 1, "pending": 2})
+        self.assertEqual(result["registered_purposes_by_source"]["DOID"]["both"], 2)
         hold = dict(decision="hold", reason="third_party", authorship_sha256="", rights_sha256="")
         row = self.blank[0] | self.response | hold
         with self.assertRaisesRegex(ValueError, "exact cited"):
@@ -180,6 +186,87 @@ class EvidenceTests(unittest.TestCase):
         rows[1]["review_sha256"] = self.review_record(rows[1], [self.record])
         save(self.checks, ev.FIXED + ev.RESPONSE, rows)
         self.assertEqual(self.check()["states"], {"pending": 1, "recorded": 2})
+
+    def test_listed_keys_are_exact_sorted_distinct_and_in_the_one_frozen_selection(self):
+        for value in ("", "keys:", "keys:DOID:001", "DOID:001,DOID:002", "keys:DOID:002,DOID:001",
+                      "keys:DOID:001,DOID:001", "keys:DOID:001,DOID:002,DOID:002", "keys:DOID:001, DOID:002",
+                      "keys:DOID:001,DOID:002,", "keys:DOID:001,DOID:02", "keys:DOID:001,DOID:999",
+                      "keys:doid:001,doid:002", "keys:DOID:001,RXNORM:003", "keys:DOID:001,field",
+                      "keys:DOID:001,DOID:002\n"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "source selection"):
+                save(self.statements, ev.STATEMENT, [self.record | {"applies_to": value}])
+                self.check()
+
+    def test_the_signed_record_identifies_the_exact_list_even_when_the_row_is_still_covered(self):
+        listed = self.record | {"applies_to": "keys:DOID:001,DOID:002"}
+        save(self.statements, ev.STATEMENT, [listed])
+        self.fill()
+        result = self.check()
+        self.assertEqual(result["states"], {"recorded": 1, "pending": 2})
+        self.assertEqual(self.check(expect=result["inputs_sha256"]), result)
+        for private in ("keys:", "DOID:001", "DOID:002", "RXNORM:003", self.record["statement_sha256"]):
+            self.assertNotIn(private, json.dumps(result))
+        for scope in ("field", "DOID:001"):
+            save(self.statements, ev.STATEMENT, [listed | {"applies_to": scope}])
+            with self.subTest(scope=scope), self.assertRaisesRegex(ValueError, "exact cited"):
+                self.check()
+            with self.assertRaisesRegex(ValueError, "fingerprint"):
+                self.check(expect=result["inputs_sha256"])
+
+    def test_distinct_registered_purposes_are_separate_from_signed_decisions_and_other_sources(self):
+        rows = [sources.Candidate("DOID", code, f"Fixture {code}", True)
+                for code in ("10", "100", "11", "2", "20")] + self.rows[-1:]
+        self.harvest.return_value = rows
+        folder = triage.write_queue(self.root, "sample", date(2024, 2, 1), rows, triage.Index(rows))
+        review.prepare(folder, rows)
+        ev.run(self.root, "prepare", "sample", "evidence", "initial")
+        batch = self.root / "evidence"
+        statements, checks = batch / "statements.tsv", batch / "checks.tsv"
+        blank = forms.read(checks, ev.FIXED + ev.RESPONSE)
+        common = self.record | {"scope_sha256": blank[0]["scope_sha256"]}
+        a = common | {"purpose": "authorship", "applies_to": "keys:DOID:10,DOID:100,DOID:20"}
+        b = common | {"purpose": "rights", "applies_to": "keys:DOID:10,DOID:100,DOID:11",
+                      "statement_sha256": self.store(b"Rights statement")}
+        overlap = common | {"purpose": "rights", "applies_to": "DOID:10",
+                            "statement_sha256": self.store(b"Another statement")}
+        separate = self.record | {"scope_sha256": blank[-1]["scope_sha256"], "issued": "2024-01-15",
+                                  "statement_sha256": self.store(b"Other source")}
+
+        def check():
+            return ev.run(self.root, "check", "sample", "evidence", "initial", archive=self.archive)
+
+        save(statements, ev.STATEMENT, [a, separate])
+        self.assertEqual(check()["registered_purposes_by_source"]["DOID"],
+                         {"both": 0, "authorship_only": 3, "rights_only": 0, "neither": 2})
+        save(statements, ev.STATEMENT, [b, a, overlap, separate])
+        counts = {"DOID": {"both": 2, "authorship_only": 1, "rights_only": 1, "neither": 1},
+                  "RXNORM": {"both": 1, "authorship_only": 0, "rights_only": 0, "neither": 0}}
+        pending = check()
+        self.assertEqual(pending["registered_purposes_by_source"], counts)
+        self.assertEqual(pending["states"], {"pending": 6})
+        filled = []
+        for item in blank[:2]:
+            row = item | self.response | {"rights_sha256": b["statement_sha256"]}
+            row["review_sha256"] = self.review_record(row, [a, b], batch="evidence")
+            filled.append(row)
+        save(checks, ev.FIXED + ev.RESPONSE, filled + blank[2:])
+        result = check()
+        self.assertEqual(result["states"], {"recorded": 2, "pending": 4})
+        self.assertEqual(result["registered_purposes_by_source"], counts)
+        for pos in (2, 3, 4):
+            for decision, reason in (("recorded", "checked"), ("hold", "exceptions")):
+                row = blank[pos] | self.response | {"rights_sha256": b["statement_sha256"],
+                                                    "decision": decision, "reason": reason}
+                row["review_sha256"] = self.review_record(row, [a, b], batch="evidence")
+                save(checks, ev.FIXED + ev.RESPONSE, blank[:pos] + [row] + blank[pos + 1:])
+                with self.subTest(position=pos, decision=decision), self.assertRaisesRegex(ValueError, "does not cover"):
+                    check()
+        # DOID:2 is a prefix of the listed DOID:20. A hold can cite just this one disputed statement.
+        row = blank[3] | self.response | {"decision": "hold", "reason": "exceptions", "rights_sha256": ""}
+        row["review_sha256"] = self.review_record(row, [a], batch="evidence")
+        save(checks, ev.FIXED + ev.RESPONSE, blank[:3] + [row] + blank[4:])
+        with self.assertRaisesRegex(ValueError, "does not cover"):
+            check()
 
     def test_dated_record_binds_the_batch_and_every_column_through_the_statement_digests(self):
         save(self.statements, ev.STATEMENT, [self.record])
@@ -423,14 +510,24 @@ class EvidenceTests(unittest.TestCase):
         checks[1].update(self.response)
         checks[1].update(authorship_sha256=second["statement_sha256"], rights_sha256=second["statement_sha256"])
         specific = first | {"applies_to": "NCIT:C01"}
-        for row, cited in zip(checks, (specific, second), strict=True):
-            row["review_sha256"] = self.review_record(row, [cited], batch="extra")
+        checks[1]["review_sha256"] = self.review_record(checks[1], [second], batch="extra")
+        for scope in ("field", "keys:NCIT:C01,NCIT:C02"):
+            grouped = first | {"applies_to": scope}
+            save(folder / "statements.tsv", ev.STATEMENT, [grouped, second])
+            checks[0]["review_sha256"] = self.review_record(checks[0], [grouped], batch="extra")
+            save(folder / "checks.tsv", ev.FIXED + ev.RESPONSE, checks)
+            with self.subTest(scope=scope), self.assertRaisesRegex(ValueError, "individual"):
+                run("check")
+            empty = {key: value if key in ev.FIXED else "" for key, value in checks[0].items()}
+            save(folder / "checks.tsv", ev.FIXED + ev.RESPONSE, [empty, checks[1]])
+            self.assertEqual(run("check")["registered_purposes_by_source"]["NCIT"],
+                             {"both": 1, "authorship_only": 0, "rights_only": 0, "neither": 1})
+        checks[0]["review_sha256"] = self.review_record(checks[0], [specific], batch="extra")
         save(folder / "checks.tsv", ev.FIXED + ev.RESPONSE, checks)
-        save(folder / "statements.tsv", ev.STATEMENT, [first, second])
-        with self.assertRaisesRegex(ValueError, "individual"):
-            run("check")
         save(folder / "statements.tsv", ev.STATEMENT, [specific, second])
-        self.assertEqual(run("check")["states"], {"recorded": 2})
+        result = run("check")
+        self.assertEqual(result["states"], {"recorded": 2})
+        self.assertEqual(result["registered_purposes_by_source"]["NCIT"]["both"], 2)
         now["C01"] = replace(now["C01"], name="Different")
         with self.assertRaisesRegex(ValueError, "current release"):
             run("check")

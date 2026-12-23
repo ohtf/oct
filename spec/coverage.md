@@ -15,6 +15,8 @@ The [diagnostic centre comparison](centres.md) leaves out each centre in turn. T
 
 In [admitted care](hospital.md), the 1,000 most frequent main procedure categories in 2023-24 accounted for 94.92% of main episodes but only 43.33% of all procedure occurrences two years later. Use separate denominators for different recording tasks.
 
+The [medicines test](medicines.md) compares community dispensing items with the products recorded by trusts. The two settings use different product levels.
+
 ## English general practice
 
 Freeze each set in the [2024-25 release](https://digital.nhs.uk/data-and-information/publications/statistical/mi-snomed-code-usage-in-primary-care/2024-25) before scoring the [2025-26 release](https://digital.nhs.uk/data-and-information/publications/statistical/mi-snomed-code-usage-in-primary-care/2025-26). Both years run from 1 August to 31 July. The later release covers 6,565 participating practices. The unit is a code added to a record. Patients may contribute repeatedly. The files include administrative activity and do not identify complete consultations, clinician selections, missing practices or unmet needs.

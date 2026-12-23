@@ -308,6 +308,26 @@ PRESCRIBING_MAP = Asset(
     BSA + "ba1799d5-fac1-4432-8f76-ab7dfbb3e2f8/resource/d22c19d5-d610-4a9a-bfb0-9ce4a11f3929/download/bnf_snomed_mapping_data_202610.csv",
     "e01baff79933f78281fbd90d6e8ddd295053d08ee30381cf2774fffcfa46ae34", 99393976,
 )
+PCA_JUNE = Asset(
+    "pca-2026-06.csv",
+    BSA + "358e443c-b299-4370-aed4-eca63ce3ba68/resource/b7854c66-7925-4e4d-809d-e6b7f5e37c1c/download/pca_202606.csv",
+    "dace35adf347a1cad87dd856ad8be89c24b69eace520bc56d04c7b39c4450686", 233903829,
+)
+PRESCRIBING_MAP_JUNE = Asset(
+    "prescribing-map-2026-06.csv",
+    BSA + "ba1799d5-fac1-4432-8f76-ab7dfbb3e2f8/resource/aa0b2fef-ea4e-4f8f-9df1-269cecc7e293/download/bnf_snomed_mapping_data_202606.csv",
+    "a713d0299a8e484760c6cafeda71fb98d5ddc685bfcb6e03a89a31f7b0092e6d", 98894736,
+)
+SCMD_JUNE = Asset(
+    "scmd-2026-06.csv",
+    BSA + "74f3e468-095b-44c0-b957-f3766a92514e/resource/5f83f6bf-ee5d-4698-9c50-3ac464a92b11/download/scmd_provisional_202606.csv",
+    "36adcf0da49e19766f571800dbdb4466c014c9e3bc3f99de57228116715fa0a2", 42159058,
+)
+SCMD_OCTOBER = Asset(
+    "scmd-2026-10.csv",
+    BSA + "74f3e468-095b-44c0-b957-f3766a92514e/resource/63507eea-2de9-4657-846a-cb5c22f9c5ad/download/scmd_provisional_202610.csv",
+    "2613b47bd15e6d53a796c166f77ec6e5d5fe157e28a6420fb8bfe28f2132bf84", 42737282,
+)
 GROUPS = {
     "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
     "investigations": (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019),
@@ -320,4 +340,5 @@ GROUPS = {
     "orpha-history": tuple(ORPHA_SERIES.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
+    "medicines": (PCA_JUNE, PRESCRIBING_MAP_JUNE, SCMD_JUNE, PCA, PRESCRIBING_MAP, SCMD_OCTOBER),
 }

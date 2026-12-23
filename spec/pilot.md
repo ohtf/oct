@@ -204,9 +204,11 @@ Sum `ITEMS` in [NHSBSA October 2026 Prescription Cost Analysis](https://opendata
 
 Of 120,111,024 items across 20,736 presentations and 1,779 chemical codes, 80.63% of items had a single virtual product link directly and 95.79% via the reported generic equivalent. In the latter analysis 85,296,270 items (71.01% of all items) had a single link and a virtual therapeutic moiety name with the same normalised spelling as a selected RxNorm ingredient string. This says nothing about dose, strength, form, route, availability, substitutability or safe prescribing. Never infer an exact medicine match from this test.
 
+The [cross-setting comparison](medicines.md) instead starts from each reported product identifier and tests earlier selections against later dispensing and trust stock records.
+
 ## Source notices
 
-Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). NHSBSA Copyright 2021-2026. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA.
+Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). NHSBSA Copyright 2021-2026 (PCA). NHSBSA Copyright 2026 (mapping). This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA.
 
 ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Annual data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. Published preferred names selected verbatim for comparison and bilingual review, editorial fields compared, other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
 

@@ -3,26 +3,72 @@
 """Aggregate NHSBSA dispensing before checking possible virtual presentations."""
 
 import csv
+import re
 from collections import Counter, defaultdict
+from collections.abc import Iterator
 from pathlib import Path
 
-from . import releases, sources, triage
+from . import gps, releases, sources, triage
+
+PCA_HEADER = (
+    "YEAR_MONTH REGION_NAME REGION_CODE ICB_NAME ICB_CODE DISPENSER_ACCOUNT_TYPE "
+    "BNF_PRESENTATION_CODE BNF_PRESENTATION_NAME SNOMED_CODE SUPPLIER_NAME UNIT_OF_MEASURE "
+    "GENERIC_BNF_EQUIVALENT_CODE GENERIC_BNF_EQUIVALENT_NAME BNF_CHEMICAL_SUBSTANCE_CODE "
+    "BNF_CHEMICAL_SUBSTANCE BNF_PARAGRAPH_CODE BNF_PARAGRAPH BNF_SECTION_CODE BNF_SECTION "
+    "BNF_CHAPTER_CODE BNF_CHAPTER PREP_CLASS PRESCRIBED_PREP_CLASS ITEMS TOTAL_QUANTITY NIC "
+    "PHARMACY_ADVANCED_SERVICE"
+).split()
+MAP_HEADER = (
+    "PRESENTATION_PACK_LEVEL VMP_VMPP_AMP_AMPP BNF_CODE BNF_NAME SNOMED_CODE DMD_PRODUCT_DESC "
+    "STRENGTH UNIT_OF_MEASURE DMD_PRODUCT_PACK_DESC PACK SUB_PACK VTM VTM_NAME"
+).split()
+BNF = re.compile(r"[A-Z0-9]{11}(?:[A-Z0-9]{4})?")
+
+
+def records(path: Path, header: list[str]) -> Iterator[dict[str, str]]:
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        rows = csv.reader(stream, strict=True)
+        if next(rows, None) != header:
+            raise ValueError(f"{path.name}: unexpected NHSBSA header")
+        for row in rows:
+            if len(row) != len(header):
+                raise ValueError(f"{path.name}: malformed row at line {rows.line_num}")
+            yield dict(zip(header, row))
+
+
+def pca_records(path: Path, month: str) -> Iterator[dict[str, str]]:
+    for row in records(path, PCA_HEADER):
+        product = row["SNOMED_CODE"]
+        if (row["YEAR_MONTH"] != month or not BNF.fullmatch(row["BNF_PRESENTATION_CODE"])
+                or not BNF.fullmatch(row["GENERIC_BNF_EQUIVALENT_CODE"])
+                or not re.fullmatch(r"[1-9][0-9]*", row["ITEMS"]) or not row["BNF_CHEMICAL_SUBSTANCE_CODE"]
+                or (product not in {"", "-1"} and gps.partition(product) != "10")):
+            raise ValueError("unexpected PCA month, identifier or item count")
+        yield row
+
+
+def mapping_records(path: Path) -> Iterator[dict[str, str]]:
+    levels = {"VMP": "Presentation", "AMP": "Presentation", "VMPP": "Pack", "AMPP": "Pack"}
+    seen = set()
+    for row in records(path, MAP_HEADER):
+        product = row["SNOMED_CODE"]
+        if (product in seen or gps.partition(product) != "10"
+                or levels.get(row["VMP_VMPP_AMP_AMPP"]) != row["PRESENTATION_PACK_LEVEL"]
+                or (row["BNF_CODE"] and not BNF.fullmatch(row["BNF_CODE"]))):
+            raise ValueError("unexpected NHSBSA mapping level or identifier")
+        seen.add(product)
+        yield row
 
 
 def totals(path: Path) -> tuple[Counter, dict, int]:
     items = Counter()
     generic = defaultdict(set)
     chemical = set()
-    with path.open("r", encoding="utf-8-sig", newline="") as stream:
-        records = csv.DictReader(stream, strict=True)
-        for row in records:
-            code = row["BNF_PRESENTATION_CODE"]
-            if (not code or row["YEAR_MONTH"] != "202610" or not row["ITEMS"].isascii()
-                    or not row["ITEMS"].isdigit() or not row["BNF_CHEMICAL_SUBSTANCE_CODE"]):
-                raise ValueError(f"bad PCA record at line {records.line_num}")
-            items[code] += int(row["ITEMS"])
-            generic[code].add(row["GENERIC_BNF_EQUIVALENT_CODE"])
-            chemical.add(row["BNF_CHEMICAL_SUBSTANCE_CODE"])
+    for row in pca_records(path, "202610"):
+        code = row["BNF_PRESENTATION_CODE"]
+        items[code] += int(row["ITEMS"])
+        generic[code].add(row["GENERIC_BNF_EQUIVALENT_CODE"])
+        chemical.add(row["BNF_CHEMICAL_SUBSTANCE_CODE"])
     if not items.total():
         raise ValueError("no dispensing activity")
     return items, generic, len(chemical)
@@ -30,11 +76,9 @@ def totals(path: Path) -> tuple[Counter, dict, int]:
 
 def virtual_products(path: Path) -> dict:
     links = defaultdict(set)
-    with path.open("r", encoding="utf-8-sig", newline="") as stream:
-        for row in csv.DictReader(stream, strict=True):
-            if (row["PRESENTATION_PACK_LEVEL"] == "Presentation" and
-                    row["VMP_VMPP_AMP_AMPP"] == "VMP" and row["BNF_CODE"] and row["SNOMED_CODE"]):
-                links[row["BNF_CODE"]].add((row["SNOMED_CODE"], row["VTM"], row["VTM_NAME"]))
+    for row in mapping_records(path):
+        if row["VMP_VMPP_AMP_AMPP"] == "VMP" and row["BNF_CODE"]:
+            links[row["BNF_CODE"]].add((row["SNOMED_CODE"], row["VTM"], row["VTM_NAME"]))
     return links
 
 

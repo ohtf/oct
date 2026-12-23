@@ -9,8 +9,8 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, planning, reconcile,
-    releases, review, sources, study, translations, trends, triage, usage,
+    authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, planning,
+    reconcile, releases, review, sources, study, translations, trends, triage, usage,
 )
 
 
@@ -126,6 +126,8 @@ def main() -> None:
     screen.set_defaults(run=overlap)
     drugs = commands.add_parser("dispensing", help="Measure aggregate NHSBSA catalogue links")
     drugs.set_defaults(run=lambda _: dispensing.analyse(releases.workspace()))
+    products = commands.add_parser("medicines", help="Compare community dispensing with trust stock records")
+    products.set_defaults(run=lambda _: medicines.analyse(releases.workspace()))
     args = parser.parse_args()
     try:
         print(json.dumps(args.run(args), indent=2, allow_nan=False))

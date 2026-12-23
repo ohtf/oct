@@ -99,6 +99,8 @@ Global Patient Set © 2026 International Health Terminology Standards Developmen
 
 ## Test of clinical usefulness
 
+The [study protocol and local tools](clinical-pilot.md) cover allocation, blinded assessment, adjudication and scoring in six settings. Only synthetic metadata has been tested.
+
 Build a separate set of fictional tasks written by clinicians independently of both vocabularies. Agree required distinctions, allowable structured fields, acceptable abstentions and severity before testing. Hold out authors, sites, task families and time periods. Include uncommon, safety-critical work even if it has little weight in recording statistics.
 
 Compare timed exact selection with expert retrieval after the time limit. Record broader, narrower, ambiguous, wrong, absent and abstained answers separately. Blind independent assessors to system and operator where possible. Report per-setting exact selection, precision, time, disagreement and unresolved harm; keep encounters, additions, episodes and dispensing items separate. Only run a comparator under appropriate permissions. A vocabulary count, shared spelling, mapped subset or clean build cannot establish clinical equivalence.

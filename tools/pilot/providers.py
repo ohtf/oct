@@ -130,15 +130,25 @@ def eligible(data: Providers, field: str):
                 yield org, counts, total
 
 
-def local(values: list[Split]) -> dict:
-    """Same eligibility under every selection. Compare unrounded ratios to 95%."""
+def local(values: list[Split], *, extremes: bool = False) -> dict:
+    """Bound the minimum and either the maximum or the count strictly below 95%."""
     eligible = [(v.matched, v.missed) for v in values if v.matched.low + v.missed.low >= MINIMUM]
-    return {
+    low = [100 * h.low / (h.low + m.high) for h, m in eligible]
+    high = [100 * h.high / (h.high + m.low) for h, m in eligible]
+    result = {
         "providers": len(eligible),
+        "minimum_percent_lower": min(low, default=None),
+        "minimum_percent_upper": min(high, default=None),
+    }
+    if extremes:
+        return {
+            **result, "maximum_percent_lower": max(low, default=None),
+            "maximum_percent_upper": max(high, default=None),
+        }
+    return {
+        **result,
         "below_95_lower": sum(100 * h.high < 95 * (h.high + m.low) for h, m in eligible),
         "below_95_upper": sum(100 * h.low < 95 * (h.low + m.high) for h, m in eligible),
-        "minimum_percent_lower": min((100 * h.low / (h.low + m.high) for h, m in eligible), default=None),
-        "minimum_percent_upper": min((100 * h.high / (h.high + m.low) for h, m in eligible), default=None),
     }
 
 

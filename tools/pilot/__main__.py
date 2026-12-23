@@ -9,9 +9,9 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    authoring, centres, dispensing, emergency, etos, gaps, gps, history, hospital, laboratories, medicines, mix, obo_history,
-    planning, providers, readback, reconcile, releases, review, rxnorm_history, settings, sources, study, transfer, translations,
-    trends, triage, usage, wording,
+    authoring, centres, dispensing, emergency, emergency_wording, etos, gaps, gps, history, hospital, laboratories,
+    medicines, mix, obo_history, planning, providers, readback, reconcile, releases, review, rxnorm_history, settings,
+    sources, study, transfer, translations, trends, triage, usage, wording,
 )
 
 
@@ -128,6 +128,8 @@ def main() -> None:
     acute = commands.add_parser("emergency", help="Compare GP and emergency recording across four hold-outs")
     acute.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
     acute.set_defaults(run=lambda args: emergency.analyse(releases.workspace(), args.gps))
+    displays = commands.add_parser("emergency-wording", help="Compare five A&E fields with the six open sources")
+    displays.set_defaults(run=lambda _: emergency_wording.analyse(releases.workspace()))
     providers_cmd = commands.add_parser("providers", help="Bound A&E provider shares and two-field matches")
     providers_cmd.set_defaults(run=lambda _: providers.analyse(releases.workspace()))
     elsewhere = commands.add_parser("provider-transfer", help="Hold each A&E provider out of earlier field counts")

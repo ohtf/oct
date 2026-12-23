@@ -2,14 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """Test exact identifier transfer between English GP and emergency recording.
 
-Use national counts only. Discard descriptions on input. Never export an
-identifier, a comparison list, or a suggestion for terminology authoring.
+Use national counts only. Discard descriptions unless explicitly checking
+wording in memory. Never export a key, display or suggestion for authoring.
 """
 
 import csv
 import re
 from collections import defaultdict
-from collections.abc import Set
+from collections.abc import Callable, Set
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -80,7 +80,8 @@ def row_key(name: str, text: str) -> str:
     raise ValueError("unexpected emergency identifier or summary row")
 
 
-def read_annual(path: Path, years: range) -> dict[int, dict[str, Field]]:
+def read_annual(path: Path, years: range, *,
+                display: Callable[[int, str, str, str], None] | None = None) -> dict[int, dict[str, Field]]:
     periods = {f"{year}/{(year + 1) % 100:02}": year for year in years}
     values = defaultdict(dict)
     with path.open(encoding="cp1252", newline="") as stream:
@@ -99,6 +100,8 @@ def read_annual(path: Path, years: range) -> dict[int, dict[str, Field]]:
             if key in counts or not re.fullmatch(r"0|[1-9][0-9]*|[1-9][0-9]{0,2}(,[0-9]{3})+", value):
                 raise ValueError(f"invalid or repeated emergency count at line {line}")
             counts[key] = int(value.replace(",", ""))
+            if display and key.isdigit():
+                display(periods[period], name, key, text)
     result = {}
     for period, year in periods.items():
         annual = {name: field(name, values[period, name]) for name in FIELDS}

@@ -478,6 +478,7 @@ GROUPS = {
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
     "emergency": EMERGENCY,
+    "emergency-wording": (ECDS_2023, ECDS_2025, GP_2025, PROVIDERS[2025]),
     "centres": (CDC_2025, CDC_2026),
     "laboratories": tuple(LABORATORIES.values()),
     "hospital": tuple(asset for years in HOSPITAL.values() for pair in years.values() for asset in pair),

@@ -264,6 +264,8 @@ Even without comparing to candidates, the full GP descriptions give 330 verbatim
 
 Compare the same identifier between 2024-25 and 2025-26. Of the later file, 142,075 retained their full description verbatim. Another 34 agreed after normalisation and a further 128 after also removing the suffix. For 972, wording still differed. The remaining 31,700 identifiers were absent from the earlier file. Changed wording affected 101 of the latest top 20,000 even after the two adjustments. This comparison cannot distinguish a change of meaning from an editorial correction. [Synthetic controls](../tests/test_wording.py) exercise the distinctions.
 
+The [five-field A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-sources-share) uses the same candidates. It found normalised matches for 47.78% of coded complaints but none for investigations or treatment. Even the two NHS publications can give different displays for the same identifier.
+
 ## Medicines: separate the ingredient from the presentation
 
 ```bash

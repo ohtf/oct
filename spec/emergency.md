@@ -9,6 +9,8 @@ Allowing emergency care to influence **471 of 20,000 places** raised the share o
 
 These are exact identifier lookups within an existing recording system. They show why the [clinical pilot](clinical-pilot.md) needs separate settings. They cannot tell us how many OCT concepts clinicians will need. Keep every comparator identifier, description and selection out of authoring. The tool emits aggregates only.
 
+The [separate spelling test](#how-much-of-the-wording-do-the-six-sources-share) found matches for 47.78% of coded chief complaints and 22.81% of first diagnoses. It found none for investigations or treatments in six years.
+
 ## What counted
 
 The [Emergency Care Data Set (ECDS) national tables](https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2025-26) describe unplanned A&E attendances in England. The [metadata](https://files.digital.nhs.uk/D2/087EB2/AE_2526_Metadata.xlsx) identify five clinical fields using SNOMED CT. Use each field's own total. Several investigations, treatments or secondary diagnoses can appear for a single attendance. Never sum the five fields or add them to GP activity.
@@ -59,6 +61,45 @@ Repeat the two-year gap for all four available pairs. The earlier tests reuse hi
 | 2025-26 | 471 | 0.0132 | 80.05% | 97.34% | 94.98% |
 
 The number of first-diagnosis identifiers grew from 1,198 in 2022-23 to 5,509, 14,964 and 20,231 in successive years. A change in permitted values, coding practice or data quality can change the curve. Recheck the scope and weakest groups after each release. Use fresh sites and independently written tasks for any clinical claim.
+
+## How much of the wording do the six sources share?
+
+Compare the national displays in the 2025-26 CSV with the [46,585 candidate rows](pilot.md) selected independently of A&E data. The Symptom Ontology alone matched 36 complaint identifiers accounting for 45.62% of coded complaints. The two [additional sources](pilot.md#investigations-and-findings) together added 200,788 complaint counts and 236,592 first diagnoses to the four-source result. No selected candidate shared the spelling of an investigation or treatment in any of the six annual tables, even after normalisation.
+
+| 2025-26 field | Identifiers with a match / all coded identifiers | Matched counts | Share of coded counts | Share requiring uniqueness on both sides | Coded counts without a display |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Chief complaint | 45 / 200 | 9,047,095 | 47.78% | 46.47% | 56,481 |
+| First diagnosis | 1,191 / 20,231 | 3,894,457 | 22.81% | 19.42% | 32,695 |
+| Secondary diagnosis | 911 / 11,065 | 477,934 | 28.94% | 24.65% | 5,191 |
+| Investigation | 0 / 52 | 0 | 0% | 0% | 0 |
+| Treatment | 0 / 80 | 0 | 0% | 0% | 12 |
+
+Trim the national display outside the final identifier, remove one final space-prefixed parenthesised suffix, preserve all inner qualifiers, then compare by NFC, case folding and collapsed whitespace. Count a match once per field and identifier even if several candidates match. For uniqueness require one candidate across both pools and one distinct A&E identifier for that spelling across all five fields in the year. Count repeated use of the same identifier once for this check. Missing displays (`None` or `NULL`, ignoring case) never match. Keep their counts in the coded denominator. One identifier in 2024-25 had a display in one field but lacked it in another. Never fill the gap from another field or file.
+
+Capitalisation explains much of the result. Verbatim comparison after suffix removal matched **202 complaint counts** and 110,679 first diagnoses. Folding just the first character raised these to 8,846,509 and 3,657,863. Of 17,245 coded field-identifier pairs repeated in both annual publications for 2020-21 to 2023-24, 150 lacked a display in both. Every other display differed after trimming, yet agreed after normalisation even with its suffix. Presentation changes alone can alter a verbatim comparison.
+
+As a control, look up the same identifier in the [2025-26 GP file](coverage.md) with all activity flags included. All 52 investigation identifiers occurred there. Only 48 shared the same normalised wording after suffix removal, accounting for 74.79% of coded investigations. For first diagnoses, requiring the same identifier and normalised wording in GP as well as one match in each of the three populations left 901 identifiers (18.86% of coded first diagnoses). GP and A&E reporting periods differ by four months. The two files use the same coding system and can differ in version.
+
+### Variation between providers
+
+Apply the national spelling result by identifier **within the same field** to [2025-26 provider counts](providers.md). These files cannot tell us what appeared on a clinician's screen. Require a lower bound of 10,000 coded counts per field and exclude `Unknown` locally. For each provider, vary the matched count and its complement to opposite ends of their published intervals. Take the minimum of the lower limits and the minimum of the upper limits to bound the lowest share. Use maxima for the highest.
+
+| Field | Eligible providers | Lowest share with a normalised match | Highest share with a normalised match |
+| --- | ---: | ---: | ---: |
+| Chief complaint | 158 | 2.61-2.75% | 70.53-70.94% |
+| First diagnosis | 154 | 5.19-8.20% | 45.34-51.75% |
+| Secondary diagnosis | 48 | 12.23-19.23% | 35.66-47.51% |
+
+The national complaint figure hides wide differences in what providers recorded. These are approximate ranges from publication rules, with no imputation or sampling model. Only 33.96% of all unplanned attendances had a coded complaint with a normalised match. A shared spelling can refer to another meaning. A missing spelling can conceal a synonym or a difference in granularity. None of the percentages estimates clinical coverage or authorises adoption. Test the intended distinctions independently.
+
+```bash
+python -m tools.pilot fetch candidates
+python -m tools.pilot fetch investigations
+python -m tools.pilot fetch emergency-wording
+python -m tools.pilot emergency-wording > .private/pilot/results-emergency-wording.json
+```
+
+The [comparison](../tools/pilot/emergency_wording.py) checks the release hashes, counts and repeated displays, applies the same current candidates to all years and reports aggregates only. Use the [source notices](pilot.md#source-notices) with the results. No lists, matches or descriptions go to the authoring team.
 
 ## Reproduce
 

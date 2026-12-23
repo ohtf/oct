@@ -231,19 +231,32 @@ def orpha_names(path: Path, *, historical: bool) -> dict[str, str]:
     return names
 
 
-def rxnorm(path: Path) -> Iterator[Candidate]:
+def rxnorm_records(path: Path) -> Iterator[tuple[int, Candidate]]:
     """Allow only NLM normalised generic fields in the prescribable subset."""
-    with ZipFile(path) as archive, archive.open("rrf/RXNCONSO.RRF") as stream:
-        for n, raw in enumerate(stream, 1):
-            row = raw.decode("utf-8").rstrip("\r\n").split("|")
-            if len(row) != 19 or row[-1]:
-                raise ValueError(f"malformed RRF at line {n}")
-            if (row[11] != "RXNORM" or row[1] != "ENG" or row[16] != "N"
-                    or row[12] not in {"IN", "PIN", "MIN", "DF", "SCD"}):
-                continue
-            if not all(re.fullmatch("[0-9]+", row[i]) for i in (0, 7)):
-                raise ValueError(f"invalid RxNorm identifiers at line {n}")
-            yield Candidate("RXNORM", row[0], checked_text(row[14]), None, row[7], row[12])
+    member = "rrf/RXNCONSO.RRF"
+    concepts, atoms = set(), set()
+    with ZipFile(path) as archive:
+        if archive.namelist().count(member) != 1:
+            raise ValueError(f"{path.name}: expected one {member}")
+        with archive.open(member) as stream:
+            for n, raw in enumerate(stream, 1):
+                row = raw.decode("utf-8").removesuffix("\n").removesuffix("\r").split("|")
+                if len(row) != 19 or row[-1]:
+                    raise ValueError(f"malformed RRF at line {n}")
+                if (row[11] != "RXNORM" or row[1] != "ENG" or row[16] != "N"
+                        or row[12] not in releases.RX_TYPES):
+                    continue
+                if (not all(re.fullmatch("[0-9]+", row[i]) for i in (0, 7))
+                        or row[0] in concepts or row[7] in atoms or row[13] != row[0] or row[17] != "4096"):
+                    raise ValueError(f"check RxNorm identifiers and prescribable content flag at line {n}")
+                concepts.add(row[0])
+                atoms.add(row[7])
+                yield n, Candidate("RXNORM", row[0], checked_text(row[14]), None, row[7], row[12])
+
+
+def rxnorm(path: Path) -> Iterator[Candidate]:
+    for _, row in rxnorm_records(path):
+        yield row
 
 
 def harvest(directory: Path, pool: str = "initial") -> list[Candidate]:

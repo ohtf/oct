@@ -109,7 +109,7 @@ class PilotTests(unittest.TestCase):
         ]):
             row = [""] * 19
             row[0], row[1], row[7], row[11], row[12] = str(i), language, "012", source, kind
-            row[14], row[16] = "Test", suppression
+            row[13], row[14], row[16], row[17] = str(i), "Test", suppression, "4096"
             rows.append("|".join(row))
         path = self.root / "sample.zip"
         with ZipFile(path, "w") as archive:

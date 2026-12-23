@@ -35,25 +35,30 @@ Adjudication comes from the available hours. `--adjudication-hours` caps the tea
 
 ## Can the sources supply 20,000 meanings?
 
-At a 75% yield, the central case needs at least **26,667 input rows**. RxNorm accounts for 21,093 of the 46,585 rows and its US public-domain status is outside the [provisional licence list](standard.md#provenance-register). Without it the other five sources would fall 1,175 candidates short at that yield. Even accepting every row that retained its identifier and wording at the 2019 endpoint would leave 386 places unfilled.
+At a 75% yield, the central case needs at least **26,667 input rows**. RxNorm accounts for 21,093 of the 46,585 rows and its US public-domain status is outside the [provisional licence list](standard.md#provenance-register). Without it the other five sources would fall 1,175 candidates short at that yield. If the pilot required identical identifiers and wording in 2019 across all six sources, it would fall 953 candidates short.
 
 ```bash
 python -m tools.pilot fetch candidates
 python -m tools.pilot fetch investigations
 python -m tools.pilot plan --supply --target 20000
+python -m tools.pilot fetch rxnorm-history
+python -m tools.pilot plan --supply --rxnorm-history --target 20000 --reserve-percent 20
 ```
 
 | Alternative selection | Rows | Distinct spellings | Yield required for 20,000 | Extra rows at 75% yield |
 | --- | ---: | ---: | ---: | ---: |
 | All six sources | 46,585 | 45,294 | 42.93% | 0 |
+| Exclude RxNorm clinical drug names (`SCD`) | 34,445 | 33,154 | 58.06% | 0 |
+| Also exclude multiple ingredient names (`MIN`) | 33,483 | 32,192 | 59.73% | 0 |
 | Exclude RxNorm | 25,492 | 24,203 | 78.46% | 1,175 |
 | Exclude both US English sources | 20,771 | 19,546 | 96.29% | 5,896 |
-| Same identifier and wording in 2019 | 19,614 | 18,642 | Impossible | 7,053 |
+| Same identifier and wording in 2019, original checks excluding RxNorm | 19,614 | 18,642 | Impossible | 7,053 |
+| Same identifier and wording in 2019, all six sources | 25,714 | 24,740 | 77.78% | 953 |
 | CC0 sources only | 13,363 | 13,308 | Impossible | 13,304 |
 
 Each row can supply at most one new meaning in this calculation. Divide the target by the row count for the required yield. A value above 100% is impossible. Round the target divided by assumed yield up to a whole row before subtracting the available rows. The selections overlap. Keep the two review samples separate. The calculations use no sample decisions.
 
-The `en-US` filter removes RxNorm and NCI Thesaurus. The other four sources specify English without a UK suitability guarantee. The [2019 test](pilot.md#investigations-and-findings) omits RxNorm, which has no historical comparison here. None of these tests clears any description for use. Distinct spellings count normalised strings. Synonyms, homonyms, conflicting sources, missing qualifications and the intended clinical scope all affect the number of usable meanings. Measure the time to [commission and review original descriptions](authoring.md) separately.
+The `SCD` and `MIN` exclusions test how dependent the estimate is on composite names. The `en-US` filter removes RxNorm and NCI Thesaurus. The other four sources specify English without a UK suitability guarantee. The original [2019 test](pilot.md#investigations-and-findings) excludes RxNorm. `--rxnorm-history` adds a separate estimate with [6,100 exact RXCUI and name matches](pilot.md#check-19-rxnorm-releases), preserving the original review. None of these tests clears any description for use. Distinct spellings count normalised strings. Synonyms, homonyms, conflicting sources, missing qualifications and clinical scope all affect the number of usable meanings. Measure the time to [commission and review original descriptions](authoring.md) separately.
 
 ## Replace assumptions with timed evidence
 
@@ -83,8 +88,10 @@ The optional check repeats the [Orphanet comparison](pilot.md#check-eight-orphan
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Orphanet entries, exits, renamed or changed type only | 181 to 442 | 429 | 35.75 h | 71.5 h | 143 h |
 | Entrants to GP top 20,000 | 942 to 1,381 | 942 | 78.5 h | 157 h | 314 h |
+| RxNorm, consecutive Decembers | 1,339 to 15,050 | 1,453 | 121.08 h | 242.17 h | 484.33 h |
+| RxNorm, every month of 2026 | One year | 1,555 | 129.58 h | 259.17 h | 518.33 h |
 
-Only the counts were measured. These rows test separate assumptions. Do not add them, extrapolate Orphanet turnover to other sources or convert a comparator rank change into an OCT authoring task. No assigned concept can be deleted because a source entry leaves a selection.
+Use `--rxnorm-history` as above for the last two rows. At ten minutes a check the monthly comparison would take 35% of the reserve. The exceptional 2019-20 change in capitalisation would require a separate plan for bulk review. Only the counts were measured. These rows test separate assumptions. Do not add them, extrapolate Orphanet turnover to other sources or convert a comparator rank change into an OCT authoring task. No assigned concept can be deleted because a source entry leaves a selection.
 
 ## Independent evaluation
 

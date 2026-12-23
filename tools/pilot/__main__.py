@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import (
     authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, planning,
-    obo_history, reconcile, releases, review, settings, sources, study, translations, trends, triage, usage,
+    obo_history, reconcile, releases, review, rxnorm_history, settings, sources, study, translations, trends, triage, usage,
 )
 
 
@@ -101,6 +101,8 @@ def main() -> None:
          "2020-25 archives", history.analyse),
         ("obo-history", "Trace SYMP and DOID names and annotations through four releases each",
          "intermediate releases and 2026 editor files", obo_history.analyse),
+        ("rxnorm-history", "Compare RxNorm identifiers and names across 19 prescribable subsets",
+         "earlier RxNorm subsets", rxnorm_history.analyse),
     ]:
         trace = commands.add_parser(name, help=description)
         trace.add_argument("queue", nargs="?", help="Existing initial review directory name")

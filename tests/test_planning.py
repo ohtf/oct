@@ -132,10 +132,52 @@ class PlanningTests(unittest.TestCase):
         self.assertIsNone(empty["required_percent_of_rows"])
         self.assertEqual(empty[extra]["central"], 4)
 
+    def test_medicine_sensitivity_filters_only_the_specified_source_types(self):
+        rows = [sources.Candidate("RXNORM", kind, kind, None, kind=kind)
+                for kind in ("IN", "PIN", "DF", "MIN", "SCD")]
+        rows.append(sources.Candidate("NCIT", "1", "Example", True, kind="SCD"))
+        supply = planning.supply(rows, [4])
+        self.assertEqual(supply["without_rxnorm_scd"]["rows"], 5)
+        self.assertEqual(supply["without_rxnorm_scd_min"]["rows"], 4)
+        self.assertEqual(supply["without_rxnorm"]["rows"], 1)
+        self.assertEqual(supply["same_key_and_wording_in_2019"]["rows"], 1)
+
+    def test_history_adds_exact_endpoint_check_and_separate_monthly_costs(self):
+        entry = planning.rxnorm_history.Entry("Example", "IN", "02", 1)
+        series = {
+            "2019-12-02": {"1": entry, "2": entry},
+            "2025-12-01": {"1": entry},
+            "2026-01-05": {"2": entry},
+            "2026-12-07": {"1": entry, "3": entry},
+        }
+        rows = [
+            sources.Candidate("RXNORM", "1", "Example", None, "003", "PIN"),
+            sources.Candidate("RXNORM", "2", "EXAMPLE", None, "02", "IN"),
+            sources.Candidate("RXNORM", "3", "Example", None, "04", "IN"),
+            sources.Candidate("SYMP", "1", "Example", False),
+        ]
+        other = [sources.Candidate("OBI", "4", "Other", True)]
+        args = argparse.Namespace(**vars(self.team), target=[3], queue=None, pool=None, supply=True,
+                                  history=False, rxnorm_history=True)
+        with (patch.object(planning.releases, "workspace", return_value=Path("unused")),
+              patch.object(planning.rxnorm_history, "read_series", return_value=series) as loaded,
+              patch.object(sources, "harvest", side_effect=[rows, other])):
+            result = planning.run(args)
+        loaded.assert_called_once()
+        self.assertEqual(result["supply"]["same_key_and_wording_in_2019"]["rows"], 1)
+        self.assertEqual(result["supply"]["same_key_and_wording_in_2019_including_rxnorm"]["rows"], 2)
+        self.assertIsNone(rows[0].same_in_2019)
+        costs = result["rxnorm_maintenance"]
+        self.assertEqual(costs["december_to_december"]["2026-12-07"]["checks"], 1)
+        self.assertEqual(costs["monthly_checks_in_2026"]["checks"], 5)
+        self.assertEqual(costs["monthly_checks_in_2026"]["hours_at_minutes_per_check"]["10"], 5 / 6)
+        self.assertNotIn("maintenance", result)
+
     def test_verify_queue_before_reporting_sensitivity_and_read_each_pool_once(self):
         initial = [sources.Candidate("DOID", "1", "Test", True), sources.Candidate("SYMP", "2", "Other", True)]
         other = [sources.Candidate("OBI", "3", "More", False)]
-        args = argparse.Namespace(**vars(self.team), target=[3], queue="review", pool=None, supply=True, history=False)
+        args = argparse.Namespace(**vars(self.team), target=[3], queue="review", pool=None, supply=True, history=False,
+                                  rxnorm_history=False)
         with TemporaryDirectory() as tmp, patch.object(planning.releases, "workspace", return_value=Path(tmp)), \
                 patch.object(sources, "harvest", side_effect=[initial, other]) as harvest:
             folder = triage.write_queue(Path(tmp), "review", date(2025, 1, 1), initial[:1], triage.Index(initial))

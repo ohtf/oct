@@ -28,7 +28,7 @@ Use the actual download date for `--retrieved`. The example assumes all releases
 | [Symptom Ontology](https://github.com/DiseaseOntology/SymptomOntology/releases/tag/v2026-07-30) | 895 | 821 | Native active `SYMP` names, [CC0](https://github.com/DiseaseOntology/SymptomOntology/blob/v2026-07-30/License) |
 | [Human Disease Ontology](https://github.com/DiseaseOntology/HumanDiseaseOntology/releases/tag/v2026-11-30) | 12,468 | 9,079 | Native active `DOID` names from the base file, [CC0](https://github.com/DiseaseOntology/HumanDiseaseOntology/blob/v2026-11-30/LICENSE) |
 | [Orphanet](https://www.orphacode.org/pack-nomenclature/) | 6,316 | 4,892 | English name, active, flag 1, disorder level, [CC BY 4.0](https://www.orphacode.org/legal-notice/) |
-| [RxNorm Current Prescribable Content](https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html) | 21,093 | Unchecked | NLM normalised English strings only, unsuppressed, `IN`, `MIN`, `PIN`, `DF`, `SCD`. Preserve RXCUI, RXAUI and type. [US public domain](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html) |
+| [RxNorm Current Prescribable Content](https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html) | 21,093 | [6,100](#check-19-rxnorm-releases) in a separate check | NLM normalised English strings only, unsuppressed, `IN`, `MIN`, `PIN`, `DF`, `SCD`. Preserve RXCUI, RXAUI and type. [US public domain](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html) |
 
 For historical checks compare the active native names in [SYMP](https://github.com/DiseaseOntology/SymptomOntology/tree/3e608fc859ddac8aa09b4b370845ea295ed81323) and [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/db7df3ba24270dcb20368beeeec79b9004173f8f) and all English names in the [2019 Orphanet pack](https://www.orphacode.org/pack-nomenclature/). A matching pair establishes only that both endpoints contained the same string and identifier. Check the [SYMP and DOID editor files](#trace-symp-and-doid-names) and [Orphanet releases](#check-eight-orphanet-releases) for intermediate changes. Check generated composites and third-party inputs individually or obtain a statement covering a precise set of fields.
 
@@ -116,9 +116,38 @@ In 2026, 429 rows would need inspection on these criteria, even though the selec
 
 The private `history.jsonl` records only the selected keys, hashes of each parsed UTF-8 name, inclusion and agreement flags. The adjacent manifest records the input and output hashes. Neither file changes a review decision. The [Orphanet production procedure](https://www.orphadata.com/docs/eproc_disease_inventory_R1_Nom_Dis_EP_05.pdf) describes English editing by information scientists and review by committee or experts (June 2023, version 05, pp. 3, 6, 14-15). It cannot certify the origin of a particular description. Seek field-specific evidence from the publisher or a trace to the individual authors.
 
+## Check 19 RxNorm releases
+
+Of 21,093 selected RxNorm rows, 16,524 retained their identifier between December 2019 and December 2026. Of those, **6,100 retained the exact wording**. Ignoring case would raise this to 16,113. NLM [changed the capitalisation of ingredient names in May 2020](https://www.nlm.nih.gov/research/umls/rxnorm/docs/2020/rxnorm_releasenotes_full_05042020.html). A spelling comparison can hide editorial changes. Preserve the original case, including units.
+
+```bash
+python -m tools.pilot fetch rxnorm-history
+python -m tools.pilot rxnorm-history first-review --route rxnorm-2019-26 --retrieved "$(date -u +%F)"
+```
+
+The 19 ZIPs total 1,394,270,562 bytes, including the current file from `fetch candidates`. Use only NLM's [Current Prescribable Content](https://www.nlm.nih.gov/research/umls/rxnorm/docs/prescribe.html) from the [archive](https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormarchive.html) and [2026 files](https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html). The full releases contain additional licensed sources. Omit the queue and flags for aggregate counts. For a private trace give the common download date of the 18 earlier archives. The current file keeps its original review date.
+
+The [comparison](../tools/pilot/rxnorm_history.py) reads every December release from 2019 and every monthly release in 2026. For each, check the pinned bytes, dated readme, `RXNCONSO.RRF` structure, `SAB=RXNORM`, `LAT=ENG`, `SUPPRESS=N`, five allowed types, `CVF=4096`, `CODE=RXCUI` and unique concept and atom identifiers in the selection. All 95 counts match the release notes linked in the output, including [December 2019](https://www.nlm.nih.gov/research/umls/rxnorm/docs/2019/rxnorm_releasenotes_prescribe_12022019.html) and [December 2026](https://www.nlm.nih.gov/research/umls/rxnorm/docs/2026/rxnorm_releasenotes_prescribe_12072026.html). Group by the current type. At both endpoints and throughout, a name match requires the same RXCUI and identical `STR`. The last column also requires the same `TTY` and `RXAUI` at every observation.
+
+| Current type | Rows | Same identifier at endpoints | Same name at endpoints | Same name at all 19 | Same name, type and atom at all 19 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ingredient (`IN`) | 5,904 | 4,506 | 2,378 | 2,219 | 2,219 |
+| Precise ingredient (`PIN`) | 1,967 | 1,413 | 532 | 519 | 504 |
+| Multiple ingredients (`MIN`) | 962 | 824 | 78 | 78 | 78 |
+| Dose form (`DF`) | 120 | 109 | 109 | 109 | 109 |
+| Semantic clinical drug (`SCD`) | 12,140 | 9,672 | 3,003 | 2,926 | 2,925 |
+| All | 21,093 | 16,524 | 6,100 | 5,851 | 5,835 |
+| Within the first review | 125 | 101 | 44 | 43 | 43 |
+
+In each interval, count an identifier once if it enters, leaves, changes name, changes type with unchanged name or changes atom alone. The 2019-20 comparison gives 15,050 checks, including 11,381 changed names. Of those, 11,017 agree after case folding. Subsequent December comparisons give 1,339 to 1,598 checks a year. From December 2025 to December 2026, 817 entered, 631 left and five retained identifiers changed name. Comparing each monthly release with the last gives 1,555 checks across 1,500 identifiers. The annual comparison misses 47 identifiers whose state agreed at both endpoints, including absence at both. See [maintenance costs](review-time.md#maintenance).
+
+For the 125 sampled keys, `history.jsonl` records each selected row's one-based line, type, atom identifier, SHA-256 of the verbatim UTF-8 `STR` and exact agreement with the current wording. A missing selection gives `null`. The original candidate manifest and `same_in_2019` fields stay unchanged. Neither absence nor a changed atom identifies a withdrawal, replacement or change of meaning. [NLM's technical documentation §11.5](https://www.nlm.nih.gov/research/umls/rxnorm/docs/techdoc.html) describes mergers, remapping, splits and archiving.
+
+[Nelson et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3128404/) describe algorithmic matching and human editing in 2011. The [current production overview](https://www.nlm.nih.gov/research/umls/rxnorm/overview.html) explains how a generic product name combines ingredient, strength and dose form. Neither establishes how a particular 2026 string was written. Confirm the process, human authorship and any third-party inputs with NLM. [Q-POP-4](queries.md#population-and-provenance-q-pop-) remains open.
+
 ## Record the first 500 reviews
 
-The December sample has 298 matching historical pairs, 42 rows sharing a spelling elsewhere in the full pool and one with a reordered-token neighbour. These flags are for investigation. Start by tracing the 50 Orphanet keys in `trace-first.txt` back to the 2019 and current editions. They are part of the 500, so count their time once. The sample covers four existing sources. Time newly commissioned clinical work separately before estimating its throughput.
+The December sample has 298 matching historical pairs in its original manifest and another 44 in the separate RxNorm comparison. Of the 500, 42 rows share a spelling elsewhere in the full pool and one has a reordered-token neighbour. These flags are for investigation. Start by tracing the 50 Orphanet keys in `trace-first.txt` back to the 2019 and current editions. They are part of the 500, so count their time once. The sample covers four existing sources. Time newly commissioned clinical work separately before estimating its throughput.
 
 ```bash
 python -m tools.pilot review first-review
@@ -240,4 +269,4 @@ ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare dis
 
 [NCI Thesaurus™](https://evs.nci.nih.gov/thesaurus-downloads) was originally published by the National Cancer Institute, Enterprise Vocabulary Services, Center for Biomedical Informatics and Information Technology, Maryland, USA. [Terms](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ThesaurusTermsofUse.htm), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected 26.11e preferred names verbatim for private comparison and review. Other fields omitted. Historical comparison with 19.12e. No endorsement is implied.
 
-**The historical RxNorm snapshot does not reflect the most current or accurate data available from NLM.** This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product. Nelson SJ, Zeng K, Kilbourne J, Powell T, Moore R. [Normalized names for clinical drugs: RxNorm at 6 years](https://doi.org/10.1136/amiajnl-2011-000116). J Am Med Inform Assoc. 2011 Jul-Aug;18(4):441-8.
+**The historical RxNorm snapshots do not reflect the most current or accurate data available from NLM.** This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product. Nelson SJ, Zeng K, Kilbourne J, Powell T, Moore R. [Normalized names for clinical drugs: RxNorm at 6 years](https://doi.org/10.1136/amiajnl-2011-000116). J Am Med Inform Assoc. 2011 Jul-Aug;18(4):441-8.

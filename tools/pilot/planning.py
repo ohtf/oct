@@ -8,7 +8,7 @@ from dataclasses import asdict, dataclass
 from math import sqrt
 from pathlib import Path
 
-from . import history, releases, review, sources, study, trends, triage
+from . import history, releases, review, rxnorm_history, sources, study, trends, triage
 
 
 @dataclass(frozen=True)
@@ -170,7 +170,7 @@ def sampling(population: Counter, sample: Counter) -> dict:
     }
 
 
-def supply(rows: list[sources.Candidate], targets: list[int]) -> dict:
+def supply(rows: list[sources.Candidate], targets: list[int], rx_2019: rxnorm_history.Snapshot | None = None) -> dict:
     """Count possible inputs under alternative exclusions. No use of sample decisions or comparator ranks."""
     def describe(selected: list[sources.Candidate]) -> dict:
         total = len(selected)
@@ -187,13 +187,31 @@ def supply(rows: list[sources.Candidate], targets: list[int]) -> dict:
             },
         }
 
-    return {
+    historical = [r for r in rows if r.source != "RXNORM" and r.same_in_2019]
+    result = {
         "scope": "Overlapping alternatives. At most one new meaning per row. No evidence or rights decisions.",
         "all": describe(rows),
+        "without_rxnorm_scd": describe([r for r in rows if r.source != "RXNORM" or r.kind != "SCD"]),
+        "without_rxnorm_scd_min": describe([
+            r for r in rows if r.source != "RXNORM" or r.kind in {"IN", "PIN", "DF"}
+        ]),
         "without_rxnorm": describe([r for r in rows if r.source != "RXNORM"]),
         "without_us_english": describe([r for r in rows if sources.ALL_SOURCES[r.source].language != "en-US"]),
-        "same_key_and_wording_in_2019": describe([r for r in rows if r.same_in_2019]),
+        "same_key_and_wording_in_2019": describe(historical),
         "cc0_only": describe([r for r in rows if sources.ALL_SOURCES[r.source].licence == "CC0-1.0"]),
+    }
+    if rx_2019 is not None:
+        medicines = [r for r in rows if r.source == "RXNORM" and r.source_id in rx_2019
+                     and rx_2019[r.source_id].name == r.description]
+        result["same_key_and_wording_in_2019_including_rxnorm"] = describe(historical + medicines)
+    return result
+
+
+def burden(team: Team, count: int) -> dict:
+    return {
+        "checks": count,
+        "hours_at_minutes_per_check": {str(t): count * t / 60 for t in (5, 10, 20)},
+        "minutes_available_per_check_if_only_work": 60 * team.reserved_annual_hours / count if count else None,
     }
 
 
@@ -202,21 +220,14 @@ def maintenance(directory: Path, team: Team) -> dict:
     changes = history.analyse(directory, None, None, None)["changes_from_previous"]
     gp = trends.analyse(directory, 20000)["holdouts"]
 
-    def burden(count: int) -> dict:
-        return {
-            "checks": count,
-            "hours_at_minutes_per_check": {str(t): count * t / 60 for t in (5, 10, 20)},
-            "minutes_available_per_check_if_only_work": 60 * team.reserved_annual_hours / count if count else None,
-        }
-
     return {
         "scope": "Separate workloads. Only the counts are observed. GP rank changes cannot direct OCT authoring.",
         "orphanet_selection_changes": {
-            str(y): burden(sum(row[key] for key in (
+            str(y): burden(team, sum(row[key] for key in (
                 "entered_selection", "left_selection", "retained_renamed", "retained_type_only"
             ))) for y, row in changes.items()
         },
-        "gp_rank_entrants": {name: burden(row["entering_top_since_previous"]) for name, row in gp.items()},
+        "gp_rank_entrants": {name: burden(team, row["entering_top_since_previous"]) for name, row in gp.items()},
     }
 
 
@@ -233,8 +244,10 @@ def run(args: argparse.Namespace) -> dict:
         directory = releases.workspace()
         for name in sources.POOLS if args.supply else [pool]:
             pools[name] = sources.harvest(directory, name)
+    series = rxnorm_history.read_series(releases.workspace()) if args.rxnorm_history else None
     if args.supply:
-        result["supply"] = supply([row for rows in pools.values() for row in rows], targets)
+        old = series["2019-12-02"] if series is not None else None
+        result["supply"] = supply([row for rows in pools.values() for row in rows], targets, old)
     if args.queue is not None:
         report = review.summarise(directory, args.queue, pools[pool])
         population = Counter(r.source for r in pools[pool])
@@ -242,6 +255,15 @@ def run(args: argparse.Namespace) -> dict:
         result["review"] = {"pool": pool, **measured(team, report), "sampling": sampling(population, sample)}
     if args.history:
         result["maintenance"] = maintenance(releases.workspace(), team)
+    if series is not None:
+        changes = rxnorm_history.turnover(series)
+        result["rxnorm_maintenance"] = {
+            "scope": "Alternative workloads. Do not add the annual and monthly comparisons.",
+            "december_to_december": {
+                day: burden(team, values["checks"]) for day, values in changes["december_to_december"].items()
+            },
+            "monthly_checks_in_2026": burden(team, changes["monthly_checks"]),
+        }
     return result
 
 
@@ -257,5 +279,7 @@ def register(commands) -> None:
     plan.add_argument("--reserve-percent", type=int, default=Team.reserve_percent, help="Set aside for maintenance")
     plan.add_argument("--adjudication-hours", type=int, help="Weekly cap within remaining team hours")
     plan.add_argument("--history", action="store_true", help="Use pinned annual GP and Orphanet counts")
+    plan.add_argument("--rxnorm-history", action="store_true",
+                      help="Compare annual and monthly RxNorm checks and add a six-source 2019 test to --supply")
     plan.add_argument("--supply", action="store_true", help="Check target sizes against both pinned candidate pools")
     plan.set_defaults(run=run)

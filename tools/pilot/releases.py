@@ -9,6 +9,7 @@ import tempfile
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import BinaryIO
 
@@ -195,10 +196,56 @@ LANGUAGES = {
         ("pt", 7355152, "0e0e06bad15a689ed6f182e3580445149e73c28f35ae79275457c04de6236392"),
     ]
 }
-RXNORM = Asset(
-    "rxnorm-2026-12.zip", "https://download.nlm.nih.gov/rxnorm/RxNorm_full_prescribe_12072026.zip",
-    "aed29ece757239fb5fab943ae4ac779576b781c13631b497ad0f370885389487", 75153777,
+# Current Prescribable Content only. Counts from NLM's corresponding release notes, in RX_TYPES order.
+RX_TYPES = ("IN", "PIN", "MIN", "DF", "SCD")
+RX_RELEASES = (
+    ("2019-12-02", 72944795, "5bd1cb752eb4091ff9241a1dee1c49fde5aca1dca4c9c38c9803dac6faee4ded",
+     (5577, 1575, 1082, 115, 12320)),
+    ("2020-12-07", 68253844, "2ab74140aa17eecabdd73e90760f57db21a82c40a94127d6559f14ab0a273442",
+     (5543, 1617, 971, 117, 11051)),
+    ("2021-12-06", 71670507, "bf8678e484de6ec765713a7d4e4d4657f7ebfb81ca5f3f474f2ba684f64d1d2d",
+     (5715, 1694, 986, 117, 11245)),
+    ("2022-12-05", 71897594, "3fe3fbd055a2c313232fbab0e8ea4b301555fdf36e6f6b7df76fef7e4ebab5c3",
+     (5680, 1746, 985, 118, 11445)),
+    ("2023-12-04", 73470614, "6614059718cb3b4181797e71b572a2f8a6f1dd19562e622cc6cec226290776c0",
+     (5697, 1811, 977, 119, 11608)),
+    ("2024-12-02", 73303111, "f47eddb58df9cc4142c4dc354d2c7ac7e0c5343925ef030643f65a68651cbfc5",
+     (5781, 1840, 985, 118, 11838)),
+    ("2025-12-01", 73172359, "07b085d77e12db7ef3dff561f0e4f8266b5874795e385fc3478a27e238ea0abb",
+     (5823, 1916, 980, 121, 12067)),
+    ("2026-01-05", 73546012, "b0d7219e7f3fec7a39504aa5b35dd9a7cb231c4a83a9f89eef456808e04ef791",
+     (5822, 1919, 982, 121, 12095)),
+    ("2026-02-02", 73415677, "8039804c65c2c88d06cb7272dff07f3c9f22f651ca8e0210066b3a726402a7cc",
+     (5825, 1923, 981, 121, 12112)),
+    ("2026-03-02", 72989013, "73ff4433ee0886ae36e1e9bd670d9a97ad5d86224ddde494ab255bec1b5e34f3",
+     (5777, 1911, 978, 121, 12115)),
+    ("2026-04-06", 73452841, "f777912634dd2b2581fa830cf5bddac6766dfa28084797a730722895c4c6b6b7",
+     (5788, 1916, 978, 121, 12128)),
+    ("2026-05-04", 73645176, "d9a8a553065777d61a6c434056526a75471833ffbdf1bf810ceec2c429f3f113",
+     (5792, 1918, 962, 121, 12054)),
+    ("2026-06-01", 73814435, "66a1f8d347168e009a8296e3b41555a12062d1116e4003d2eaad2ef63f2ded4a",
+     (5805, 1921, 962, 121, 12055)),
+    ("2026-07-06", 74197746, "e81e29a27575718dc1f0cf80b1371b283bcba53f446f27fc85f74c71def99829",
+     (5820, 1924, 962, 121, 12055)),
+    ("2026-08-03", 74563744, "ca90484736109dc1551dfdca3b4b9831fabdf8664a16dbbe7d8183e222d71000",
+     (5839, 1931, 961, 120, 12059)),
+    ("2026-09-08", 74751736, "82cc1679aff08005c6715d68aaf4f6f00a12a14516e6be1c0c2c5950d586fbb4",
+     (5844, 1943, 961, 120, 12076)),
+    ("2026-10-05", 74994831, "8ed351c29f3cb56bedeb8e2bcb8fa56931f8d7eb88e2280dc9772d7d3eb16977",
+     (5874, 1955, 960, 120, 12081)),
+    ("2026-11-02", 75032750, "c742a6c4b2995194aa3479400e08a7c1ad707178bfc80fe9c8cd7afa693ae987",
+     (5886, 1961, 961, 120, 12098)),
+    ("2026-12-07", 75153777, "aed29ece757239fb5fab943ae4ac779576b781c13631b497ad0f370885389487",
+     (5904, 1967, 962, 120, 12140)),
 )
+RX_SERIES = {
+    day: Asset(f"rxnorm-{day[:7]}.zip",
+               f"https://download.nlm.nih.gov/rxnorm/RxNorm_full_prescribe_{date.fromisoformat(day):%m%d%Y}.zip",
+               checksum, size)
+    for day, size, checksum, _ in RX_RELEASES
+}
+RX_COUNTS = {day: dict(zip(RX_TYPES, totals, strict=True)) for day, _, _, totals in RX_RELEASES}
+RXNORM = RX_SERIES["2026-12-07"]
 OBI_ROOT = "https://raw.githubusercontent.com/obi-ontology/obi/"
 OBI = Asset(
     "obi-base-2026.owl", OBI_ROOT + "v2026-11-03/views/obi-base.owl",
@@ -425,6 +472,7 @@ GROUPS = {
     "hospital": tuple(asset for years in HOSPITAL.values() for pair in years.values() for asset in pair),
     "orpha-history": tuple(ORPHA_SERIES.values()),
     "obo-history": (*OBO_SERIES["SYMP"].values(), *OBO_SERIES["DOID"].values(), *OBO_EDIT.values()),
+    "rxnorm-history": tuple(RX_SERIES.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
     "medicines": (PCA_JUNE, PRESCRIBING_MAP_JUNE, SCMD_JUNE, PCA, PRESCRIBING_MAP, SCMD_OCTOBER),

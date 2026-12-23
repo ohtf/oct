@@ -28,7 +28,9 @@ def exposure(n: int, shapes: int, capacity: int = len(ALPHABET) ** 6) -> dict:
     if not 0 <= n <= capacity or not 0 <= shapes <= capacity or capacity < 1:
         raise ValueError("invalid sample size or population")
     probability = 1.0
-    if n <= capacity - shapes:
+    if not n or not shapes:
+        probability = 0.0
+    elif n <= capacity - shapes:
         probability = -math.expm1(math.fsum(math.log1p(-shapes / (capacity - j)) for j in range(n)))
     return {"expected": n * shapes / capacity, "probability_at_least_one": probability}
 

@@ -577,6 +577,7 @@ GROUPS = {
     "investigations-history": (*(asset for pair in OBI_SERIES.values() for asset in pair),
                                *(asset for _, asset in NCIT_SERIES.values()), NCIT_2019, NCIT_EVENTS),
     "history-supply": (*HISTORY_SOURCES, GP_2024, GP_2025, ECDS_2025),
+    "recognition": (*CANDIDATES, *INVESTIGATIONS, GP_2025, ECDS_2025),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
     "emergency": EMERGENCY,

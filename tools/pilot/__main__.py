@@ -11,8 +11,8 @@ from pathlib import Path
 from . import (
     authoring, centres, dispensing, emergency, emergency_wording, etos, gaps, gps, history, history_supply, hospital,
     investigations_history, laboratories, maintenance, measurements, medicines, mix, obo_history, planning, providers,
-    readback, reconcile, releases, review, rxnorm_history, settings, sources, study, transfer, translations, trends,
-    triage, usage, wording,
+    readback, recognition, reconcile, releases, review, rxnorm_history, settings, sources, study, transfer,
+    translations, trends, triage, usage, wording,
 )
 
 
@@ -153,6 +153,9 @@ def main() -> None:
     lookup = commands.add_parser("gps", help="Count exact GP identifiers present in the January 2026 GPS")
     lookup.add_argument("file", type=Path, help="Unchanged GPS text file obtained separately")
     lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))
+    bare = commands.add_parser("recognition", help="Count identifiers that fit OCT's alphabet and length")
+    bare.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
+    bare.set_defaults(run=lambda args: recognition.analyse(releases.workspace(), args.gps))
     screen = commands.add_parser("overlap", help="Measure aggregate GP wording overlap")
     screen.add_argument("--pool", choices=[*sources.POOLS, "combined"], default="initial")
     screen.add_argument("--sensitivity", action="store_true", help="Check ambiguity, activity and prior-year wording")

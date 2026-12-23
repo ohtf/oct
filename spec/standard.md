@@ -22,7 +22,7 @@ One core function of `oct` is to provide a namespace of concept identifiers. Eac
 
 ### 1.1 Identifier format
 
-Identifiers use the [Crockford Base32](https://www.crockford.com/base32.html) alphabet in lowercase (`0123456789abcdefghjkmnpqrstvwxyz`). Omitting `i`, `l` and `o` reduces visual confusion with digits. The alphabet also omits `u`. These characters work in URLs and filenames. Speech and recognition (NS005 and NS008) still need testing.
+Identifiers use the [Crockford Base32](https://www.crockford.com/base32.html) alphabet in lowercase (`0123456789abcdefghjkmnpqrstvwxyz`). Omitting `i`, `l` and `o` reduces visual confusion with digits. The alphabet also omits `u`. These characters work in URLs and filenames. Speech and recognition (NS005 and NS008) still need human testing. [Identifiers from other namespaces fit this format](namespace-decisions.md#can-a-bare-identifier-identify-the-namespace). Never infer the namespace from the format.
 
 The current implementation mints **6-character** identifiers, giving 32^6 ~= 1.07 billion values. Identifiers are generated randomly (not sequentially) so they carry no ordering or issuance information, reinforcing NS002.
 

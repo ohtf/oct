@@ -125,7 +125,36 @@ Test all 32,768 possible three-character endings for each fixed prefix. Compare 
 
 Spelling words use [the NATO alphabet](https://www.nato.int/en/about-us/nato-history/history-by-theme/symbols-of-nato/nato-phonetic-alphabet) for letters and ordinary English names for digits. Both spaced characters and spelling words produced distinct readings within each set. A difference in a phonetic string can be inaudible to a listener. These tests say nothing about confusion across prefixes, human error rates or other screen readers.
 
-**Proposed user test.** The [offline exercise](read-back.md) randomises 48 first entries and 96 separate comparisons across copying, spoken read-back and screen reader use. It records wrong valid references, abstentions, error detection and correction times with and without a separate check. Commission independent tests with intended users. Report accessibility and language results separately. Recognising the namespace from a bare string (NS008) needs separate investigation.
+**Proposed user test.** The [offline exercise](read-back.md) randomises 48 first entries and 96 separate comparisons across copying, spoken read-back and screen reader use. It records wrong valid references, abstentions, error detection and correction times with and without a separate check. Commission independent tests with intended users. Report accessibility and language results separately.
+
+### Can a bare identifier identify the namespace?
+
+**No.** The January 2026 Global Patient Set (GPS) contains 782 identifiers with exactly six decimal digits. All fit the OCT alphabet and length. The [2025-26 GP and A&E files](emergency.md) contain 235 distinct six-digit identifiers between them, all present in GPS. A client cannot determine the namespace from this format. Require an explicit namespace and release in mixed data. Treat a bare identifier as meaningful only in an already established context, such as `oct resolve` against a specified OCT directory.
+
+The [comparison](../tools/pilot/recognition.py) counts exact local identifiers as text. For the [six source selections](pilot.md) use the `source_id` without the separate source designation. For example, retain leading zeroes in OBI and the capital `C` in NCI identifiers. Count an identifier once within SNOMED CT across GP, the five emergency fields and optionally GPS, including inactive entries. Then count each distinct string once across all namespaces. These are selected inputs, not complete national or global catalogues. No identifier or wording leaves the comparison.
+
+| Foreign strings in scope | Six characters | Chance of any overlap | Seven characters | Chance of any overlap |
+| --- | ---: | ---: | ---: | ---: |
+| Recorded in GP or A&E | 235 | 0.437% | 2,392 | 0.139% |
+| GPS alone | 782 | 1.446% | 7,825 | 0.454% |
+| GP, A&E and the six sources | 10,778 | 18.189% | 23,007 | 1.330% |
+| Also include GPS | 11,317 | 19.006% | 28,429 | 1.641% |
+
+For each length separately, assume 20,000 distinct uniform OCT assignments, independent of a fixed list of `m` foreign strings fitting that alphabet and length. With `N = 32^length`, the probability of at least one identical string is `1 − product(1 − m/(N−j))` for `j = 0…19,999`. This models a whole namespace. It says nothing about a particular assignment, an individual's error rate or the equivalence of two meanings. Seven characters are hypothetical.
+
+With GPS included, 35 of the six-character strings and 259 of the seven-character strings already occur in multiple foreign namespaces. All exact matches to the format were numeric. Requiring at least one letter in **new** assignments would remove those particular overlaps at the cost of `10^length` possible strings. A client that incorrectly lowercased ASCII would introduce another 2,841 and 1,684 strings respectively from NCI. Even with the letter requirement, this gives a 5.159% chance of overlap at length six in that client. Other vocabularies may already use lower-case letters. No change to allocation or existing identifiers follows from this test.
+
+The 232 six-digit GP identifiers account for 4,746,867.5 estimated additions (0.07249%). The 2,331 seven-digit ones account for 0.64052%. In A&E, 35 six-digit first diagnoses account for 7,344 coded counts (0.04301%). One seven-digit investigation identifier alone accounts for 3,115,241 (5.20987%) of its field's coded counts. These counts describe the source material, not actual confusion. Keep the [GP](coverage.md) and [emergency](emergency.md) denominators separate.
+
+```bash
+python3.13 -m tools.pilot fetch recognition
+python3.13 -m tools.pilot recognition
+python3.13 -m tools.pilot recognition --gps /path/to/SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.txt
+```
+
+The first command fetches the 14 pinned source and NHS files. Obtain [GPS separately](coverage.md#reproduce-with-a-separately-obtained-package) for the optional third command. See [source notices](pilot.md#source-notices). Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Global Patient Set © 2026 International Health Terminology Standards Development Organisation (SNOMED International), [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/). SNOMED CT® was originally created by the College of American Pathologists. The comparison uses the unchanged file.
+
+For NS008, test whether people notice a missing namespace and request it. Use fresh synthetic references, including indistinguishable payloads, and record guesses separately from appropriate abstentions. The [read-back exercise](read-back.md) already tests wrong qualifiers on returned references. No human recognition result is available.
 
 ### Mixed length rehearsal
 

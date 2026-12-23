@@ -177,6 +177,8 @@ For the 125 sampled keys, `history.jsonl` records each selected row's one-based 
 
 [Nelson et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC3128404/) describe algorithmic matching and human editing in 2011. The [current production overview](https://www.nlm.nih.gov/research/umls/rxnorm/overview.html) explains how a generic product name combines ingredient, strength and dose form. Neither establishes how a particular 2026 string was written. Confirm the process, human authorship and any third-party inputs with NLM. [Q-POP-4](queries.md#population-and-provenance-q-pop-) remains open.
 
+The [six-source comparison](review-time.md#what-survives-repeated-checks) applies each selection at every checked date. It compares the impact on the 20,000-meaning forecast with the separate impact on GP and emergency spelling matches. The source selections never use NHS recording frequency.
+
 ## Record the first 500 reviews
 
 The December sample has 298 matching historical pairs in its original manifest and another 44 in the separate RxNorm comparison. Of the 500, 42 rows share a spelling elsewhere in the full pool and one has a reordered-token neighbour. These flags are for investigation. Start by tracing the 50 Orphanet keys in `trace-first.txt` back to the 2019 and current editions. They are part of the 500, so count their time once. The sample covers four existing sources. Time newly commissioned clinical work separately before estimating its throughput.

@@ -560,11 +560,23 @@ OCTOBERS = {
 }
 EMERGENCY = (ECDS_2023, ECDS_2025, *GP_SERIES[1:])
 SETTINGS = (*EMERGENCY, *(asset for month in OCTOBERS.values() for asset in month))
+# Preserve the two original harvest groups. Only the historical comparison
+# needs the extra releases, and only its spelling comparison reads NHS data.
+CANDIDATES = (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM)
+INVESTIGATIONS = (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019)
+HISTORY_SOURCES = tuple(dict.fromkeys((
+    *CANDIDATES, *INVESTIGATIONS,
+    *(asset for editions in OBO_SERIES.values() for asset in editions.values()),
+    *ORPHA_SERIES.values(), *RX_SERIES.values(),
+    *(asset for pair in OBI_SERIES.values() for asset in pair),
+    *(asset for _, asset in NCIT_SERIES.values()),
+)))
 GROUPS = {
-    "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
-    "investigations": (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019),
+    "candidates": CANDIDATES,
+    "investigations": INVESTIGATIONS,
     "investigations-history": (*(asset for pair in OBI_SERIES.values() for asset in pair),
                                *(asset for _, asset in NCIT_SERIES.values()), NCIT_2019, NCIT_EVENTS),
+    "history-supply": (*HISTORY_SOURCES, GP_2024, GP_2025, ECDS_2025),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
     "emergency": EMERGENCY,

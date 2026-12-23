@@ -170,22 +170,26 @@ def sampling(population: Counter, sample: Counter) -> dict:
     }
 
 
+def describe_supply(selected: list[sources.Candidate], targets: list[int]) -> dict:
+    total = len(selected)
+    return {
+        "rows": total,
+        "distinct_normalised_spellings": len({triage.spelling(r.description) for r in selected}),
+        "targets": {
+            str(n): {
+                "required_percent_of_rows": 100 * n / total if total else None,
+                "additional_rows_at_assumed_yield": {
+                    name: max(0, scenario.required_rows(n) - total) for name, scenario in SCENARIOS.items()
+                },
+            } for n in targets
+        },
+    }
+
+
 def supply(rows: list[sources.Candidate], targets: list[int], rx_2019: rxnorm_history.Snapshot | None = None) -> dict:
     """Count possible inputs under alternative exclusions. No use of sample decisions or comparator ranks."""
     def describe(selected: list[sources.Candidate]) -> dict:
-        total = len(selected)
-        return {
-            "rows": total,
-            "distinct_normalised_spellings": len({triage.spelling(r.description) for r in selected}),
-            "targets": {
-                str(n): {
-                    "required_percent_of_rows": 100 * n / total if total else None,
-                    "additional_rows_at_assumed_yield": {
-                        name: max(0, scenario.required_rows(n) - total) for name, scenario in SCENARIOS.items()
-                    },
-                } for n in targets
-            },
-        }
+        return describe_supply(selected, targets)
 
     historical = [r for r in rows if r.source != "RXNORM" and r.same_in_2019]
     result = {

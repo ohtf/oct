@@ -62,6 +62,60 @@ Each row can supply at most one new meaning in this calculation. Divide the targ
 
 The `SCD` and `MIN` exclusions test how dependent the estimate is on composite names. The `en-US` filter removes RxNorm and NCI Thesaurus. The other four sources specify English without a UK suitability guarantee. The original [2019 test](pilot.md#investigations-and-findings) excludes RxNorm. `--rxnorm-history` adds a separate estimate with [6,100 exact RXCUI and name matches](pilot.md#check-19-rxnorm-releases), preserving the original review. None of these tests clears any description for use. Distinct spellings count normalised strings. Synonyms, homonyms, conflicting sources, missing qualifications and clinical scope all affect the number of usable meanings. Measure the time to [commission and review original descriptions](authoring.md) separately.
 
+### What survives repeated checks?
+
+Requiring a current identifier and identical wording to pass each source's selection at every date leaves **24,896 rows**. Checking the additional fields below leaves 24,849. At the assumed 75% yield that would supply at most 18,636 whole meanings. Without RxNorm, even a 100% yield would fall short of 20,000. No historical test establishes rights, authorship or clinical continuity.
+
+```bash
+python -m tools.pilot fetch history-supply
+python -m tools.pilot history-supply
+python -m tools.pilot plan-mix --source-rows 19014 --original-percent 0 --people 8
+```
+
+The [comparison](../tools/pilot/history_supply.py) verifies 51 files (1,754,456,908 bytes). It uses only the six sources to count supply. It reads the NHS files separately to compare spelling. Neither the [sample](pilot.md#record-the-first-500-reviews) nor its review forms change. See [source notices](pilot.md#source-notices) and the [NHS England data and limits](coverage.md).
+
+| Source | Editions | Matching the original 2019 check | Selected with the same wording throughout | Also matching the stated fields | Additional fields |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [DOID](pilot.md#trace-symp-and-doid-names) | 4 | 9,079 | 9,078 | 9,078 | None |
+| [SYMP](pilot.md#trace-symp-and-doid-names) | 4 | 821 | 821 | 821 | None |
+| [Orphanet](pilot.md#check-eight-orphanet-releases) | 8 | 4,892 | 4,836 | 4,810 | Status, flag, level and disorder type |
+| [RxNorm](pilot.md#check-19-rxnorm-releases) | 19 | 6,100 | 5,851 | 5,835 | Type and atom identifier |
+| [OBI](pilot.md#trace-the-investigations-sample) | 4 | 959 | 959 | 957 | Sorted term editor annotations, retaining repeats |
+| [NCI Thesaurus](pilot.md#trace-the-investigations-sample) | 4 | 3,863 | 3,351 | 3,348 | Screened type |
+| All | | 25,714 | 24,896 | 24,849 | |
+
+The first count includes the separate 2019 RxNorm check. The original Orphanet and NCI comparisons did not apply the full selection rules to 2019. Requiring selection on every date can exclude both recent additions and long-standing meanings that changed in the interim. Compare names exactly within a source. Ignore file positions, changes to reference annotations and NCI concept events for these counts. Review [earlier third-party sources and events](pilot.md#trace-the-investigations-sample) independently.
+
+| Required agreement | Rows | Distinct spellings | Yield for 20,000 | Extra input rows at 75% | Original meanings needed at 75% if the sources stop here |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Same wording throughout selection | 24,896 | 23,929 | 80.33% | 1,771 | 1,328 |
+| Also matching the stated fields | 24,849 | 23,883 | 80.49% | 1,818 | 1,364 |
+| As above, excluding `SCD` and `MIN` | 21,846 | 20,880 | 91.55% | 4,821 | 3,616 |
+| Matching the stated fields without RxNorm | 19,014 | 18,050 | Impossible | 7,653 | 5,740 |
+
+The last two columns are alternatives. At 75% yield, 19,014 rows imply at most 14,260 whole adopted meanings in the model. To supply the remaining 5,740 independently, the [mixed plan](#when-clinicians-write-original-descriptions) would require about 8,504 commissioned slots. At eight people, three for adoption, two writers and three on the panel, that is 5,573 person-hours and 15.4 months including setup. This assumes all 14,260 would be useful and distinct, with no evaluation time. The count says nothing about which work needs commissioning.
+
+### Do the remaining names match recorded wording?
+
+All 20,000 identifiers selected by 2024-25 GP frequency appeared again in 2025-26. They represented [99.4987% of estimated additions](coverage.md). Only **882** had a [normalised spelling](pilot.md#how-much-does-the-spelling-rule-change-the-result) in the six sources, or 740 when the spelling had to be unique on both sides. Matching the stated fields in every selected edition left 824 or 690 respectively. These comparisons use later GP text and 2026 source releases. Only the ranking comes from the earlier year.
+
+| 2025-26 denominator | Six current sources | Matching the stated fields | Also requiring uniqueness on both sides |
+| --- | ---: | ---: | ---: |
+| All GP additions | 1.80354% | 1.72442% | 1.57623% |
+| Within GP disorders | 33.36843% | 31.74297% | 27.04570% |
+| Within GP findings | 2.74262% | 2.71494% | 2.60210% |
+| Within GP observations | 0.06898% | 0.00203% | 0.00004% |
+| Within GP procedures | 0.09418% | 0.09279% | 0.06245% |
+| Coded A&E complaints | 47.77853% | 47.77853% | 46.47396% |
+| Coded first diagnoses | 22.80688% | 21.50490% | 18.11958% |
+| Coded secondary diagnoses | 28.94195% | 27.44796% | 23.15118% |
+
+Both [A&E investigations and treatments](emergency.md) stayed at zero throughout. Removing the 3,003 `SCD` and `MIN` rows from the 24,849 changed no measured GP or A&E spelling share. Removing all 5,835 RxNorm rows from the 24,849 left 1.72374% across GP and the same A&E shares. The comparisons concern displays and exclude aliases. They cannot test medicine equivalence or whether a clinician could find an appropriate concept.
+
+Check uniqueness against all 46,585 current candidates, and independently across either the entire GP file or all five emergency fields, before restricting by source evidence, group or rank. Count distinct identifiers on the recording side. Keep [missing emergency displays](emergency.md) in the coded denominator. The [tests](../tests/test_history_supply.py) cover alternative historical screens, ambiguity across fields and the difference between input rows and original work.
+
+Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Third-party rights and exclusions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions) remain. No comparator wording or map is distributed.
+
 ## When clinicians write original descriptions
 
 What if 5,000 of the 20,000 meanings need [independent human authorship](authoring.md)? The central example then needs **5,370 person-hours**. With seven people the writing takes longest, giving 22.3 months including setup. With eight, the second writer brings this down to 16.0 months. Sharing the original 80 hours a week between eight people at ten hours each would take 29.1 months.

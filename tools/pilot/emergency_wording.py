@@ -54,7 +54,8 @@ def check_repeated(before: Displays, after: Displays) -> dict:
 
 
 def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: list[sources.Candidate],
-            *, gp: dict[str, tuple[str, str]] | None = None, data: providers.Providers | None = None) -> dict:
+            *, gp: dict[str, tuple[str, str]] | None = None, data: providers.Providers | None = None,
+            checks: dict[str, set[str]] | None = None) -> dict:
     if not candidates or not fields or fields.keys() != displays.keys():
         raise ValueError("expected complete emergency fields and candidates")
     originals = {row.description for row in candidates}
@@ -81,6 +82,7 @@ def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: 
             observed[triage.spelling(body)].add(key)
             raw_by_id[key].add(full)
     gp_names = Counter(body for _, body in gp.values()) if gp is not None else Counter()
+    qualifying = wording.eligible_spellings(candidates, checks) if checks else {}
 
     results = {}
     for name, field in fields.items():
@@ -101,6 +103,13 @@ def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: 
             "initial_pool": field.subset({k for k in matched if any(s in sources.SOURCES for s in index[normal[k]])}),
             "largest_single_match": max((field.counts[k] for k in matched), default=0),
         }
+        if checks:
+            result["screens"] = {
+                rule: {
+                    "normalised": field.subset({k for k in matched if normal[k] in eligible}),
+                    "unique_both": field.subset({k for k in unique if normal[k] in eligible}),
+                } for rule, eligible in qualifying.items()
+            }
         if gp is not None:
             common = field.counts.keys() & gp.keys()
             same = {k for k in common if k in normal and normal[k] == gp[k][1]}

@@ -191,7 +191,7 @@ def comparison_sets(paths: dict[releases.Asset, Path]) -> tuple[dict, dict, dict
 
 
 def gp(path: Path, comparisons: dict[str, list[sources.Candidate]], checks: dict[str, dict[str, set[str]]],
-       *, detailed: bool, cut: int = 20_000) -> dict:
+       *, detailed: bool, cut: int = 20_000, previous_top: set[str] | None = None) -> dict:
     """Measure ambiguity in whole files, including other groups and inactive identifiers."""
     rows, body, key = [], {}, {}
     for row, _, text in usage.records(path):
@@ -203,6 +203,11 @@ def gp(path: Path, comparisons: dict[str, list[sources.Candidate]], checks: dict
     if not 0 < cut <= len(rows):
         raise ValueError("rank cut outside comparison")
     groups = usage.scopes(rows, cut)
+    if previous_top is not None:
+        retained = [r for r in rows if r.identifier in previous_top]
+        if len(previous_top) != cut or not retained:
+            raise ValueError("expected a complete earlier ranking cut with later observations")
+        groups[f"previous_top_{cut}_seen_again"] = retained
     totals = {group: usage.Volume.from_rows(scope) for group, scope in groups.items()}
     results = {}
     for name, items in comparisons.items():
@@ -213,7 +218,7 @@ def gp(path: Path, comparisons: dict[str, list[sources.Candidate]], checks: dict
         if detailed:
             texts = {row.description for row in items}
             initials = {wording.first_letter(text) for text in texts}
-            qualifying = {rule: {names[k] for k in keys} for rule, keys in checks.get(name, {}).items()}
+            qualifying = wording.eligible_spellings(items, checks.get(name, {}))
         results[name] = {}
         for group, scope in groups.items():
             if not detailed and group not in ("observable entity", "procedure"):

@@ -17,6 +17,14 @@ def first_letter(text: str) -> str:
     return text[:1].casefold() + text[1:]
 
 
+def eligible_spellings(candidates: list[sources.Candidate], rules: dict[str, set[str]]) -> dict[str, set[str]]:
+    """Apply a source screen after measuring ambiguity in the complete candidate population."""
+    names = {row.key: triage.spelling(row.description) for row in candidates}
+    if len(names) != len(candidates) or any(not keys <= names.keys() for keys in rules.values()):
+        raise ValueError("source screen requires unique candidates and known keys")
+    return {rule: {names[k] for k in keys} for rule, keys in rules.items()}
+
+
 def collisions(rows: list[usage.Addition], keys: dict[str, str]) -> dict:
     counts = Counter(keys[r.identifier] for r in rows)
     return {

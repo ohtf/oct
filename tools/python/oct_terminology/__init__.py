@@ -41,9 +41,11 @@ def missing(terms, lang):
     return run("--terms", terms, "missing", "--lang", lang)
 
 
-def new(terms, *, lang="en-GB", directory=None, dry_run=False):
-    """Reserve an identifier and create an empty draft, or preview with dry_run."""
+def new(terms, *, lang="en-GB", directory=None, baseline_log=None, dry_run=False):
+    """Reserve an identifier after optional history checks, or preview with dry_run."""
     options = () if directory is None else ("--directory", directory)
+    if baseline_log is not None:
+        options += ("--baseline-log", baseline_log)
     if dry_run:
         options += ("--dry-run",)
     return run("--terms", terms, "new", "--lang", lang, *options)

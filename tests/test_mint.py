@@ -90,6 +90,39 @@ class BindingTests(unittest.TestCase):
             oct.new(self.root)
         self.assertFalse(list(self.root.rglob("*.oct")))
 
+    def test_reject_empty_or_changed_baseline_before_writing(self):
+        write_fixture(self.root, self.suite["files"])
+        original = self.log.read_bytes()
+        prior = self.root.parent / "previous"
+        for old in [b"", original.replace(b"\n", b"\r\n"), original.replace(b"aaaaaa", b"cccccc"),
+                    original + b"2026-01-03T00:00:00Z cccccc\n"]:
+            prior.write_bytes(old)
+            for fn in [oct.validate, oct.build, oct.new]:
+                with self.subTest(fn=fn, old=old), self.assertRaises(ValueError):
+                    fn(self.root, baseline_log=prior)
+            with self.assertRaises(ValueError):
+                oct.new(self.root, baseline_log=prior, dry_run=True)
+            self.assertEqual(self.log.read_bytes(), original)
+            self.assertEqual(len(list(self.root.rglob("*.oct"))), 3)
+        prior.write_bytes(original)
+        self.assertTrue(oct.new(self.root, baseline_log=prior, dry_run=True)["dry_run"])
+        result = oct.new(self.root, baseline_log=prior)
+        self.assertIn(result["identifier"], self.log.read_text())
+        self.assertTrue(self.log.read_bytes().startswith(original))
+        self.assertEqual(prior.read_bytes(), original)
+
+    def test_preview_rejects_missing_history_and_bad_targets_without_writes(self):
+        self.root.mkdir()
+        (self.root / "en").mkdir()
+        with self.assertRaisesRegex(ValueError, "missing or empty"):
+            oct.new(self.root, dry_run=True)
+        self.assertFalse(self.log.exists())
+        self.log.write_bytes(b"2025-01-01T00:00:00Z aaaaaa\n")
+        for child in ("en/subdir", "terms", "provenance"):
+            with self.assertRaises(ValueError):
+                oct.new(self.root, directory=self.root / child, dry_run=True)
+        self.assertEqual({f.name for f in self.root.iterdir()}, {"en", "terms"})
+
     def test_simultaneous_creations(self):
         with ThreadPoolExecutor(4) as pool:
             results = list(pool.map(lambda lang: oct.new(self.root, lang=lang), ["en-GB", "ja-JP"] * 4))

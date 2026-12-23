@@ -196,6 +196,12 @@ fn preserve_history_even_when_the_rest_of_a_namespace_would_validate() -> Result
     let prior = "2026-01-01T00:00:00Z aaaaaa";
     let next = format!("{prior}\n2026-01-02T00:00:00Z bbbbbb\n");
     assignments::preserves(&next, prior)?;
+    assignments::preserves(&next.replace('\n', "\r\n"), prior)?;
+    assert!(assignments::preserves(&next, "").is_err());
+    assert!(assignments::preserves(&next, &next.replace('\n', "\r\n")).is_err());
+    assert!(assignments::preserves(next.trim_end(), &next).is_err());
+    assert!(assignments::preserves(&format!("{prior}0"), prior).is_err());
+    assert!(assignments::preserves(&format!("{prior}\rx"), prior).is_err());
     assert!(assignments::preserves("", prior).is_err());
     assert!(assignments::preserves(prior, &next).is_err());
     assert!(assignments::preserves(&next.replace("aaaaaa", "cccccc"), prior).is_err());

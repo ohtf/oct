@@ -126,11 +126,8 @@ impl Snapshot {
     pub fn load(root: &Path, baseline: Option<&Path>) -> Result<Self> {
         require_plain(root)?;
         let log = read_text(&root.join("terms"))?;
-        let assigned = assignments::parse(&log)?;
+        let assigned = assignments::checked_history(&log, baseline)?;
         ensure!(!assigned.is_empty(), "empty creation log");
-        if let Some(path) = baseline {
-            assignments::preserves(&log, &read_text(path)?)?;
-        }
         let mut files = BTreeMap::<String, BTreeMap<String, Vec<String>>>::new();
         let mut records = BTreeMap::<String, Record>::new();
         for path in entries(root)? {

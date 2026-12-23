@@ -88,6 +88,50 @@ fn dry_run_and_invalid_locale_cannot_write() -> Result<()> {
 }
 
 #[test]
+fn check_baseline_again_when_reserving_after_a_preview() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let baseline = dir.path().join("prior");
+    let root = dir.path().join("namespace");
+    let log = root.join("terms");
+    let original = "2025-01-01T00:00:00Z aaaaaa\n2025-01-02T00:00:00Z bbbbbb\n";
+    fs::write(&baseline, original)?;
+    let mut reserve = oct();
+    reserve
+        .args(["--format=json", "--terms"])
+        .arg(&root)
+        .args(["new", "--baseline-log"])
+        .arg(&baseline);
+    assert!(!reserve.output()?.status.success());
+    assert!(!root.exists());
+    fs::create_dir(&root)?;
+    fs::write(&log, original)?;
+    let preview = oct()
+        .arg("--terms")
+        .arg(&root)
+        .args(["new", "--dry-run", "--baseline-log"])
+        .arg(&baseline)
+        .output()?;
+    assert!(preview.status.success());
+    assert_eq!(fs::read_dir(&root)?.count(), 1);
+    let truncated = original.lines().next().unwrap();
+    fs::write(&log, truncated)?;
+    let rejected = reserve.output()?;
+    assert!(!rejected.status.success());
+    assert!(rejected.stdout.is_empty());
+    assert!(String::from_utf8(rejected.stderr)?.contains("previous assignments"));
+    assert!(!root.join("en-GB").exists());
+    assert_eq!(fs::read_to_string(&log)?, truncated);
+    fs::write(&log, original)?;
+    let accepted = reserve.output()?;
+    assert!(accepted.status.success());
+    let current = fs::read_to_string(log)?;
+    assert!(current.starts_with(original));
+    assert_eq!(current.lines().count(), 3);
+    assert_eq!(fs::read_to_string(baseline)?, original);
+    Ok(())
+}
+
+#[test]
 fn generated_completions_and_installation() -> Result<()> {
     for shell in ["bash", "zsh", "fish", "powershell", "elvish"] {
         let result = oct().args(["completions", shell]).output()?;

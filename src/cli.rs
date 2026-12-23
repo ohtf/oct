@@ -131,7 +131,12 @@ enum Command {
         language: String,
     },
     /// Permanently reserve an identifier and create an empty draft.
-    New(Drafts),
+    New {
+        #[command(flatten)]
+        drafts: Drafts,
+        #[command(flatten)]
+        data: Data,
+    },
     /// Print a blank provenance record, optionally with the draft's description hashes.
     Provenance {
         /// Identifier in the creation log. Does not change any files.
@@ -246,9 +251,11 @@ impl Cli {
                 let missing = snapshot.missing(language);
                 self.format.render(&missing, || missing.join("\n"))
             }
-            Command::New(drafts) => {
+            Command::New { drafts, data } => {
                 let target = drafts.directory(root);
+                let baseline = data.baseline_log.as_deref();
                 if self.dry_run {
+                    assignments::preview(root, &target, baseline)?;
                     return self.format.render(
                         &json!({"dry_run":true, "directory":target, "creation_log":root.join("terms")}),
                         || format!("Would reserve one identifier in {} and create a draft in {}",
@@ -259,7 +266,7 @@ impl Cli {
                     self.terms.is_some() || root.join("terms").is_file(),
                     "no creation log here; select a namespace explicitly with --terms"
                 );
-                let path = assignments::mint(root, &target)?;
+                let path = assignments::mint_with_baseline(root, &target, baseline)?;
                 let id = path
                     .file_stem()
                     .and_then(|s| s.to_str())

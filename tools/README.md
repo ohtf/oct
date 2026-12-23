@@ -23,7 +23,7 @@ Use `--terms PATH` to select a different namespace, then `OCT_TERMS` if no flag 
 | `oct completions install --shell zsh` | Create `~/.zfunc/_oct`. Put `fpath=(~/.zfunc $fpath)` before `compinit` in your shell setup. Omit `--shell` for detection, use `--dir PATH` for a different location or `--dry-run` to preview. Existing files and shell profiles are left alone. `oct completions bash` prints the script. Also supports fish, PowerShell and Elvish. |
 | `oct find --lang en-GB QUERY` | Validate, then match a substring of the identifier or any description. Return at most one hit per active concept in that exact language. Use `--include-inactive` for historical lookup. |
 | `oct missing --lang es-419` | List identifiers of active concepts without that language. No text is generated. |
-| `oct new --lang en-GB` | Permanently reserve an identifier and create an empty draft. `--directory PATH` changes the draft destination only. See the precautions below. |
+| `oct new --lang en-GB` | Permanently reserve an identifier and create an empty draft. `--directory PATH` changes the draft destination only. Supply `--baseline-log PATH` to check the previous assignments under the allocation lock. See the precautions below. |
 | `oct provenance [IDENTIFIER]` | Print a blank JSON record. An identifier supplies line hashes from the language files. Use `--adopted` for upstream fields or `--schema` for the JSON Schema. No file is changed. |
 | `oct resolve IDENTIFIER` | Validate, then return exactly one concept as JSON, including activity, all languages and full provenance. Requires an exact canonical identifier. Unknown identifiers are errors. Use `find` for search. |
 | `oct search QUERY` | Search identifiers and UTF-8 `.oct` draft text recursively without validating the namespace. |
@@ -40,7 +40,7 @@ Use `build --format json` for interchange. Keep identifiers as strings. The text
 Reserve an identifier only after human review and permission to proceed. Never use a patient record or an unreviewed candidate as input. To experiment, use `--terms` with a separate empty directory outside the public checkout. Tests use disposable namespaces.
 
 1. Check for existing meanings. Add translations to an existing identifier without minting again.
-2. Preview with `new --dry-run`. A real `new` creates the empty file and appends a UTC assignment under an exclusive lock. Writers must share a checkout and a filesystem supporting file locks. Independent clones need an integration check. Recover any failed reservation manually before retrying.
+2. For an existing namespace take a verified, separate copy of the last integrated log. Preview with `new --dry-run --baseline-log PATH`. The preview checks history and destination without locking or writing. Supply the same option on the real `new`. It checks again under an exclusive lock before creating the draft and appending a UTC assignment. The baseline must be a valid, non-empty byte prefix ending at a record boundary. Omit the option for a new disposable namespace. Writers must share a checkout and a filesystem supporting file locks. Independent clones need an integration check. Recover any failed reservation manually before retrying.
 3. The author supplies UTF-8 descriptions. The first line is preferred. Move any external draft to its language directory. Until it has wording and provenance, `validate` and `build` will fail.
 4. Run `provenance IDENTIFIER` or `provenance IDENTIFIER --adopted`. Review the output before saving `terms/provenance/IDENTIFIER.json`. Preserve any existing credits. Supply the activity flag and human evidence for the concept and each description. Use a separate `origin` on a credit when its source differs.
 5. Validate against the prior log. Inspect the diff for changed meaning, authorship, licensing and attribution. A successful build cannot verify these decisions.
@@ -59,6 +59,8 @@ python -c 'import oct_terminology as oct; print(oct.validate("terms"))'
 ```
 
 `s/test-python` builds and tests a temporary wheel, independent of any installed copy. Reinstall after Rust changes with `--force-reinstall`. `oct_terminology` calls the Rust library in process. `validate`, `build`, `find`, `missing`, `new`, `resolve`, `search` and `similar` take the namespace path first. `run("--terms", path, "provenance", "--schema")` exposes the full command surface. The functions return Python values and raise `ValueError` for rejected calls. The [conformance suite](../tests/conformance/README.md) exercises the binary and the bindings.
+
+`validate`, `build` and `new` accept `baseline_log=path`. Use `new(root, baseline_log=path, dry_run=True)` to preview.
 
 The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command also needs the installed bindings. It has no automatic route into the namespace.
 

@@ -57,16 +57,30 @@ pub fn parse(log: &str) -> Result<BTreeMap<String, String>> {
 }
 
 pub fn preserves(log: &str, baseline: &str) -> Result<()> {
+    ensure!(!baseline.is_empty(), "empty baseline creation log");
     parse(baseline)?;
-    let mut current = log.lines();
-    for (index, original) in baseline.lines().enumerate() {
-        ensure!(
-            current.next() == Some(original),
-            "creation log must preserve previous assignments (line {})",
-            index + 1
-        );
-    }
+    let suffix = log
+        .strip_prefix(baseline)
+        .context("creation log must preserve previous assignments byte for byte")?;
+    ensure!(
+        baseline.ends_with('\n')
+            || suffix.is_empty()
+            || suffix.starts_with('\n')
+            || suffix.starts_with("\r\n"),
+        "creation log must preserve previous assignments on separate lines"
+    );
     Ok(())
+}
+
+pub(crate) fn checked_history(
+    log: &str,
+    baseline: Option<&Path>,
+) -> Result<BTreeMap<String, String>> {
+    let assigned = parse(log)?;
+    if let Some(path) = baseline {
+        preserves(log, &crate::namespace::read_text(path)?)?;
+    }
+    Ok(assigned)
 }
 
 pub(crate) fn require_plain(path: &Path) -> Result<()> {
@@ -103,32 +117,36 @@ fn lock(root: &Path) -> Result<File> {
 }
 
 pub fn mint(root: &Path, target: &Path) -> Result<PathBuf> {
-    allocate(root, target, random_id)
+    mint_with_baseline(root, target, None)
 }
 
-fn allocate(
-    root: &Path,
-    target: &Path,
-    mut generate: impl FnMut() -> Result<String>,
-) -> Result<PathBuf> {
+/// Compare history under the same lock as the assignment. A preview cannot replace this check.
+pub fn mint_with_baseline(root: &Path, target: &Path, baseline: Option<&Path>) -> Result<PathBuf> {
+    allocate(root, target, baseline, random_id)
+}
+
+fn history(root: &Path, baseline: Option<&Path>) -> Result<(String, BTreeMap<String, String>)> {
     require_plain(root)?;
-    require_plain(target)?;
-    fs::create_dir_all(root)?;
-    let _lock = lock(root)?;
-    let log = root.join("terms");
-    require_plain(&log)?;
-    let previous = match fs::read_to_string(&log) {
-        Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(e) => return Err(e).context("cannot read creation log as UTF-8"),
+    let path = root.join("terms");
+    require_plain(&path)?;
+    let previous = if baseline.is_none() && !path.try_exists()? {
+        String::new()
+    } else {
+        crate::namespace::read_text(&path)?
     };
-    let assigned = parse(&previous)?;
+    let assigned = checked_history(&previous, baseline)?;
+    Ok((previous, assigned))
+}
+
+fn directories(root: &Path, empty_history: bool) -> Result<Vec<PathBuf>> {
     let mut locales = Vec::new();
+    if !root.try_exists()? {
+        return Ok(locales);
+    }
     for entry in fs::read_dir(root)? {
         let entry = entry?;
         ensure!(
-            !previous.is_empty()
-                || matches!(entry.file_name().to_str(), Some(".mint.lock" | "terms")),
+            !empty_history || matches!(entry.file_name().to_str(), Some(".mint.lock" | "terms")),
             "missing or empty creation log in non-empty namespace; recover its history before minting"
         );
         let kind = entry.file_type()?;
@@ -141,10 +159,12 @@ fn allocate(
             locales.push(entry.path());
         }
     }
-    // A custom external draft directory is supported. Inside the namespace
-    // only a locale directory can contain descriptions. Check before creating it.
-    let absolute_root = root.canonicalize()?;
-    let mut ancestor = target;
+    Ok(locales)
+}
+
+fn resolve_directory(path: &Path) -> Result<PathBuf> {
+    require_plain(path)?;
+    let mut ancestor = path;
     while !ancestor.as_os_str().is_empty() && !ancestor.try_exists()? {
         ancestor = ancestor.parent().context("invalid draft directory")?;
     }
@@ -153,14 +173,22 @@ fn allocate(
     } else {
         ancestor
     };
-    let suffix = target.strip_prefix(ancestor)?;
+    ensure!(existing.is_dir(), "expected an existing parent directory");
+    let suffix = path.strip_prefix(ancestor)?;
     ensure!(
         !suffix
             .components()
             .any(|c| c == std::path::Component::ParentDir),
         "avoid parent traversal through a missing draft directory"
     );
-    let resolved = existing.canonicalize()?.join(suffix);
+    Ok(existing.canonicalize()?.join(suffix))
+}
+
+// A custom external draft directory is supported. Inside the namespace
+// only a locale directory can contain descriptions.
+fn check_target(root: &Path, target: &Path) -> Result<()> {
+    let absolute_root = resolve_directory(root)?;
+    let resolved = resolve_directory(target)?;
     if let Ok(relative) = resolved.strip_prefix(&absolute_root) {
         ensure!(
             relative.components().count() == 1
@@ -170,6 +198,30 @@ fn allocate(
             "use one locale directory inside the namespace, or a separate draft directory"
         );
     }
+    Ok(())
+}
+
+pub(crate) fn preview(root: &Path, target: &Path, baseline: Option<&Path>) -> Result<()> {
+    let (previous, _) = history(root, baseline)?;
+    directories(root, previous.is_empty())?;
+    check_target(root, target)
+}
+
+fn allocate(
+    root: &Path,
+    target: &Path,
+    baseline: Option<&Path>,
+    mut generate: impl FnMut() -> Result<String>,
+) -> Result<PathBuf> {
+    require_plain(root)?;
+    if baseline.is_none() {
+        fs::create_dir_all(root)?;
+    }
+    let _lock = lock(root)?;
+    let log = root.join("terms");
+    let (previous, assigned) = history(root, baseline)?;
+    let locales = directories(root, previous.is_empty())?;
+    check_target(root, target)?;
     fs::create_dir_all(target)?;
     let mut writer = OpenOptions::new().create(true).append(true).open(log)?;
     let separator = if previous.is_empty() || previous.ends_with('\n') {
@@ -237,7 +289,7 @@ mod tests {
         fs::write(custom.join("cccccc.oct"), "keep")?;
         fs::write(root.join("provenance/dddddd.json"), "{}")?;
         let mut ids = ["aaaaaa", "bbbbbb", "cccccc", "dddddd", "eeeeee"].into_iter();
-        let created = allocate(&root, &custom, || Ok(ids.next().unwrap().to_owned()))?;
+        let created = allocate(&root, &custom, None, || Ok(ids.next().unwrap().to_owned()))?;
         assert_eq!(created, custom.join("eeeeee.oct"));
         assert_eq!(fs::read_to_string(custom.join("cccccc.oct"))?, "keep");
         assert_eq!(parse(&fs::read_to_string(root.join("terms"))?)?.len(), 2);
@@ -254,7 +306,7 @@ mod tests {
             std::thread::spawn(move || {
                 let mut ids = ["aaaaaa", "bbbbbb"].into_iter();
                 start.wait();
-                allocate(&root, &root.join(language), || {
+                allocate(&root, &root.join(language), None, || {
                     Ok(ids.next().unwrap().to_owned())
                 })
             })
@@ -277,7 +329,7 @@ mod tests {
         fs::write(root.path().join("terms"), old)?;
         let target = root.path().join("en");
         let mut count = 0;
-        let result = allocate(root.path(), &target, || {
+        let result = allocate(root.path(), &target, None, || {
             count += 1;
             Ok("aaaaaa".into())
         });

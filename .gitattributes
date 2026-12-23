@@ -3,3 +3,5 @@
 # The registry examples pin the exact checkout bytes, including final LF.
 tests/conformance/codelists/*.codelist text eol=lf
 tests/conformance/registry/*.json text eol=lf
+# NS003: never translate the bytes of an existing assignment log on add or checkout.
+terms/terms -text

@@ -47,7 +47,7 @@ The report gives SHA-256 of each exact log (`log_sha256`) and each `build --form
 - Each changed description has a language, one-based position and `wording` (`added`, `removed`, `replaced` or `unchanged`). Position 1 is preferred. A change in order can replace several positions. `origin_changed` here compares the evidence for this position, including whether it inherits the concept origin. Adding or removing a position changes its evidence.
 - For a new or replaced active description and on reactivation, `previous_identifiers` lists other assignments that had the same [folded spelling](../spec/standard.md#identity-and-descriptions) in that language in the earlier directory. This includes inactive assignments. Earlier releases, synonyms and other languages still need checking.
 
-Review both complete records with `resolve` and inspect the Git diff. The comparison ignores JSON formatting and description line endings. It cannot detect a change of intended meaning with no change to the records. A successful comparison, even with no changes, provides no clinical or rights decision. The [R12 hold](../spec/contributions.md#current-enforcement) remains in force.
+Review both complete records with `resolve` and inspect the Git diff. The comparison ignores JSON formatting and description line endings. The [private Git review](../spec/contributions.md#rehearse-review-of-the-integrated-revision) includes those differences, checks the two parents of a merge and assigns independent checks. Neither tool can detect a change of intended meaning with no change to the records. A successful comparison provides no clinical or rights decision. The [R12 hold](../spec/contributions.md#current-enforcement) remains in force.
 
 ## Working with a draft
 
@@ -76,7 +76,7 @@ python -c 'import oct_terminology as oct; print(oct.validate("terms"))'
 
 `validate`, `build` and `new` accept `baseline_log=path`. Use `new(root, baseline_log=path, dry_run=True)` to preview.
 
-The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command and the [original authoring checks](../spec/authoring.md) also need the installed bindings. Neither has an automatic route into the namespace.
+The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command, [original authoring checks](../spec/authoring.md) and `revision` command also need the installed bindings. None has an automatic route into the namespace.
 
 ## Dependency choices
 

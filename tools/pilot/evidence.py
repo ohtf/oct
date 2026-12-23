@@ -83,7 +83,7 @@ class Archive:
         self.root = root
         self.used = set(reserved)
 
-    def check(self, value: str) -> None:
+    def check(self, value: str) -> Path:
         forms.check_digest(value)
         if value in self.used:
             raise ValueError("use distinct original documents for statements and signed reviews")
@@ -94,6 +94,7 @@ class Archive:
                 or releases.digest(path) != value):
             raise ValueError("missing, empty or changed evidence document")
         self.used.add(value)
+        return path
 
 
 def statements(folder: Path, packets: dict, archive: Archive) -> dict:

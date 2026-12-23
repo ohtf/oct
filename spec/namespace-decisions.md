@@ -61,7 +61,7 @@ The tool restores both joined fixtures to profile 1 and checks every restored fi
 | Alternative wording and the evidence for that same position | 5 | 0 |
 | Incompatible changes to the same line or two versions of the same new language | 9 | 9 |
 
-The 50 clean results per indented layout all matched the expected bytes. The five simultaneous changes to an alternative and its evidence could silently attribute a new description to a source that supplied different wording. The [test](../tests/test_layouts.py) confirms that the combined credit hash validates and [revision comparison](../tools/README.md#reviewing-a-revision) flags both changes. Require review of the integrated revision, including translations, origin and activity. Conflict counts from this fixed set cannot predict real editing rates.
+The 50 clean results per indented layout all matched the expected bytes. The five simultaneous changes to an alternative and its evidence could silently attribute a new description to a source that supplied different wording. The [test](../tests/test_layouts.py) confirms that the combined credit hash validates and [revision comparison](../tools/README.md#reviewing-a-revision) flags both changes. Require [review of the integrated revision](contributions.md#rehearse-review-of-the-integrated-revision), including translations, origin and activity. Conflict counts from this fixed set cannot predict real editing rates.
 
 ```bash
 python3.13 -m tools.compare_layouts

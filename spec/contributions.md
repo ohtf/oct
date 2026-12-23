@@ -15,7 +15,7 @@ Proposed wording for contributors:
 
 > I submit my own software under Apache-2.0 and my own descriptions, other terminology data and documentation under CC-BY-4.0. I retain my copyright. I have authority to contribute on these terms, including any employer permission needed. I have identified other people's material, its source and the terms under which it may be used. I have recorded what changed and how to credit it. I have supplied no patient data or AI-generated clinical material.
 
-This is draft wording for discussion. It does not vary the [DCO](https://developercertificate.org/), amend existing licences or bind previous contributors. Preserve third-party rights and notices separately. Do not suggest that authorisation to inspect, analyse or map a source includes permission to redistribute it.
+This is draft wording for discussion. It does not vary the [DCO](https://developercertificate.org/), amend existing licences or bind previous contributors. Preserve third-party rights and notices separately. Do not suggest that authorisation to inspect, analyse or map a source includes permission to redistribute it. Disclose [model assistance](model-evidence.md) in tools and upstream production, including selection, filtering, translation and editing. Investigate any uncertain origin before accepting a declaration.
 
 ## Before making text public
 

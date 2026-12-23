@@ -23,7 +23,7 @@ This file is the entry point for AI coding agents. Read it before changing anyth
 ## Core invariants
 
 - **Identifiers are permanent.** Once assigned, a concept identifier is never reused for a different concept and never deleted (NS003). Inactive concepts are marked inactive, not removed.
-- **No AI/LLM-generated clinical content.** LLMs and agents may orchestrate, map, de-duplicate, gap-analyse, translate-suggest, and lint - but must never be the *source* of a concept or description. Clinical content traces to a licence-compatible human source with recorded provenance. See [spec/populating-the-initial-release.md](spec/populating-the-initial-release.md).
+- **No AI/LLM-generated clinical content.** Never supply a concept, description, rewrite or translation. Keep model suggestions and comparison results out of independent selection, briefs, writing and decisions. Agents may help with software, documentation and authorised research. Use reproducible rules to flag gaps and route existing source wording for separate human review. See [the population plan](spec/populating-the-initial-release.md) and [model evidence proposal](spec/model-evidence.md).
 - **Namespace and ontology layers stay separate.** Do not fold hierarchy into the namespace.
 - **All terminology files are UTF-8.**
 - **The licensing split is deliberate.** Code is Apache-2.0, data/docs are CC-BY-4.0. This intentionally diverges from the house default (AGPL + CC-BY-SA) because copyleft/share-alike would obstruct embedding a terminology in clinical systems. Do not "correct" it - see `spec/queries.md` `Q-GOV-1`.
@@ -60,7 +60,7 @@ For changes to `terms/`, also run `git show main:terms/terms > .private/previous
 ## Assurance
 
 - Review the diff and run the applicable checks after agent changes; a green build is not evidence a terminology decision is correct.
-- Terminology content is high-consequence: validate provenance and licence compatibility against an authoritative human source, never against model output. External content contributions need the `R12` Contributor Covenant/CLA gate before merge.
+- Terminology content is high-consequence: validate provenance and licence compatibility against an authoritative human source, never against model output. Keep the [R12 content hold](spec/contributions.md#current-enforcement). The Contributor Covenant covers conduct. A DCO sign-off alone cannot clear content.
 
 ## Governance and announcements
 

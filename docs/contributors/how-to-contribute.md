@@ -20,7 +20,9 @@ Check the `Signed-off-by` line. Push your branch to your fork and open a pull re
 
 ## Review clinical evidence
 
-Each concept needs an origin and a credit for every language and description under [R5](https://github.com/ohtf/oct/blob/main/spec/standard.md#provenance-register). An original contribution needs a human author and evidence of independent work. For adopted content, verify the release, file checksum, precise field, authorship, modifications, rights to adapt and redistribute, and attribution. Check translations separately. AI-generated clinical wording is prohibited, including rewrites and translations.
+Each concept needs an origin and a credit for every language and description under [R5](https://github.com/ohtf/oct/blob/main/spec/standard.md#provenance-register). For adopted content, verify the release, file checksum, precise field, authorship, modifications, rights to adapt and redistribute, and attribution. Check translations separately.
+
+AI-generated clinical content is prohibited, including rewrites and translations. For original work, document how people chose the meanings and wrote the descriptions independently. Keep model suggestions, comparison lists and evaluation tasks away from the people choosing or writing content. Stop and report any unexpected input privately. See the [population plan](https://github.com/ohtf/oct/blob/main/spec/populating-the-initial-release.md).
 
 Check the meaning, distinguishing qualifiers, ambiguity and existing identifiers independently. Obtain bilingual review where needed. Keep prior assignments, including inactive ones. Do not reserve a new identifier while evidence is incomplete. A DCO sign-off or a passing validator cannot establish clinical correctness. Keep [review forms](https://github.com/ohtf/oct/blob/main/spec/pilot.md#record-the-first-500-reviews) out of Git.
 

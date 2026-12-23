@@ -7,7 +7,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 1. [standard.md](standard.md) - the normative specification: what a concept is, the identifier scheme, and the namespace/hierarchy separation. Requirements carry stable codes (`NS001` etc.).
 2. [ubiquitous-language.md](ubiquitous-language.md) - the canonical vocabulary. Use these exact terms in code, CLI, docs, and discussion.
 3. [roadmap.md](roadmap.md) - what is built, in progress, and planned, with stable `R<n>` item codes.
-4. [populating-the-initial-release.md](populating-the-initial-release.md) - how the first tranche of terminology is sourced without infringing anyone's copyright.
+4. [populating-the-initial-release.md](populating-the-initial-release.md) - how to investigate rights and human authorship separately for adoption and independent writing.
 5. [queries.md](queries.md) - open questions awaiting a human decision (the RFCs).
 6. [snomed-convergence.md](snomed-convergence.md) - strategic notes on the SNOMED GPS release and a possible SNOMED-official namespace + codelists + registry effort, and what `oct` should build that holds value on either path.
 7. [registry.md](registry.md) - R14 registry design, release and withdrawal rules, dependency resolution and a tested example lockfile.
@@ -36,6 +36,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 30. [mesh.md](mesh.md) - what ten English MeSH editions add to the spelling comparisons and which frequent matches lose uniqueness.
 31. [publication.md](publication.md) - how to check permissions, notices, denominators and what a reader could infer from several reports together.
 32. [clean-room.md](clean-room.md) - how to document independent selection, isolate each writer's commission and reconcile signed returns before review.
+33. [model-evidence.md](model-evidence.md) - limits on AI assistance, evidence for indirect training inputs and a proposed non-clinical test of provenance.
 
 ## How this folder relates to the rest of the repo
 

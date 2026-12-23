@@ -30,6 +30,7 @@ The [experimental profile](standard.md#3-concept-representation) tests separate 
 - **Q-POP-3** - Where CTV3 is adopted, is that acknowledged as an "adopt" path distinct from the clean-room crowdsourced content, so the clean-room claim remains precise?
 - **Q-POP-4** - Should the [provenance register](standard.md#provenance-register) admit documented public-domain material such as the [NLM-created RxNorm names](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html)? Agree what to record for the jurisdiction, rights basis, attribution, currency and upstream exceptions. The provisional list excludes this case. Human authorship and clinical suitability need separate evidence.
 - **Q-POP-5** - Will OHTF require the [proposed clean-room record](clean-room.md) for original work? Agree the boundary, prior exposure and recusal criteria, independent roles, signatures, storage, access monitoring, retention and response to a suspected breach. Define what claim the evidence can support.
+- **Q-POP-6** - Should OHTF investigate [model provenance](model-evidence.md) in an isolated non-clinical experiment? Decide which influences to exclude and who can verify them. Any change to the prohibition on model-authored clinical content needs a separate, explicit decision about the exact use, evidence, rights, attribution and safety.
 
 ## Licensing and governance (`Q-GOV-*`)
 

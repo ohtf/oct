@@ -21,7 +21,7 @@ The [private tool](../tools/pilot/clean_room.py) checks the consistency of the r
 | Subsequent evidence and pair reviewers | After both first assessments and any adjudication, check evidence and potential duplicates, including those outside each batch. Preserve holds. No feedback of source material to writers. |
 | Outside teams | Keep adoption, comparator research, model experiments and clinical evaluation separate from the above. Separate operations, storage, personnel and permissions for each. No list, location in a list, individual score, example, negative result or suggestion goes back to the commission. |
 
-The project lead and OHTF need to agree scope, oversight, the [model policy](populating-the-initial-release.md), terms for contributions, safety responsibilities, record retention, dispute handling and access before involving anyone. A clinical brief must come from independent humans. This document, the analysis, repository history, model output and study tasks are **not** sources for that brief.
+The project lead and OHTF need to agree scope, oversight, the [limits on model assistance](model-evidence.md), terms for contributions, safety responsibilities, record retention, dispute handling and access before involving anyone. A clinical brief must come from independent humans. This document, the analysis, repository history, model output and study tasks are **not** sources for that brief.
 
 ### Set the boundary before choosing content
 

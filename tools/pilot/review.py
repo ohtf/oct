@@ -96,6 +96,8 @@ class Assessment:
     active: int
     rework: int
     wait: int
+    authorship_url: str = ""
+    rights_url: str = ""
 
     @property
     def disposition(self) -> tuple[str, str, str]:
@@ -105,7 +107,8 @@ class Assessment:
 def timed(row: dict, decision: str, reason: str = "", related_key: str = "") -> Assessment:
     return Assessment(alias(row["person"]), decision, reason, related_key,
                       seconds(row["active_seconds"], positive=True),
-                      seconds(row["rework_seconds"]), seconds(row["wait_seconds"]))
+                      seconds(row["rework_seconds"]), seconds(row["wait_seconds"]),
+                      row.get("authorship_url", ""), row.get("rights_url", ""))
 
 
 def assessment(row: dict, known: set[str]) -> Assessment | None:
@@ -198,13 +201,18 @@ def projection(population: Counter, sample: Counter, results: dict[str, Counter]
     }
 
 
-def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: str | None = None) -> dict:
-    folder = releases.private_folder(directory, name, create=False)
-    selected = verified(folder, pool)
+def assessments(folder: Path, selected: list[sources.Candidate], pool: list[sources.Candidate]) -> dict:
     checksum = releases.digest(folder / "manifest.json")
     keys = {c.key for c in selected}
     known = {c.key for c in pool}
     forms = {r: read_form(folder / f"{r}.tsv", keys, checksum, known) for r in ROLES}
+    return {k: {r: form[k] for r, form in forms.items() if k in form} for k in keys}
+
+
+def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: str | None = None) -> dict:
+    folder = releases.private_folder(directory, name, create=False)
+    selected = verified(folder, pool)
+    by_key = assessments(folder, selected, pool)
     totals = Counter()
     by_source = defaultdict(Counter)
     effort = defaultdict(Counter)
@@ -213,7 +221,7 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
     duplicate_targets = {}
     proposed = Counter()
     for i, candidate in enumerate(selected, 1):
-        votes = {r: form[candidate.key] for r, form in forms.items() if candidate.key in form}
+        votes = by_key[candidate.key]
         try:
             state, disputed = resolve(votes)
         except ValueError as exc:
@@ -244,7 +252,7 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
         by_source[candidate.source][state] += 1
         routing.append({
             "key": candidate.key, "state": state,
-            "awaiting": [role for role in ROLES[:2] if candidate.key not in forms[role]]
+            "awaiting": [role for role in ROLES[:2] if role not in by_key[candidate.key]]
                 if state == "pending" else (["adjudicator"] if state == "needs_adjudication" else []),
         })
     if route is not None:

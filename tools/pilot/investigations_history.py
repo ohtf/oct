@@ -43,19 +43,27 @@ def check_obi(path: Path, day: str | None) -> None:
         raise ValueError("check OBI file and version")
 
 
-def read_series(paths: dict[releases.Asset, Path], tracked: dict[str, str]) -> tuple[dict[str, Series], Exclusions]:
-    obi, ncit, exclusions = {}, {}, {}
-    for day, (published, edited) in sorted(releases.OBI_SERIES.items()):
-        check_obi(paths[published], day)
-        check_obi(paths[edited], None)
-        obi[day] = inv.obi_records(paths[published], paths[edited])
+def read_ncit(paths: dict[releases.Asset, Path], tracked: dict[str, str]) -> tuple[Series, Exclusions]:
+    ncit, exclusions = {}, {}
     for day, (version, asset) in sorted(releases.NCIT_SERIES.items()):
         with ZipFile(paths[asset]) as z:
             if z.namelist() != ["Thesaurus.owl"]:
                 raise ValueError("expected one asserted NCI file")
             with z.open("Thesaurus.owl") as stream:
                 ncit[day], exclusions[day] = inv.ncit_screen(stream, version, tracked)
-    if not all((*obi.values(), *ncit.values())):
+    if not ncit or not all(ncit.values()):
+        raise ValueError("empty NCI selection")
+    return ncit, exclusions
+
+
+def read_series(paths: dict[releases.Asset, Path], tracked: dict[str, str]) -> tuple[dict[str, Series], Exclusions]:
+    obi = {}
+    for day, (published, edited) in sorted(releases.OBI_SERIES.items()):
+        check_obi(paths[published], day)
+        check_obi(paths[edited], None)
+        obi[day] = inv.obi_records(paths[published], paths[edited])
+    ncit, exclusions = read_ncit(paths, tracked)
+    if not obi or not all(obi.values()):
         raise ValueError("empty investigations selection")
     return {"OBI": obi, "NCIT": ncit}, exclusions
 

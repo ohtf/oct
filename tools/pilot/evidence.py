@@ -1,0 +1,247 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+"""R1/R12: match archived authorship and rights statements to exact sampled fields."""
+
+import hashlib
+import json
+from collections import Counter, defaultdict
+from dataclasses import asdict
+from datetime import date
+from pathlib import Path
+
+from . import forms, investigations_history, releases, review, sources
+
+STATEMENT = ("purpose", "issuer", "issued", "scope_sha256", "applies_to", "url", "statement_sha256")
+FIXED = ("key", "description_sha256", "scope_sha256")
+RESPONSE = ("person", "reviewed", "decision", "reason", "authorship_sha256", "rights_sha256", "review_sha256",
+            "active_seconds", "rework_seconds", "wait_seconds")
+PURPOSES = ("authorship", "rights")
+HOLDS = {"authorship", "rights", "third_party", "exceptions", "uncertain"}
+LIMIT = 4 * 1024 * 1024
+SCOPE = "Private evidence inventory only. No verification of authority, clinical judgement, adoption or assignment."
+
+
+def encode(item: dict) -> bytes:
+    return (json.dumps(item, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode()
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def day(value: str) -> date:
+    result = date.fromisoformat(value)
+    if value != result.isoformat() or result > date.today():
+        raise ValueError("use an actual date in YYYY-MM-DD format")
+    return result
+
+
+def scopes(directory: Path, original: Path, selected: list[sources.Candidate]) -> dict:
+    """No clinical wording in the new files. Keep each source and language separate."""
+    manifest = releases.regular(original / "manifest.json").read_bytes()
+    retrieved = json.loads(manifest)["retrieved"]
+    packets = {}
+    for name in sorted({c.source for c in selected}):
+        source = sources.ALL_SOURCES[name]
+        subset = [c for c in selected if c.source == name]
+        notices = defaultdict(dict)
+        extra = {}
+        if name == "NCIT":
+            assets = {asset: asset.checked(directory) for _, asset in releases.NCIT_SERIES.values()}
+            extra = {a.filename: a.sha256 for a in assets}
+            tracked = {c.source_id: c.description for c in subset}
+            series, excluded = investigations_history.read_ncit(assets, tracked)
+            earliest = max(series)
+            if (releases.NCIT_SERIES[earliest] != (source.release, source.asset)
+                    or any(k not in series[earliest] or series[earliest][k].name != text for k, text in tracked.items())):
+                raise ValueError("NCI selection differs from the current release")
+            for edition, entries in excluded.items():
+                for code, entry in entries.items():
+                    if entry.same_text_elements:
+                        notices[code][edition] = list(entry.same_text_elements)
+        elif name == "ORPHA" and source.release == "July 2026":
+            earliest = "2026-07-01"  # Published month, not the earlier XML extraction date.
+        else:
+            earliest = source.release.removeprefix("v")
+        if day(retrieved) < day(earliest):
+            raise ValueError("retrieval predates this source")
+        packets[name] = {
+            "schema": 1, "scope": SCOPE, "source": name, "release": asdict(source), "earliest": earliest,
+            "retrieved": retrieved, "review_manifest_sha256": digest(manifest), "additional_checks": extra,
+            "rows": [{
+                "key": c.key, "description_sha256": digest(c.description.encode()), "atom": c.atom, "kind": c.kind,
+                "earlier_external_wording_annotations": notices[c.source_id],
+            } for c in subset],
+        }
+    return packets
+
+
+class Archive:
+    """Read only the digest-named bytes requested by the custodian. Never parse a document or follow a URL."""
+
+    def __init__(self, root: Path | None, reserved: set[str]):
+        self.root = root
+        self.used = set(reserved)
+
+    def check(self, value: str) -> None:
+        forms.check_digest(value)
+        if value in self.used:
+            raise ValueError("use distinct original documents for statements and signed reviews")
+        if self.root is None or self.root.is_symlink() or not self.root.is_dir():
+            raise ValueError("provide the independent evidence directory with --archive")
+        path = self.root / value
+        if (path.is_symlink() or not path.is_file() or not path.stat().st_size
+                or releases.digest(path) != value):
+            raise ValueError("missing, empty or changed evidence document")
+        self.used.add(value)
+
+
+def statements(folder: Path, packets: dict, archive: Archive) -> dict:
+    by_digest = {digest(encode(p)): p for p in packets.values()}
+    records = {}
+    for n, row in enumerate(forms.read(folder / "statements.tsv", STATEMENT, limit=LIMIT), 2):
+        try:
+            packet = by_digest.get(row["scope_sha256"])
+            if not packet or row["purpose"] not in {*PURPOSES, "both"}:
+                raise ValueError("unknown scope or invalid purpose")
+            if row["applies_to"] != "field" and not any(r["key"] == row["applies_to"] for r in packet["rows"]):
+                raise ValueError("expected field or an exact key in this source selection")
+            forms.alias(row["issuer"])
+            if day(row["issued"]) < day(packet["earliest"]):
+                raise ValueError("statement predates the source")
+            review.evidence(row["url"])
+            archive.check(row["statement_sha256"])
+            records[row["statement_sha256"]] = row
+        except ValueError as exc:
+            raise ValueError(f"statements.tsv:{n}: {exc}") from exc
+    return records
+
+
+def check_row(row: dict, records: dict, archive: Archive, retrieved: date, individual: bool,
+              votes: dict[str, review.Assessment]) -> tuple[dict, review.Assessment | None]:
+    if not any(row[f] for f in RESPONSE):
+        return {}, None
+    decision, reason = row["decision"], row["reason"]
+    if not ((decision == "hold" and reason in HOLDS) or (decision == "recorded" and reason == "checked")):
+        raise ValueError("expected recorded/checked or a hold reason")
+    signed = day(row["reviewed"])
+    entry = review.timed(row, decision, reason)
+    if signed < retrieved or entry.person in {v.person for v in votes.values()}:
+        raise ValueError("review predates retrieval or overlaps a clinical role")
+    links = {}
+    for purpose in PURPOSES:
+        reference = row[purpose + "_sha256"]
+        if not reference and decision == "hold":
+            continue
+        record = records.get(reference)
+        if not record or record["purpose"] not in {purpose, "both"} or record["scope_sha256"] != row["scope_sha256"]:
+            raise ValueError("missing statement or wrong purpose or source")
+        if record["issuer"] == entry.person or day(record["issued"]) > signed:
+            raise ValueError("issuer conflict or review predates statement")
+        if record["applies_to"] != row["key"] and (individual or record["applies_to"] != "field"):
+            raise ValueError("an individual statement for this exact row is required")
+        links[purpose] = record["url"]
+    archive.check(row["review_sha256"])
+    return links, entry
+
+
+def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
+        archive: Path | None = None, expect: str | None = None) -> dict:
+    prepare = action == "prepare"
+    if action not in {"prepare", "check"} or (prepare and (archive is not None or expect is not None)):
+        raise ValueError("use --archive and --expect only when checking a batch")
+    if batch == queue:
+        raise ValueError("use a separate evidence batch")
+    original = releases.private_folder(directory, queue, create=False)
+    originals = [original / "manifest.json", original / "candidates.jsonl",
+                 *(original / f"{role}.tsv" for role in review.ROLES)]
+    before = forms.fingerprint(directory, originals)
+    candidates = sources.harvest(directory, pool)
+    selected = review.verified(original, candidates)
+    if len(selected) > 1000:
+        raise ValueError("use a bounded sample of at most 1,000 rows")
+    packets = scopes(directory, original, selected)
+    fixed, individual, paths = [], set(), []
+    folder = releases.private_folder(directory, batch, create=prepare)
+    for prefix, packet in packets.items():
+        path = folder / f"{prefix.lower()}.json"
+        raw = encode(packet)
+        if prepare:
+            with path.open("xb") as stream:
+                stream.write(raw)
+        checksum = digest(raw)
+        if releases.digest(releases.regular(path)) != checksum:
+            raise ValueError("source scope differs from the verified projection")
+        paths.append(path)
+        for item in packet["rows"]:
+            fixed.append({"key": item["key"], "description_sha256": item["description_sha256"],
+                          "scope_sha256": checksum})
+            if item["earlier_external_wording_annotations"]:
+                individual.add(item["key"])
+    summary = {
+        "scope": SCOPE, "sampled": len(selected), "individual_statements_required": len(individual),
+        "by_source": {s: len(packet["rows"]) for s, packet in packets.items()},
+        "public_domain_question_open": sum(c.source == "RXNORM" for c in selected),
+    }
+    if before != forms.fingerprint(directory, originals):
+        raise ValueError("source review changed while preparing evidence")
+    checks = folder / "checks.tsv"
+    if prepare:
+        forms.write(folder / "statements.tsv", STATEMENT, [])
+        forms.write(checks, FIXED + RESPONSE, fixed)
+        return summary
+
+    inputs = [*paths, folder / "statements.tsv", checks, *originals]
+    fingerprint = forms.fingerprint(directory, inputs)
+    if expect is not None and fingerprint != expect:
+        raise ValueError("evidence or review inputs differ from the retained fingerprint")
+    reserved = {releases.digest(path) for path in inputs} | {row["description_sha256"] for row in fixed}
+    reserved.update(a.sha256 for assets in releases.GROUPS.values() for a in assets)
+    docs = Archive(archive, reserved)
+    records = statements(folder, packets, docs)
+    votes = review.assessments(original, selected, candidates)
+    states, reasons, proposals, effort = Counter(), Counter(), Counter(), Counter()
+    by_source = defaultdict(Counter)
+    for i, row in enumerate(forms.matched(checks, FIXED + RESPONSE, fixed, limit=LIMIT), 2):
+        key = row["key"]
+        prefix = key.partition(":")[0]
+        try:
+            review.resolve(votes[key])
+            links, entry = check_row(row, records, docs, day(packets[prefix]["retrieved"]), key in individual, votes[key])
+        except ValueError as exc:
+            raise ValueError(f"checks.tsv:{i}: {exc}") from exc
+        state = entry.decision if entry else "pending"
+        states[state] += 1
+        by_source[prefix][state] += 1
+        if entry:
+            reasons[entry.reason] += 1
+            effort.update(active_seconds=entry.active, rework_seconds=entry.rework, wait_seconds=entry.wait)
+        for vote in votes[key].values():
+            if vote.decision == "propose":
+                if state != "recorded":
+                    proposals["without_record"] += 1
+                elif (vote.authorship_url, vote.rights_url) != (links["authorship"], links["rights"]):
+                    proposals["different_references"] += 1
+                else:
+                    proposals["same_references"] += 1
+    if fingerprint != forms.fingerprint(directory, inputs):
+        raise ValueError("inputs changed during the check")
+    return {
+        **summary, "inputs_sha256": fingerprint, "statements": len(records), "states": states,
+        "states_by_source": dict(by_source), "reasons": reasons, "additional_effort": effort,
+        "additional_person_hours": (effort["active_seconds"] + effort["rework_seconds"]) / 3600,
+        "individual_propose_votes": proposals,
+    }
+
+
+def register(commands) -> None:
+    cmd = commands.add_parser("evidence", help="Inventory authorship and rights records for a private review")
+    cmd.add_argument("action", choices=("prepare", "check"))
+    cmd.add_argument("queue", help="Existing private review name")
+    cmd.add_argument("batch", help="Separate private evidence batch name")
+    cmd.add_argument("--pool", choices=sources.POOLS, default="initial")
+    cmd.add_argument("--archive", type=Path, help="Read-only directory of digest-named evidence documents")
+    cmd.add_argument("--expect", help="Independently retained inputs_sha256 from a previous check")
+    cmd.set_defaults(run=lambda args: run(releases.workspace(), args.action, args.queue, args.batch, args.pool,
+                                           archive=args.archive.expanduser() if args.archive else None,
+                                           expect=args.expect))

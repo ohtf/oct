@@ -47,7 +47,7 @@ See [snomed-convergence.md](snomed-convergence.md) for the strategic context: th
 
 ## Governance / content
 
-- [~] **R12 - Contributor Covenant / CLA** - [DCO and terminology evidence proposal](contributions.md), reviewer checklist and interim CI hold in place. Project lead and OHTF decision pending (Q-GOV-5), including for existing proposals such as GitHub #24.
+- [~] **R12 - Contributor Covenant / CLA** - [DCO and terminology evidence proposal](contributions.md), [private evidence inventory](pilot.md#check-authorship-and-rights-against-the-sample), reviewer checklist and interim CI hold in place. Project lead and OHTF decision pending (Q-GOV-5), including for existing proposals such as GitHub #24.
 
 ## House-Style Audit
 

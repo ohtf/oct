@@ -163,6 +163,8 @@ Test the model on the first 30 commissioned slots. Under these assumptions they 
 
 The two [samples](pilot.md) deliberately oversample small sources. Check `review` for missing assessments, holds, unresolved disputes, active time, rework and delay. `plan QUEUE` rechecks the original source files, queue and returned forms. `review.projected_full_pool` in its output stays `null` until every source is sampled and all rows have a disposition. The first 500 and the separate 250 were still pending on 23 December 2026.
 
+Time the [separate authorship and rights checks](pilot.md#check-authorship-and-rights-against-the-sample) in addition to these estimates. `additional_person_hours` includes active time and rework, excluding waiting. A single statement may cover many rows. Separate the time to obtain and assess the statement from the cost of checking each row for exceptions. Do not count an hour again if it is already in a clinical review.
+
 For a completed review the projection multiplies each source's mean time per sampled row in each role by that source's full population. It includes rework and rejected or held rows. Apply the same capacity limits to one pass over that pool, including the sample. Waiting time is recorded separately, since different people can wait concurrently. The projected recommendations still need human approval. Keep commissioned work and each source pool separate. Never use a forecast as permission to issue identifiers.
 
 ### How sensitive is a projection to the sample?

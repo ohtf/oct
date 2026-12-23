@@ -14,13 +14,18 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from tools.pilot import check_time as budget, evidence, reconcile, releases, review, revision, sources, triage
+from tests.draft_fixtures import Drafts
+from tools.pilot import (
+    authoring, check_time as budget, draft_review, evidence, forms, gaps, reconcile, releases, review, revision,
+    sources, triage,
+)
 
 
 class ExtraChecks(unittest.TestCase):
-    def plan(self, pools=(), pairs=0, changes=(), rates=None, limit=None, **staff):
+    def plan(self, pools=(), pairs=0, changes=(), rates=None, limit=None, originals=None, **staff):
         return budget.forecast([budget.Inventory(*p) for p in pools], pairs, [budget.Change(*r) for r in changes],
-                               budget.Staff(**staff), rates or budget.Rates(), batch_concepts=limit)
+                               budget.Staff(**staff), rates or budget.Rates(), batch_concepts=limit,
+                               originals=budget.Originals(*originals) if originals else None)
 
     def test_first_two_samples_do_not_imply_any_integrated_review(self):
         with patch.object(releases, "workspace", side_effect=AssertionError("read private files")):
@@ -28,6 +33,8 @@ class ExtraChecks(unittest.TestCase):
         self.assertEqual([p["rows"] for p in result["evidence_pools"]], [500, 250])
         self.assertEqual(result["pairs"], 53)
         self.assertEqual(result["revisions"], [])
+        self.assertNotIn("originals", result)
+        self.assertTrue({"brief_minutes", "batch_minutes", "submission_minutes"}.isdisjoint(result["rates"]))
         self.assertEqual(result["people_reserved"], 4)
         self.assertEqual(result["people_by_team"], {"evidence": 1, "pair_a": 1, "pair_b": 1, "adjudication": 1})
         self.assertEqual(result["expected_jobs"], {
@@ -42,6 +49,124 @@ class ExtraChecks(unittest.TestCase):
         self.assertAlmostEqual(result["pooled_weeks_at_total_cap"], (39 + 424 / 60) / 80)
         self.assertAlmostEqual(result["staged_weeks"], (39 + 265 / 60) / 20)
         self.assertAlmostEqual(result["staged_months"], result["staged_weeks"] * 12 / 46)
+
+    def test_originals_match_forms_across_batches_with_shared_brief_and_withdrawals(self):
+        directory = Path(self.enterContext(TemporaryDirectory()))
+        drafts = Drafts(directory)
+        self.enterContext(patch.object(gaps, "load_snapshot", return_value={"concepts": []}))
+        self.enterContext(patch.object(sources, "harvest", side_effect=AssertionError("source access")))
+        drafts.complete("first", ["White", "White", None])
+        drafts.complete("second", ["white", "Box"])
+        drafts.complete("third", [None], brief=drafts.store(["brief", "en-GB", "2025-02-02"]))
+        pins = [(name, authoring.run(directory, "check", name, archive=drafts.archive)["inputs_sha256"])
+                for name in ("first", "second", "third")]
+        summary = draft_review.run(directory, "prepare", "round", pins, drafts.archive, "2025-02-07")
+        self.assertEqual(summary["pairs_by_kind"], {"within_batch": 1, "across_batches": 2})
+        rates = budget.Rates(brief_minutes=34, batch_minutes=17, submission_minutes=8,
+                             pair_minutes=6, dispute_percent=100, arbitration_minutes=19)
+        with patch.object(releases, "workspace", side_effect=AssertionError("access to reviewers or drafts")):
+            result = self.plan(originals=(6, 4, 3, 2, 3), rates=rates, evidence_people=3, pair_panels=2)
+        self.assertEqual(result["originals"], {"slots": 6, "submissions": 4, "batches": 3, "briefs": 2, "pairs": 3})
+        self.assertEqual(result["expected_jobs"], {
+            "brief_checks": 2, "batch_checks": 3, "submission_checks": 4,
+            "draft_pair_a": 3, "draft_pair_b": 3, "draft_adjudication": 3,
+        })
+        for role in draft_review.ROLES:
+            form = forms.read(directory / "round" / (role + ".tsv"), draft_review.FIELDS)
+            if role == "evidence":
+                self.assertEqual(len(form), 9)
+                for kind, activity in (("brief", "brief_checks"), ("batch", "batch_checks"),
+                                       ("draft", "submission_checks")):
+                    self.assertEqual(result["expected_jobs"][activity], summary["evidence_checks"][kind])
+            else:
+                self.assertEqual(len(form), result["originals"]["pairs"])
+        self.assertEqual(result["person_hours_by_activity"], {
+            "brief_checks": 68 / 60, "batch_checks": 51 / 60, "submission_checks": 32 / 60,
+            "draft_pair_a": 18 / 60, "draft_pair_b": 18 / 60, "draft_adjudication": 57 / 60,
+        })
+        self.assertEqual(result["weeks_by_stage"], {
+            "brief_checks": 34 / 1200, "batch_checks": 17 / 1200, "submission_checks": 16 / 1200,
+            "draft_pair_reviews": 12 / 1200, "draft_pair_disputes": 38 / 1200,
+        })
+        self.assertEqual(result["staged_weeks"], 117 / 1200)
+        self.assertEqual(result["person_hours"], 244 / 60)
+        self.assertEqual(result["people_by_team"], {"evidence": 3, "pair_a": 2, "pair_b": 2, "adjudication": 2})
+        self.assertEqual(result["people_reserved"], 9)
+        self.assertEqual((result["evidence_pools"], result["pairs"], result["revisions"]), ([], 0, []))
+        self.assertNotIn("White", json.dumps(result))
+
+    def test_budget_every_record_and_keep_pair_rounds_separate_in_a_mixed_plan(self):
+        pools = [(500, 4, 4, 0), (250, 2, 2, 1)]
+        originals = (30, 27, 1, 1, 3)
+        source = self.plan(pools, 53, pair_panels=2)
+        writing = self.plan(originals=originals, pair_panels=2)
+        mixed = self.plan(pools, 53, originals=originals, pair_panels=2)
+        self.assertEqual(mixed["originals"]["pairs"], 3)
+        self.assertEqual(mixed["pairs"], 53)
+        self.assertEqual(writing["person_hours"], 3.9)
+        self.assertAlmostEqual(mixed["person_hours"], 49 + 58 / 60)
+        self.assertAlmostEqual(mixed["person_hours"] + 75 + 37.5 + 9.6, 172 + 4 / 60)
+        self.assertEqual(mixed["people_reserved"], 7)
+        self.assertEqual(mixed["people_by_team"], source["people_by_team"])
+        self.assertEqual(mixed["expected_jobs"], source["expected_jobs"] | writing["expected_jobs"])
+        self.assertEqual(mixed["weeks_by_stage"], source["weeks_by_stage"] | writing["weeks_by_stage"])
+        self.assertEqual(mixed["weeks_by_stage"]["pair_reviews"], 27 * 3 / 1200)
+        self.assertEqual(mixed["weeks_by_stage"]["draft_pair_reviews"], 2 * 3 / 1200)
+        self.assertEqual(mixed["weeks_by_stage"]["draft_pair_disputes"], 2 * 2 / 1200)
+        self.assertAlmostEqual(mixed["staged_weeks"], source["staged_weeks"] + writing["staged_weeks"])
+        limited = self.plan(pools, 53, originals=originals, total_hours_per_week=1)
+        self.assertEqual(limited["staged_weeks"], mixed["person_hours"])
+        self.assertEqual(limited["people_reserved"], 4)
+        # An additional withdrawal in the same batch does not create another submission check.
+        self.assertEqual(self.plan(originals=(31, 27, 1, 1, 3))["person_hours"], writing["person_hours"])
+        all_withdrawn = self.plan(originals=(500, 0, 1, 1, 0))
+        self.assertEqual(all_withdrawn["people_reserved"], 1)
+        self.assertEqual(all_withdrawn["person_hours"], 1.25)
+        self.assertEqual(all_withdrawn["expected_jobs"], {"brief_checks": 1, "batch_checks": 1, "submission_checks": 0})
+
+    def test_only_originals_with_independent_integration_and_no_adoption(self):
+        args = {"originals": (29630, 26667, 60, 6, 2667), "changes": [(20000, 1, 1)]}
+        result = self.plan(**args, evidence_people=4, pair_panels=2, rights_people=2, clinicians=3)
+        self.assertEqual(result["people_reserved"], 16)
+        self.assertEqual(result["expected_jobs"], {
+            "brief_checks": 6, "batch_checks": 60, "submission_checks": 26667,
+            "draft_pair_a": 2667, "draft_pair_b": 2667, "draft_adjudication": 533.4,
+            "custody": 4, "rights": 20000, "clinical": 20000,
+        })
+        self.assertEqual(result["weeks_by_stage"], {
+            "brief_checks": 2 / 20, "batch_checks": 15 / 80, "submission_checks": 6667 * 5 / 1200,
+            "draft_pair_reviews": 1334 * 3 / 1200, "draft_pair_disputes": 1334 * 2 / 1200,
+            "round_preparation": 1 / 20, "revision_checks": 20000 * 5 / 4800,
+        })
+        self.assertAlmostEqual(result["person_hours"], (6 * 60 + 60 * 15 + 26667 * 5 + 2667 * 8 + 60 + 100000) / 60)
+        self.assertAlmostEqual(result["staged_weeks"], 54 + 61 / 120)
+        slower = self.plan(**args, rates=budget.Rates(submission_minutes=10))
+        self.assertEqual(slower["people_reserved"], 7)
+        self.assertAlmostEqual(slower["person_hours"] - result["person_hours"], 26667 / 12)
+        unopposed = self.plan(originals=(1, 1, 1, 1, 1), rates=budget.Rates(dispute_percent=0))
+        self.assertEqual(unopposed["people_reserved"], 4)
+        self.assertEqual(unopposed["expected_jobs"]["draft_adjudication"], 0)
+
+    def test_round_limits_and_withdrawals(self):
+        for values in [(0, 0, 1, 1, 0), (2, -1, 1, 1, 0), (2, 3, 1, 1, 0), (2, 0, 1, 1, 1),
+                       (2, 1, 3, 1, 1), (2, 2, 1, 0, 0), (2, 2, 1, 2, 0), (2, 1, 1, 1, -1),
+                       (101, 101, 101, 1, 0), (1001, 1001, 2, 1, 0), (100, 100, 1, 1, 10001)]:
+            with self.subTest(values=values), self.assertRaisesRegex(ValueError, "draft review limits"):
+                self.plan(originals=values)
+        for counts in ((50000, 50000, 100, 100, 10000), (1, 0, 1, 1, 0)):
+            cmd = [sys.executable, "-B", "-m", "tools.pilot", "plan-checks", "--originals", *map(str, counts)]
+            response = subprocess.run(cmd, capture_output=True)
+            self.assertEqual(response.returncode, 0, response.stderr)
+            self.assertEqual(json.loads(response.stdout), self.plan(originals=counts))
+        with (patch.object(authoring, "MAX_SLOTS", 5), patch.object(draft_review, "MAX_BATCHES", 3),
+              patch.object(draft_review, "MAX_PAIRS", 4)):
+            self.assertEqual(self.plan(originals=(15, 14, 3, 1, 4))["expected_jobs"]["submission_checks"], 14)
+            for values in ((16, 14, 3, 1, 4), (15, 14, 4, 1, 4), (15, 14, 3, 1, 5)):
+                with self.subTest(values=values), self.assertRaisesRegex(ValueError, "draft review limits"):
+                    self.plan(originals=values)
+        for field in ("brief_minutes", "batch_minutes", "submission_minutes"):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "supply --originals"):
+                self.plan(pairs=2, rates=budget.Rates(**{field: 3}))
 
     def test_evidence_charges_fields_scopes_and_exceptions_separately(self):
         rates = budget.Rates(field_minutes=37, scope_minutes=23, row_minutes=5, exception_minutes=59)
@@ -169,9 +294,13 @@ class ExtraChecks(unittest.TestCase):
         for section, defaults in (("rates", budget.Rates()), ("staff", budget.Staff())):
             for k, v in asdict(defaults).items():
                 flag = "--" + k.replace("_", "-")
-                options = parser.parse_args(["plan-checks", "--pairs", "1", flag, str(v + 1)])
+                options = parser.parse_args(["plan-checks", "--pairs", "1", "--originals", "2", "2", "1", "1", "1",
+                                             flag, str(v + 1)])
                 self.assertEqual(options.run(options)[section][k], v + 1)
-        for bad in ([], ["--pairs", "-1"], ["--revision", "1", "10000", "1"]):
+        writing = ["--originals", "30", "27", "1", "1", "3"]
+        self.assertEqual(json.loads(subprocess.check_output(cmd + writing)), self.plan(originals=(30, 27, 1, 1, 3)))
+        for bad in ([], ["--pairs", "-1"], ["--revision", "1", "10000", "1"], writing * 2,
+                    ["--originals", "30", "31", "1", "1", "3"]):
             result = subprocess.run(cmd + bad, capture_output=True)
             self.assertEqual(result.returncode, 2)
             self.assertEqual(result.stdout, b"")
@@ -268,6 +397,20 @@ class WorkloadTests(unittest.TestCase):
             self.assertEqual(result["expected_jobs"]["row_checks"], i + j)
             self.assertEqual(result["pairs"], screen["pairs_to_check"])
             self.assertEqual(result["selection"]["pairs_across_pools"], screen["pairs_across_pools"])
+
+    def test_expansion_with_a_separate_count_of_originals(self):
+        before = self.files()
+        expanded = self.plan("--rows", "6", "3")
+        args = ("--rows", "6", "3", "--originals", "12", "10", "2", "1", "5")
+        self.assertIn("originals", self.plan(*args))
+        mixed = self.plan(*args, "--submission-minutes", "7")
+        self.assertEqual(mixed["selection"], expanded["selection"])
+        self.assertEqual(mixed["pairs"], expanded["pairs"])
+        self.assertEqual(mixed["originals"]["pairs"], 5)
+        self.assertEqual(mixed["expected_jobs"]["draft_pair_a"], 5)
+        self.assertEqual(mixed["expected_jobs"]["pair_a"], expanded["pairs"])
+        self.assertAlmostEqual(mixed["person_hours"] - expanded["person_hours"], (60 + 2 * 15 + 10 * 7 + 5 * 8) / 60)
+        self.assertEqual(self.files(), before)
 
     def test_require_intact_bounded_samples_and_unambiguous_counts(self):
         for i, j in ((1, 2), (2, 0), (9, 1), (8, 4)):

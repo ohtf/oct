@@ -10,7 +10,7 @@ from fractions import Fraction
 from itertools import batched, islice
 from pathlib import Path
 
-from . import evidence, forms, reconcile, releases, review, revision, sources, triage
+from . import authoring, draft_review, evidence, forms, reconcile, releases, review, revision, sources, triage
 
 
 @dataclass(frozen=True)
@@ -24,6 +24,24 @@ class Inventory:
         if not (1 <= self.fields <= self.scopes <= self.rows <= 1_000_000_000
                 and self.rows <= self.scopes * evidence.MAX_ROWS and 0 <= self.exceptions <= self.rows):
             raise ValueError("check field, scope, row and individual evidence counts for this pool")
+
+
+@dataclass(frozen=True)
+class Originals:
+    """One independent review round, including batches with only withdrawals."""
+
+    slots: int
+    submissions: int
+    batches: int
+    briefs: int
+    pairs: int
+
+    def __post_init__(self):
+        if not (1 <= self.briefs <= self.batches <= draft_review.MAX_BATCHES
+                and self.batches <= self.slots <= self.batches * authoring.MAX_SLOTS
+                and 0 <= self.submissions <= self.slots
+                and 0 <= self.pairs <= draft_review.MAX_PAIRS and (self.submissions > 0 or self.pairs == 0)):
+            raise ValueError("check slots, submissions, batches, briefs and pairs against the draft review limits")
 
 
 @dataclass(frozen=True)
@@ -50,6 +68,9 @@ class Rates:
     round_minutes: int = 15
     rights_minutes: int = 2
     clinical_minutes: int = 3
+    brief_minutes: int = 60
+    batch_minutes: int = 15
+    submission_minutes: int = 5
 
     def __post_init__(self):
         if not (0 <= self.dispute_percent <= 100
@@ -116,10 +137,10 @@ def workload(directory: Path, queues: list[str], totals: list[int] | None) -> tu
 
 
 def forecast(pools: list[Inventory], pairs: int, changes: list[Change], staff: Staff, rates: Rates,
-             *, batch_concepts: int | None = None) -> dict:
+             *, batch_concepts: int | None = None, originals: Originals | None = None) -> dict:
     """Serial stages. For parallel roles, constrain each roster and their combined funding."""
-    if not 0 <= pairs <= 1_000_000_000 or not (pools or pairs or changes):
-        raise ValueError("supply evidence, pairs or a revision; use zero to one billion pairs")
+    if not 0 <= pairs <= 1_000_000_000 or not (pools or pairs or changes or originals):
+        raise ValueError("supply evidence, pairs, originals or a revision; use zero to one billion source pairs")
     if batch_concepts is not None and (not changes or not 1 <= batch_concepts <= revision.MAX_REVIEWS // 2):
         raise ValueError("use a positive revision batch limit within the maximum number of single-language concepts")
     jobs, hours, weeks = Counter(), Counter(), Counter()
@@ -145,11 +166,21 @@ def forecast(pools: list[Inventory], pairs: int, changes: list[Change], staff: S
             ("row_checks", "rows", rates.row_minutes), ("individual_statements", "exceptions", rates.exception_minutes),
         ):
             stage(role, (role, sum(getattr(p, key) for p in pools), minutes, "evidence", staff.evidence_people))
-    if pairs:
-        stage("pair_reviews", ("pair_a", pairs, rates.pair_minutes, "pair_a", staff.pair_panels),
-              ("pair_b", pairs, rates.pair_minutes, "pair_b", staff.pair_panels))
-        stage("pair_disputes", ("adjudication", pairs, rates.arbitration_minutes, "adjudication", staff.pair_panels),
-              percent=rates.dispute_percent)
+    if originals:
+        for role, count, minutes in (
+            ("brief_checks", originals.briefs, rates.brief_minutes),
+            ("batch_checks", originals.batches, rates.batch_minutes),
+            ("submission_checks", originals.submissions, rates.submission_minutes),
+        ):
+            stage(role, (role, count, minutes, "evidence", staff.evidence_people))
+    # Reuse the independent rosters, but assign each kind of pair in a separate round.
+    for prefix, n in (("", pairs), ("draft_", originals.pairs if originals else 0)):
+        if n:
+            stage(prefix + "pair_reviews", (prefix + "pair_a", n, rates.pair_minutes, "pair_a", staff.pair_panels),
+                  (prefix + "pair_b", n, rates.pair_minutes, "pair_b", staff.pair_panels))
+            stage(prefix + "pair_disputes",
+                  (prefix + "adjudication", n, rates.arbitration_minutes, "adjudication", staff.pair_panels),
+                  percent=rates.dispute_percent)
 
     batches = []
     for change in changes:
@@ -172,10 +203,17 @@ def forecast(pools: list[Inventory], pairs: int, changes: list[Change], staff: S
 
     total = sum(hours.values())
     duration = sum(weeks.values())
+    assumptions = asdict(rates)
+    if originals is None:
+        # Keep source-only reports reproducible, including the set of applicable rates.
+        for field in ("brief_minutes", "batch_minutes", "submission_minutes"):
+            if assumptions.pop(field) != getattr(Rates, field):
+                raise ValueError("supply --originals when changing brief, batch or submission times")
     return {
         "scope": "Additional work only. Assumptions, no acceptance, rights or clinical decision. Waiting excluded.",
         "evidence_pools": [asdict(p) for p in pools], "pairs": pairs, "revisions": batches,
-        "rates": asdict(rates), "staff": asdict(staff),
+        **({"originals": asdict(originals)} if originals else {}),
+        "rates": assumptions, "staff": asdict(staff),
         "expected_jobs": {k: float(v) for k, v in jobs.items()},
         "people_by_team": people, "people_reserved": sum(people.values()),
         "person_hours_by_activity": {k: float(v) for k, v in hours.items()}, "person_hours": float(total),
@@ -187,6 +225,9 @@ def forecast(pools: list[Inventory], pairs: int, changes: list[Change], staff: S
 
 def run(args: argparse.Namespace) -> dict:
     changes = [Change(*group) for group in args.revision]
+    if len(args.originals) > 1:
+        raise ValueError("supply one --originals round covering all batches and cross-batch pairs")
+    originals = Originals(*args.originals[0]) if args.originals else None
     staff = Staff(**{k: getattr(args, k) for k in asdict(Staff())})
     rates = Rates(**{k: getattr(args, k) for k in asdict(Rates())})
     if args.queues:
@@ -198,7 +239,7 @@ def run(args: argparse.Namespace) -> dict:
             raise ValueError("--rows requires --queues")
         pools = [Inventory(*group) for group in args.evidence]
         pairs = args.pairs or 0
-    result = forecast(pools, pairs, changes, staff, rates, batch_concepts=args.batch_concepts)
+    result = forecast(pools, pairs, changes, staff, rates, batch_concepts=args.batch_concepts, originals=originals)
     if args.queues:
         result["selection"] = detail
     return result
@@ -210,7 +251,10 @@ def register(commands) -> None:
     cmd.add_argument("--evidence", nargs=4, type=int, action="append", default=[],
                      metavar=("ROWS", "FIELDS", "SCOPES", "EXCEPTIONS"),
                      help="One pool: rows, distinct release fields, field appearances in batches, individual cases")
-    cmd.add_argument("--pairs", type=int, help="Distinct pairs for independent reconciliation")
+    cmd.add_argument("--pairs", type=int, help="Distinct pairs between source candidates only")
+    cmd.add_argument("--originals", nargs=5, type=int, action="append", default=[],
+                     metavar=("SLOTS", "SUBMISSIONS", "BATCHES", "BRIEFS", "PAIRS"),
+                     help="One completed writing round: include withdrawn slots and all pairs involving a submission")
     cmd.add_argument("--queues", nargs=2, metavar=("INITIAL", "INVESTIGATIONS"),
                      help="Calculate evidence and pair counts from two verified reviews")
     cmd.add_argument("--rows", nargs=2, type=int, metavar=("INITIAL", "INVESTIGATIONS"),
@@ -220,7 +264,7 @@ def register(commands) -> None:
                      help="One group: affected concepts, languages per concept, commits per batch including the first")
     cmd.add_argument("--batch-concepts", type=int, help="Further limit on concepts per integrated revision")
     for field, description in {
-        "evidence_people": "Independent reviewers for field evidence and individual checks",
+        "evidence_people": "Independent reviewers for source evidence and original records",
         "pair_panels": "Disjoint panels of two reviewers and one adjudicator",
         "rights_people": "Rights reviewers for the integrated revision",
         "clinicians": "Independent clinical reviewers able to cover the required languages",
@@ -231,6 +275,9 @@ def register(commands) -> None:
         "scope_minutes": "Recheck the scope for one field in one evidence batch",
         "row_minutes": "Check and record applicability per candidate, including holds",
         "exception_minutes": "Extra work per candidate needing individual statements",
+        "brief_minutes": "Check one distinct brief for original writing",
+        "batch_minutes": "Check roster, slots and withdrawals per writing batch",
+        "submission_minutes": "Authenticate the writer and panel records per submitted draft, including holds",
         "pair_minutes": "Time per pair per reviewer",
         "dispute_percent": "Percentage of pairs needing adjudication",
         "arbitration_minutes": "Time per disputed pair",

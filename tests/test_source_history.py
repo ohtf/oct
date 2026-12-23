@@ -12,7 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from tools.check_content import git
+from tests.git_fixtures import git
 from tools.compare_layouts import git_env
 from tools.pilot import obo_history, releases, review, source_files as files, source_git, source_history, sources, triage
 

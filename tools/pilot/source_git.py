@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from ..git_objects import git, require_history
 from . import releases
-from .revision import git
 
 OBI = "954ec6ab81015db25e1bd756d18ec3fa6a8fd534"
 SYMP = "aa73475d7d3f34b6591c34f26b9a276f6e91e96b"
@@ -116,7 +116,8 @@ def snapshot(repo: Path, commit: str, series: Series) -> tuple[dict, bytes]:
 
 def snapshots(repo: Path, series: Series) -> Iterator[tuple[dict, bytes]]:
     """The caller must exhaust this iterator before returning or writing any result."""
-    if (not series.anchors or git(repo, "rev-parse", "--is-shallow-repository").strip() != b"false"
+    require_history(repo)
+    if (not series.anchors
             or series.start not in git(repo, "rev-list", "--first-parent", series.release).decode().splitlines()):
         raise ValueError("expected complete first-parent history through the release")
     changed = git(repo, "rev-list", "--first-parent", "--reverse", f"{series.start}..{series.release}",

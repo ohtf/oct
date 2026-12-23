@@ -2,9 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """R9/R12: rehearse independent checks of a committed, integrated namespace. No approval path."""
 
-import os
 import re
-import subprocess
 from collections import Counter, defaultdict
 from datetime import UTC, date, datetime
 from io import BytesIO
@@ -12,6 +10,7 @@ from itertools import batched
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from ..git_objects import commit, git, require_history
 from . import evidence, forms, releases, review
 
 ROLES = ("rights", "clinical")
@@ -25,28 +24,9 @@ MAX_BYTES = 256 * 1024 * 1024
 MAX_REVIEWS = 10_000
 
 
-def git(repo: Path, *args: str, data: bytes = b"") -> bytes:
-    """Read local objects only, ignoring replacement objects and checkout filters."""
-    repo = repo.resolve(strict=True)
-    env = {"PATH": os.environ["PATH"], "GIT_CEILING_DIRECTORIES": str(repo.parent),
-           "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull}
-    result = subprocess.run(
-        ["git", "--no-lazy-fetch", "--no-replace-objects", *args], cwd=repo, env=env,
-        input=data, capture_output=True,
-    )
-    if result.returncode:
-        raise ValueError(f"git {args[0]} failed: check the local revisions, history and objects")
-    return result.stdout
-
-
 def commits(repo: Path, base: str, result: str) -> dict:
-    def resolve(ref: str) -> str:
-        value = git(repo, "rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
-        if not re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", value):
-            raise ValueError("expected one Git commit")
-        return value
-
-    before, after = resolve(base), resolve(result)
+    require_history(repo)
+    before, after = commit(repo, base), commit(repo, result)
     if before == after:
         raise ValueError("use different base and integrated revisions")
     git(repo, "merge-base", "--is-ancestor", before, after)

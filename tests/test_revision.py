@@ -10,7 +10,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from tools.check_content import check, git
+from tests.git_fixtures import git
+from tools.check_content import check
 from tools.compare_layouts import fixture, git_env, render
 from tools.pilot import forms, revision
 
@@ -129,6 +130,15 @@ class RevisionTests(unittest.TestCase):
                 self.run_step("prepare", "other", base=wrong)
         with self.assertRaisesRegex(ValueError, "R12"):
             check(self.repo, target, tip, integrated)
+
+    def test_a_shallow_clone_does_not_establish_history(self):
+        self.write(("translate", "hi", "added"))
+        self.commit("translation")
+        self.commit("later")
+        limited = self.root / "limited"
+        git(self.repo, "clone", "-q", "--depth=2", "--no-local", str(self.repo), str(limited))
+        with self.assertRaisesRegex(ValueError, "complete"):
+            revision.commits(limited, "HEAD^", "HEAD")
 
     def test_dropped_translation_still_needs_review(self):
         self.write(("translate", "hi", "added"))

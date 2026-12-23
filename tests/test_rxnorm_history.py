@@ -118,7 +118,7 @@ class RxNormTests(unittest.TestCase):
         rows = list(sources.rxnorm(series[last].checked(self.root)))
         with (patch.object(releases, "RX_SERIES", series),
               patch.object(releases, "RX_COUNTS", dict.fromkeys(series, {"IN": 1})),
-              patch.dict(sources.SOURCES, {"RXNORM": source}),
+              patch.dict(sources.SOURCES, {"RXNORM": source}, clear=True),
               patch.object(sources, "harvest", return_value=rows)):
             self.assertNotIn("review_subset", history.analyse(self.root, None, None, None))
             folder = triage.write_queue(self.root, "sample", date(2021, 1, 1), rows, triage.Index(rows))

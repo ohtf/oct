@@ -323,6 +323,7 @@ class WorkloadTests(unittest.TestCase):
         }
         for entries in (sources.SOURCES, sources.INVESTIGATIONS, sources.ALL_SOURCES):
             self.enterContext(patch.dict(entries, {k: replace(v, release="2024-01-01") for k, v in entries.items()}))
+        self.enterContext(patch.dict(releases.NCIT_SERIES, {"2024-01-01": ("2024-01-01", releases.NCIT)}, clear=True))
         self.enterContext(patch.object(sources, "harvest", side_effect=lambda d, name: self.pools[name]))
         for key, rows in self.pools.items():
             chosen = triage.sample(rows, 2 if key == "initial" else 1)

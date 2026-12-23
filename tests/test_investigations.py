@@ -139,7 +139,7 @@ class InvestigationTests(unittest.TestCase):
 
     def test_new_pool_has_separate_evidence_and_cannot_rewrite_initial_sample(self):
         rows = [sources.Candidate("NCIT", "C0000", "One", True), sources.Candidate("OBI", "01", "Two", False)]
-        folder = triage.write_queue(self.root, "additional", date(2025, 1, 1), rows, triage.Index(rows))
+        folder = triage.write_queue(self.root, "additional", date.today(), rows, triage.Index(rows))
         review.prepare(folder, rows)
         metadata = json.loads((folder / "manifest.json").read_text())
         self.assertEqual(metadata["sources"].keys(), {"NCIT", "OBI"})

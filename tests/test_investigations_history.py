@@ -206,14 +206,18 @@ class InvestigationHistoryTests(unittest.TestCase):
         rows = [sources.Candidate(prefix, key, item.name, True, kind=item.kind)
                 for prefix, items in files.items() for key, item in items.items()]
         series = {k: {"2019": items, "2025": items} for k, items in files.items()}
+        self.enterContext(patch.dict(sources.INVESTIGATIONS, {
+            "NCIT": replace(sources.INVESTIGATIONS["NCIT"], release="25.12e"),
+            "OBI": replace(sources.INVESTIGATIONS["OBI"], release="2025-12-18"),
+        }))
+        self.enterContext(patch.dict(releases.NCIT_SERIES, {"2025-12-29": ("25.12e", releases.NCIT)}, clear=True))
         folder = triage.write_queue(self.root, "sample", base, rows, triage.Index(rows))
         review.prepare(folder, rows)
         originals = {p: releases.digest(p) for p in folder.iterdir()}
         with (patch.object(releases.Asset, "checked", return_value=self.root / "stub"),
               patch.object(sources, "harvest", return_value=rows),
               patch.object(h, "read_series", return_value=(series, {})),
-              patch.object(h, "events", return_value=({"C01": []}, {})),
-              patch.dict(releases.NCIT_SERIES, {"2025-12-29": ("25.12e", releases.NCIT)}, clear=True)):
+              patch.object(h, "events", return_value=({"C01": []}, {}))):
             self.assertNotIn("review_subset", h.analyse(self.root, None, None, None)["sources"]["OBI"])
             for when in (None, base - timedelta(days=1), date.today() + timedelta(days=1)):
                 with self.assertRaises(ValueError):

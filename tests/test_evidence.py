@@ -36,7 +36,7 @@ class EvidenceTests(unittest.TestCase):
             self.enterContext(patch.dict(catalogue, {
                 k: replace(catalogue[k], release=day)
                 for k, day in (("DOID", "v2024-01-01"), ("RXNORM", "2024-01-15"))
-            }))
+            }, clear=catalogue is sources.SOURCES))
         self.harvest = self.enterContext(patch.object(sources, "harvest", return_value=self.rows))
         self.original = triage.write_queue(self.root, "queue", date(2024, 2, 1), self.rows, triage.Index(self.rows))
         review.prepare(self.original, self.rows)
@@ -50,9 +50,9 @@ class EvidenceTests(unittest.TestCase):
         self.response = {
             "person": "independent", "reviewed": "2024-02-01", "decision": "recorded", "reason": "checked",
             "authorship_sha256": self.record["statement_sha256"], "rights_sha256": self.record["statement_sha256"],
-            "review_sha256": self.store(b"dated review"), "active_seconds": "50", "rework_seconds": "10",
-            "wait_seconds": "86400",
+            "active_seconds": "50", "rework_seconds": "10", "wait_seconds": "86400",
         }
+        self.response["review_sha256"] = self.review_record(self.blank[0] | self.response, [self.record])
 
     def store(self, data):
         checksum = hashlib.sha256(data).hexdigest()
@@ -62,9 +62,23 @@ class EvidenceTests(unittest.TestCase):
     def check(self, **args):
         return ev.run(self.root, "check", "queue", "inventory", "initial", archive=self.archive, **args)
 
+    def review_record(self, row, citations, *, batch="inventory", notes=b"Private fixture rationale\n"):
+        header = ("source", batch, row["key"], row["description_sha256"], row["scope_sha256"], row["person"],
+                  row["reviewed"], row["decision"], row["reason"], row["authorship_sha256"], row["rights_sha256"])
+        lines = ["\t".join(header)]
+        for s in citations:
+            lines.append("\t".join((s["purpose"], s["issuer"], s["issued"], s["scope_sha256"], s["applies_to"],
+                                    s["url"], s["statement_sha256"])))
+        return self.store(("\n".join(lines) + "\n\n").encode() + notes)
+
     def fill(self, row=0, **changes):
         rows = self.blank.copy()
         rows[row] = {**rows[row], **self.response, **changes}
+        if "review_sha256" not in changes:
+            statements = {s["statement_sha256"]: s for s in forms.read(self.statements, ev.STATEMENT)}
+            keys = dict.fromkeys((rows[row]["authorship_sha256"], rows[row]["rights_sha256"]))
+            refs = [statements[k] for k in keys if k in statements]
+            rows[row]["review_sha256"] = self.review_record(rows[row], refs)
         save(self.checks, ev.FIXED + ev.RESPONSE, rows)
 
     def vote(self, role, row=0, **changes):
@@ -121,6 +135,8 @@ class EvidenceTests(unittest.TestCase):
         self.vote("reviewer", authorship_url="https://example.org/other")
         with self.assertRaisesRegex(ValueError, "fingerprint"):
             self.check(expect=result["inputs_sha256"])
+        self.vote("reviewer", authorship_url="https://example.org/other", rights_url=self.record["url"])
+        self.assertEqual(self.check()["individual_propose_votes"], result["individual_propose_votes"])
         self.vote("reviewer", person="author")
         with self.assertRaisesRegex(ValueError, "different people"):
             self.check()
@@ -138,6 +154,21 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             self.check()
 
+    def test_no_statement_means_an_empty_citation_block_and_no_positive_evidence(self):
+        save(self.statements, ev.STATEMENT, [self.record])
+        self.vote("author")
+        self.fill(decision="hold", reason="uncertain")
+        self.assertEqual(self.check()["individual_propose_votes"], {"without_record": 1})
+        hold = dict(decision="hold", reason="third_party", authorship_sha256="", rights_sha256="")
+        row = self.blank[0] | self.response | hold
+        with self.assertRaisesRegex(ValueError, "exact cited"):
+            self.fill(**hold, review_sha256=self.review_record(row, [self.record]))
+            self.check()
+        for override in ({"person": ""}, {"reason": "checked"}, {"reason": "other"}):
+            self.fill(**(hold | override))
+            with self.subTest(override=override), self.assertRaisesRegex(ValueError, "alias|hold reason"):
+                self.check()
+
     def test_one_field_statement_may_cover_two_keys_but_signed_records_must_differ(self):
         save(self.statements, ev.STATEMENT, [self.record])
         self.fill()
@@ -146,9 +177,79 @@ class EvidenceTests(unittest.TestCase):
         save(self.checks, ev.FIXED + ev.RESPONSE, rows)
         with self.assertRaisesRegex(ValueError, "distinct"):
             self.check()
-        rows[1]["review_sha256"] = self.store(b"a second signed review")
+        rows[1]["review_sha256"] = self.review_record(rows[1], [self.record])
         save(self.checks, ev.FIXED + ev.RESPONSE, rows)
         self.assertEqual(self.check()["states"], {"pending": 1, "recorded": 2})
+
+    def test_dated_record_binds_the_batch_and_every_column_through_the_statement_digests(self):
+        save(self.statements, ev.STATEMENT, [self.record])
+        record = self.blank[0] | self.response
+        for field, value in (
+            ("key", "DOID:002"), ("description_sha256", "0" * 64), ("scope_sha256", "e" * 64),
+            ("person", "other"), ("reviewed", "2024-02-02"), ("decision", "hold"), ("reason", "rights"),
+            ("authorship_sha256", ""), ("rights_sha256", ""),
+        ):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "exact assignment"):
+                self.fill(review_sha256=self.review_record(record | {field: value}, [self.record]))
+                self.check()
+        for checksum in (self.store(b"unrelated\n"), self.review_record(record, [self.record], batch="earlier"),
+                         self.review_record(record, [self.record], notes=b" \n"),
+                         self.review_record(record, [self.record], notes=b"x" * 65536)):
+            self.fill(review_sha256=checksum)
+            with self.assertRaisesRegex(ValueError, "exact|oversized"):
+                self.check()
+        self.fill(decision="hold", reason="uncertain", review_sha256=self.response["review_sha256"])
+        with self.assertRaisesRegex(ValueError, "exact assignment"):
+            self.check()
+
+    def test_cited_issuer_scope_date_and_url_are_part_of_the_review(self):
+        save(self.statements, ev.STATEMENT, [self.record])
+        self.fill()
+        for change in ({"issuer": "new"}, {"issued": "2024-01-02"}, {"applies_to": "DOID:001"},
+                       {"url": "https://example.org/other"}):
+            save(self.statements, ev.STATEMENT, [self.record | change])
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "exact cited"):
+                self.check()
+        # Even a previously valid statement cannot be declared to cover an unrelated hold.
+        save(self.statements, ev.STATEMENT, [self.record])
+        self.fill(decision="hold", reason="rights", rights_sha256="")
+        self.assertEqual(self.check()["states"], {"pending": 2, "hold": 1})
+        held = forms.read(self.checks, ev.FIXED + ev.RESPONSE)[0]
+        self.fill(decision="hold", reason="rights", rights_sha256="", review_sha256=self.review_record(held, []))
+        with self.assertRaisesRegex(ValueError, "exact cited"):
+            self.check()
+
+    def test_two_cited_statements_follow_purpose_order_even_if_registered_in_reverse(self):
+        a = self.record | {"purpose": "authorship"}
+        b = self.record | {"purpose": "rights", "statement_sha256": self.store(b"other rights")}
+        save(self.statements, ev.STATEMENT, [b, a])
+        self.fill(rights_sha256=b["statement_sha256"])
+        self.assertEqual(self.check()["states"], {"pending": 2, "recorded": 1})
+        record = forms.read(self.checks, ev.FIXED + ev.RESPONSE)[0]
+        for wrong in ([a], [b, a], [a, a], [a, b, b], [a, b | {"purpose": "both"}],
+                      [a | {"statement_sha256": "a" * 64}, b]):
+            self.fill(rights_sha256=b["statement_sha256"], review_sha256=self.review_record(record, wrong))
+            with self.subTest(citations=wrong), self.assertRaisesRegex(ValueError, "exact cited"):
+                self.check()
+        # Without a boundary an extra citation could be mistaken for the only supporting note.
+        header = (self.archive / record["review_sha256"]).read_bytes().split(b"\n\n")[0]
+        self.fill(rights_sha256=b["statement_sha256"], review_sha256=self.store(header + b"\nother notes"))
+        with self.assertRaisesRegex(ValueError, "exact cited"):
+            self.check()
+
+    def test_issuer_clinical_and_evidence_roles_are_separate_throughout_the_batch(self):
+        save(self.statements, ev.STATEMENT, [self.record])
+        self.fill()
+        self.vote("reviewer", row=2, person="independent")
+        with self.assertRaisesRegex(ValueError, "separate"):
+            self.check()
+        self.vote("reviewer", row=2, person="provider")
+        with self.assertRaisesRegex(ValueError, "separate"):
+            self.check()
+        self.vote("reviewer", row=2)
+        self.fill(1, person="provider", decision="hold", reason="uncertain", authorship_sha256="", rights_sha256="")
+        with self.assertRaisesRegex(ValueError, "separate"):
+            self.check()
 
     def test_separate_purposes_and_misapplied_references(self):
         save(self.statements, ev.STATEMENT, [self.record])
@@ -173,12 +274,12 @@ class EvidenceTests(unittest.TestCase):
 
     def test_dated_issuer_and_independent_roles(self):
         self.vote("author")
-        self.fill()
         for changes in ({"purpose": "approve"}, {"applies_to": "RXNORM:003"}, {"issued": "2023-12-31"},
                         {"issued": "2024-02-02"}, {"issuer": "independent"}, {"issuer": "name here"},
                         {"scope_sha256": "f" * 64}, {"url": "http://example.org"}):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 save(self.statements, ev.STATEMENT, [{**self.record, **changes}])
+                self.fill()
                 self.check()
         save(self.statements, ev.STATEMENT, [self.record])
         for changes in ({"reviewed": "2024-01-31"}, {"reviewed": "20240201"}, {"decision": "approve"},
@@ -197,6 +298,7 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "archive"):
             ev.run(self.root, "check", "queue", "inventory", "initial", archive=linked)
         doc = self.archive / self.response["review_sha256"]
+        original = doc.read_bytes()
         doc.write_bytes(b"other bytes")
         with self.assertRaisesRegex(ValueError, "evidence document"):
             self.check(expect=checksum)
@@ -204,7 +306,7 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "evidence document"):
             self.check()
         other = self.root / "copy"
-        other.write_bytes(b"dated review")
+        other.write_bytes(original)
         doc.symlink_to(other)
         with self.assertRaisesRegex(ValueError, "evidence document"):
             self.check()
@@ -257,13 +359,34 @@ class EvidenceTests(unittest.TestCase):
         self.fill()
         read = ev.check_row
 
-        def change(*args):
-            value = read(*args)
-            (self.archive / self.record["statement_sha256"]).write_bytes(b"changed")
-            return value
+        for path in (self.archive / self.record["statement_sha256"], self.archive / self.response["review_sha256"],
+                     self.original / "author.tsv", self.checks, self.statements):
+            original = path.read_bytes()
 
-        with patch.object(ev, "check_row", side_effect=change), self.assertRaisesRegex(ValueError, "changed evidence"):
-            self.check()
+            def change(*args):
+                value = read(*args)
+                path.write_bytes(b"changed")
+                return value
+
+            with (self.subTest(path=path), patch.object(ev, "check_row", side_effect=change),
+                  self.assertRaisesRegex(ValueError, "changed")):
+                self.check()
+            path.write_bytes(original)
+
+    def test_a_change_before_the_combined_fingerprint_cannot_replace_a_verified_input(self):
+        freeze = forms.Frozen
+        for path in (self.original / "manifest.json", self.original / "reviewer.tsv", self.batch / "doid.json"):
+            old = path.read_bytes()
+
+            def change(root, paths, *args):
+                if self.checks in paths:
+                    path.write_bytes(old + b"\n")
+                return freeze(root, paths, *args)
+
+            with (self.subTest(path=path), patch.object(forms, "Frozen", side_effect=change),
+                  self.assertRaisesRegex(ValueError, "changed during")):
+                self.check()
+            path.write_bytes(old)
 
     def test_earlier_exact_external_annotation_requires_individual_evidence(self):
         path = self.root / "current"
@@ -271,7 +394,7 @@ class EvidenceTests(unittest.TestCase):
         asset = releases.Asset(path.name, "https://example.org/current", releases.digest(path), path.stat().st_size)
         new = replace(sources.ALL_SOURCES["NCIT"], release="x", asset=asset)
         self.enterContext(patch.dict(sources.ALL_SOURCES, NCIT=new))
-        self.enterContext(patch.dict(sources.INVESTIGATIONS, NCIT=new))
+        self.enterContext(patch.dict(sources.INVESTIGATIONS, NCIT=new, clear=True))
         self.enterContext(patch.dict(releases.NCIT_SERIES, {"2024-01-01": ("x", asset)}, clear=True))
         now = {"C01": investigations.Record("First", "finding", 5, 8),
                "C02": investigations.Record("Second", "finding", 11, 13)}
@@ -298,13 +421,15 @@ class EvidenceTests(unittest.TestCase):
         second = {**first, "statement_sha256": self.store(b"field record")}
         checks[0].update(self.response)
         checks[1].update(self.response)
-        checks[1].update(authorship_sha256=second["statement_sha256"], rights_sha256=second["statement_sha256"],
-                         review_sha256=self.store(b"another signed review"))
+        checks[1].update(authorship_sha256=second["statement_sha256"], rights_sha256=second["statement_sha256"])
+        specific = first | {"applies_to": "NCIT:C01"}
+        for row, cited in zip(checks, (specific, second), strict=True):
+            row["review_sha256"] = self.review_record(row, [cited], batch="extra")
         save(folder / "checks.tsv", ev.FIXED + ev.RESPONSE, checks)
         save(folder / "statements.tsv", ev.STATEMENT, [first, second])
         with self.assertRaisesRegex(ValueError, "individual"):
             run("check")
-        save(folder / "statements.tsv", ev.STATEMENT, [{**first, "applies_to": "NCIT:C01"}, second])
+        save(folder / "statements.tsv", ev.STATEMENT, [specific, second])
         self.assertEqual(run("check")["states"], {"recorded": 2})
         now["C01"] = replace(now["C01"], name="Different")
         with self.assertRaisesRegex(ValueError, "current release"):

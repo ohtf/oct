@@ -13,8 +13,8 @@ from . import forms, investigations_history, releases, review, sources
 
 STATEMENT = ("purpose", "issuer", "issued", "scope_sha256", "applies_to", "url", "statement_sha256")
 FIXED = ("key", "description_sha256", "scope_sha256")
-RESPONSE = ("person", "reviewed", "decision", "reason", "authorship_sha256", "rights_sha256", "review_sha256",
-            "active_seconds", "rework_seconds", "wait_seconds")
+DECISION = ("person", "reviewed", "decision", "reason", "authorship_sha256", "rights_sha256")
+RESPONSE = (*DECISION, "review_sha256", "active_seconds", "rework_seconds", "wait_seconds")
 PURPOSES = ("authorship", "rights")
 HOLDS = {"authorship", "rights", "third_party", "exceptions", "uncertain"}
 LIMIT = 4 * 1024 * 1024
@@ -41,22 +41,9 @@ def day(value: str) -> date:
     return result
 
 
-def release_date(name: str) -> str:
-    """Earliest known date. The custodian must check actual availability."""
-    source = sources.ALL_SOURCES[name]
-    if name == "NCIT":
-        latest = max(releases.NCIT_SERIES)
-        if releases.NCIT_SERIES[latest] != (source.release, source.asset):
-            raise ValueError("NCI selection differs from the current release")
-        return latest
-    if name == "ORPHA" and source.release == "July 2026":
-        return "2026-07-01"  # Published month, not the earlier XML extraction date.
-    return source.release.removeprefix("v")
-
-
 def source_checks(directory: Path, name: str, subset: list[sources.Candidate], retrieved: str) -> tuple[str, dict, dict]:
     """Check release dates and locate any historical external wording annotations."""
-    earliest = release_date(name)
+    earliest = sources.release_date(name)
     notices = defaultdict(dict)
     extra = {}
     if name == "NCIT":
@@ -125,8 +112,9 @@ class Archive:
         self.documents[value] = limit
         return path
 
-    def record(self, value: str, fields: tuple[str, ...], *, dated: bool = False) -> date | None:
-        """Require a literal tab-separated header, LF, then private non-blank supporting notes."""
+    def record(self, value: str, fields: tuple[str, ...], *, dated: bool = False,
+               citations: tuple[tuple[str, ...], ...] | None = None) -> date | None:
+        """Require exact tab-separated header and citation lines, then private supporting notes."""
         path = self.check(value, limit=MAX_RECORD)
         with path.open("rb") as stream:
             raw = stream.read(MAX_RECORD + 1)
@@ -137,6 +125,12 @@ class Archive:
         if dated:
             header, _, stamp = header.rpartition("\t")
             when = day(stamp)
+        if citations is not None:
+            # End the citation block with an empty line, even when a hold cites nothing.
+            block = "".join("\t".join(row) + "\n" for row in citations) + "\n"
+            if not notes.startswith(block):
+                raise ValueError("review record must identify the exact cited statements")
+            notes = notes[len(block):]
         if (header != "\t".join(fields) or "\x00" in notes
                 or not any(c.isprintable() and not c.isspace() for c in notes)):
             raise ValueError("review record needs the exact assignment, decision and supporting notes")
@@ -169,7 +163,7 @@ def statements(folder: Path, packets: dict, archive: Archive) -> dict:
 
 
 def check_row(row: dict, records: dict, archive: Archive, retrieved: date, individual: bool,
-              votes: dict[str, review.Assessment]) -> tuple[dict, review.Assessment | None]:
+              batch: str, unavailable: set[str]) -> tuple[dict, review.Assessment | None]:
     if not any(row[f] for f in RESPONSE):
         return {}, None
     decision, reason = row["decision"], row["reason"]
@@ -177,9 +171,12 @@ def check_row(row: dict, records: dict, archive: Archive, retrieved: date, indiv
         raise ValueError("expected recorded/checked or a hold reason")
     signed = day(row["reviewed"])
     entry = review.timed(row, decision, reason)
-    if signed < retrieved or entry.person in {v.person for v in votes.values()}:
-        raise ValueError("review predates retrieval or overlaps a clinical role")
+    if signed < retrieved:
+        raise ValueError("review predates retrieval")
+    if entry.person in unavailable:
+        raise ValueError("keep evidence reviewers separate from issuers and clinical reviewers across the batch")
     links = {}
+    cited = {}
     for purpose in PURPOSES:
         reference = row[purpose + "_sha256"]
         if not reference and decision == "hold":
@@ -187,12 +184,15 @@ def check_row(row: dict, records: dict, archive: Archive, retrieved: date, indiv
         record = records.get(reference)
         if not record or record["purpose"] not in {purpose, "both"} or record["scope_sha256"] != row["scope_sha256"]:
             raise ValueError("missing statement or wrong purpose or source")
-        if record["issuer"] == entry.person or day(record["issued"]) > signed:
-            raise ValueError("issuer conflict or review predates statement")
+        if day(record["issued"]) > signed:
+            raise ValueError("review predates statement")
         if record["applies_to"] != row["key"] and (individual or record["applies_to"] != "field"):
             raise ValueError("an individual statement for this exact row is required")
         links[purpose] = record["url"]
-    archive.check(row["review_sha256"])
+        cited[reference] = tuple(record[k] for k in STATEMENT)
+    # Bind how each document was applied, including its issuer, scope and public reference.
+    archive.record(row["review_sha256"], ("source", batch, *(row[k] for k in FIXED + DECISION)),
+                   citations=tuple(cited.values()))
     return links, entry
 
 
@@ -207,16 +207,15 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
     # Keep the existing inventory fingerprints. The exact trace is derived from
     # the pinned queue and checked separately before and after processing.
     originals = [original / f for f in ("manifest.json", "candidates.jsonl", *review.FORMS)]
-    before = forms.fingerprint(directory, originals)
+    before = forms.Frozen(directory, originals)
     candidates = sources.harvest(directory, pool)
     selected = review.verified(original, candidates)
     if len(selected) > MAX_ROWS:
         raise ValueError("use a bounded sample of at most 1,000 rows")
     packets = scopes(directory, original, selected)
-    if before != forms.fingerprint(directory, originals):
-        raise ValueError("source review changed while preparing evidence")
+    before.check()
     review.verified_trace(original, selected)
-    fixed, individual, paths = [], set(), []
+    fixed, individual, scopes_by_path = [], set(), {}
     folder = releases.private_folder(directory, batch, create=prepare)
     for prefix, packet in packets.items():
         path = folder / f"{prefix.lower()}.json"
@@ -227,7 +226,7 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
         checksum = digest(raw)
         if releases.digest(releases.regular(path)) != checksum:
             raise ValueError("source scope differs from the verified projection")
-        paths.append(path)
+        scopes_by_path[path] = checksum
         for item in packet["rows"]:
             fixed.append({"key": item["key"], "description_sha256": item["description_sha256"],
                           "scope_sha256": checksum})
@@ -244,16 +243,21 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
         forms.write(checks, FIXED + RESPONSE, fixed)
         return summary
 
-    inputs = [*paths, folder / "statements.tsv", checks, *originals]
-    fingerprint = forms.fingerprint(directory, inputs)
-    if expect is not None and fingerprint != expect:
-        raise ValueError("evidence or review inputs differ from the retained fingerprint")
-    reserved = {releases.digest(path) for path in inputs} | {row["description_sha256"] for row in fixed}
+    inputs = forms.Frozen(directory, [*scopes_by_path, folder / "statements.tsv", checks, *originals], expect)
+    verified = {str(p.relative_to(directory)): checksum for p, checksum in scopes_by_path.items()}
+    if not (before.checksums | verified).items() <= inputs.checksums.items():
+        raise ValueError("source review or scope changed during the check")
+    reserved = set(inputs.checksums.values()) | {row["description_sha256"] for row in fixed}
     reserved.add(releases.digest(original / "trace-first.txt"))
     reserved.update(a.sha256 for assets in releases.GROUPS.values() for a in assets)
     docs = Archive(archive, reserved)
     records = statements(folder, packets, docs)
     votes = review.assessments(original, selected, candidates)
+    issuers = {r["issuer"] for r in records.values()}
+    clinicians = {v.person for group in votes.values() for v in group.values()}
+    if issuers & clinicians:
+        raise ValueError("use separate issuers and clinical reviewers across the batch")
+    unavailable = clinicians | issuers
     states, reasons, proposals, effort = Counter(), Counter(), Counter(), Counter()
     by_source = defaultdict(Counter)
     for i, row in enumerate(forms.matched(checks, FIXED + RESPONSE, fixed, limit=LIMIT), 2):
@@ -261,7 +265,8 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
         prefix = key.partition(":")[0]
         try:
             review.resolve(votes[key])
-            links, entry = check_row(row, records, docs, day(packets[prefix]["retrieved"]), key in individual, votes[key])
+            links, entry = check_row(row, records, docs, day(packets[prefix]["retrieved"]), key in individual,
+                                     batch, unavailable)
         except ValueError as exc:
             raise ValueError(f"checks.tsv:{i}: {exc}") from exc
         state = entry.decision if entry else "pending"
@@ -279,11 +284,10 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
                 else:
                     proposals["same_references"] += 1
     docs.recheck()
-    if fingerprint != forms.fingerprint(directory, inputs):
-        raise ValueError("inputs changed during the check")
+    inputs.check()
     review.verified_trace(original, selected)
     return {
-        **summary, "inputs_sha256": fingerprint, "statements": len(records), "states": states,
+        **summary, "inputs_sha256": inputs.sha256, "statements": len(records), "states": states,
         "states_by_source": dict(by_source), "reasons": reasons, "additional_effort": effort,
         "additional_person_hours": (effort["active_seconds"] + effort["rework_seconds"]) / 3600,
         "individual_propose_votes": proposals,

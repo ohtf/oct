@@ -129,7 +129,7 @@ class PilotTests(unittest.TestCase):
         self.assertEqual(index.summary()["spellings_with_multiple_candidates"], 1)
         self.assertEqual(triage.sample(rows, 3), triage.sample(rows[::-1], 3))
         self.assertEqual(len({r.source for r in triage.sample(rows, 3)}), 3)
-        queue = triage.write_queue(self.root, "sample-1", date(2026, 1, 1), rows[:1], index)
+        queue = triage.write_queue(self.root, "sample-1", date.today(), rows[:1], index)
         entry = json.loads((queue / "candidates.jsonl").read_text())
         self.assertEqual(entry["key"], "SYMP:01")
         self.assertEqual(entry["description"], rows[0].description)

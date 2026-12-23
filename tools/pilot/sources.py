@@ -7,6 +7,7 @@ import unicodedata
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -100,10 +101,26 @@ POOLS = {"initial": SOURCES, "investigations": INVESTIGATIONS}
 ALL_SOURCES = {**SOURCES, **INVESTIGATIONS}
 
 
-def catalogue(prefixes: set[str]) -> dict[str, Source]:
+def release_date(name: str, source: Source | None = None) -> str:
+    """Earliest known date. The custodian must check actual availability."""
+    source = source or ALL_SOURCES[name]
+    if name == "NCIT":
+        latest = max(releases.NCIT_SERIES)
+        if releases.NCIT_SERIES[latest] != (source.release, source.asset):
+            raise ValueError("NCI selection differs from the current release")
+        return latest
+    if name == "ORPHA" and source.release == "July 2026":
+        return "2026-07-01"  # Published month, not the earlier XML extraction date.
+    return source.release.removeprefix("v")
+
+
+def catalogue(prefixes: set[str], retrieved: date) -> dict[str, Source]:
     """A review has a single set of releases and a single retrieval date."""
     for entries in POOLS.values():
         if prefixes and prefixes <= entries.keys():
+            # The manifest covers the full pool, including unsampled neighbours.
+            if any(retrieved < date.fromisoformat(release_date(k, s)) for k, s in entries.items()):
+                raise ValueError("retrieval predates a candidate release")
             return entries
     raise ValueError("choose a single registered source pool for each review")
 

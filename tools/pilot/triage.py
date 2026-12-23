@@ -119,7 +119,7 @@ def manifest(retrieved: date, count: int, checksum: str, prefixes: set[str]) -> 
         "purpose": "Unverified candidates only. Do not use for patient care or publish.",
         "retrieved": retrieved.isoformat(),
         "transformation": "Verbatim preferred descriptions. No definitions, aliases or maps.",
-        "sources": {key: asdict(source) for key, source in catalogue(prefixes).items()},
+        "sources": {key: asdict(source) for key, source in catalogue(prefixes, retrieved).items()},
         "queue_sha256": checksum,
         "rows": count,
     }
@@ -143,7 +143,7 @@ def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidat
     if retrieved > date.today() or not rows:
         raise ValueError("expected a non-empty queue with an actual retrieval date")
     prefixes = set(index.by_source)
-    if not {row.source for row in rows} <= catalogue(prefixes).keys():
+    if not {row.source for row in rows} <= catalogue(prefixes, retrieved).keys():
         raise ValueError("sample contains a source outside the selected pool")
     output = private_folder(directory, name, create=True)
     queue = output / "candidates.jsonl"

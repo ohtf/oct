@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import call, patch
 
 from tests.draft_fixtures import Drafts, replace, sha
-from tools.pilot import authoring, draft_review as dr, evidence, forms, gaps, releases, sources
+from tools.pilot import authoring, draft_review as dr, forms, gaps, releases, sources
 
 SNAPSHOT = {"concepts": [
     {"identifier": "aaaaaa", "active": False, "descriptions": {"en-GB": ["Box green", "GREEN BOX"]}},
@@ -428,9 +428,9 @@ class OriginalReview(unittest.TestCase):
         self.assertEqual(self.run_review(expect=digest)["inputs_sha256"], digest)
 
     def test_release_dates_and_non_matching_nci_version(self):
-        self.assertEqual(evidence.release_date("ORPHA"), "2026-07-01")
-        self.assertEqual(evidence.release_date("DOID"), "2026-11-30")
-        self.assertEqual(evidence.release_date("NCIT"), "2026-11-30")
+        self.assertEqual(sources.release_date("ORPHA"), "2026-07-01")
+        self.assertEqual(sources.release_date("DOID"), "2026-11-30")
+        self.assertEqual(sources.release_date("NCIT"), "2026-11-30")
         with patch.dict(sources.ALL_SOURCES, {"NCIT": changed(sources.ALL_SOURCES["NCIT"], release="other")}):
             with self.assertRaisesRegex(ValueError, "current release"):
-                evidence.release_date("NCIT")
+                sources.release_date("NCIT")

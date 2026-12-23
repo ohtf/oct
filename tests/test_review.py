@@ -26,7 +26,7 @@ class ReviewTests(unittest.TestCase):
             sources.Candidate("ORPHA", "2", "SAMPLE", True),
             sources.Candidate("SYMP", "3", "Other", True),
         ]
-        self.folder = triage.write_queue(self.directory, "review", date(2025, 1, 1), self.rows, triage.Index(self.rows))
+        self.folder = triage.write_queue(self.directory, "review", date.today(), self.rows, triage.Index(self.rows))
         review.prepare(self.folder, self.rows)
 
     def record(self, role, pos, /, **overrides):
@@ -91,13 +91,29 @@ class ReviewTests(unittest.TestCase):
 
     def test_sampling_the_whole_pool_gives_a_verifiable_queue(self):
         sample = triage.sample(self.rows, len(self.rows))
-        folder = triage.write_queue(self.directory, "all", date(2025, 1, 1), sample, triage.Index(self.rows))
+        folder = triage.write_queue(self.directory, "all", date.today(), sample, triage.Index(self.rows))
         self.assertEqual(review.verified(folder, self.rows), self.rows)
+
+    def test_whole_catalogue_must_exist_before_creating_or_verifying_a_queue(self):
+        # The last release in the manifest is absent even from this small synthetic pool.
+        latest = max(date.fromisoformat(sources.release_date(name)) for name in sources.SOURCES)
+        early = latest - timedelta(days=1)
+        with self.assertRaisesRegex(ValueError, "predates"):
+            triage.write_queue(self.directory, "bad", early, self.rows, triage.Index(self.rows))
+        self.assertFalse((self.directory / "bad").exists())
+        valid = triage.write_queue(self.directory, "ok", latest, self.rows, triage.Index(self.rows))
+        self.assertEqual(review.verified(valid, self.rows), self.rows)
+        path = valid / "manifest.json"
+        metadata = json.loads(path.read_bytes())
+        metadata["retrieved"] = early.isoformat()
+        path.write_bytes(triage.manifest_bytes(metadata))
+        with self.assertRaisesRegex(ValueError, "predates"):
+            review.verified(valid, self.rows)
 
     def test_trace_is_part_of_every_selection_even_before_preparing_the_forms(self):
         rows = [self.rows[0], sources.Candidate("ORPHA", "0", "Other", False),
                 *(sources.Candidate("ORPHA", str(i), f"Sample {i}", True) for i in range(1, 52))]
-        folder = triage.write_queue(self.directory, "all", date(2025, 1, 1), rows, triage.Index(rows))
+        folder = triage.write_queue(self.directory, "all", date.today(), rows, triage.Index(rows))
         trace = folder / "trace-first.txt"
         expected = b"".join(f"ORPHA:{i}\n".encode() for i in range(1, 51))
         self.assertEqual(trace.read_bytes(), expected)

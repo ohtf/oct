@@ -5,15 +5,17 @@
 import argparse
 import hashlib
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import asdict
+from datetime import date
 from itertools import combinations
 from pathlib import Path
 
-from . import forms, releases, review, sources, triage
+from . import evidence, forms, releases, review, sources, triage
 
 FIXED = ("left", "right", "role", "manifest_sha256")
-VOTE = ("person", "decision", "evidence_sha256", "active_seconds", "rework_seconds", "wait_seconds")
+DECISION = ("person", "decision")
+VOTE = (*DECISION, "evidence_sha256", "active_seconds", "rework_seconds", "wait_seconds")
 
 
 def screen(rows: list[sources.Candidate], sample: set[str]) -> tuple[dict, list[dict]]:
@@ -65,20 +67,36 @@ def screen(rows: list[sources.Candidate], sample: set[str]) -> tuple[dict, list[
     }, work
 
 
-def assessments(folder: Path, fixed: dict[str, list[dict]]) -> tuple[dict, list[dict]]:
+def assessments(folder: Path, fixed: dict[str, list[dict]], archive: evidence.Archive,
+                earliest: date) -> tuple[dict, list[dict]]:
     votes = [{} for _ in fixed["author"]]
-    effort = Counter()
-    for role, expected in fixed.items():
+    latest = [earliest] * len(votes)
+    effort = defaultdict(Counter)
+    busy = set()
+    for role in review.ROLES:
+        people = set()
         path = folder / f"{role}.tsv"
-        for n, row in enumerate(forms.matched(path, FIXED + VOTE, expected, limit=1024 * 1024)):
+        for n, row in enumerate(forms.matched(path, FIXED + VOTE, fixed[role], limit=1024 * 1024)):
             if not any(row[field] for field in VOTE):
                 continue
-            if row["decision"] not in {"same_meaning", "different_meanings", "hold"}:
-                raise ValueError(f"{path.name}:{n + 2}: unexpected pair decision")
-            forms.check_digest(row["evidence_sha256"])
-            vote = review.timed(row, row["decision"])
+            try:
+                if row["decision"] not in {"same_meaning", "different_meanings", "hold"}:
+                    raise ValueError("unexpected pair decision")
+                vote = review.timed(row, row["decision"])
+                if vote.person in busy:
+                    raise ValueError("keep the three independent roles separate across all pairs")
+                stamp = archive.record(row["evidence_sha256"],
+                                       ("pair", folder.name, *(row[k] for k in FIXED + DECISION)), dated=True)
+                if stamp < earliest or (role == "adjudicator" and stamp < latest[n]):
+                    raise ValueError("pair decision predates a source retrieval or the assessments in dispute")
+            except ValueError as exc:
+                raise ValueError(f"{path.name}:{n + 2}: {exc}") from exc
+            latest[n] = max(latest[n], stamp)
+            people.add(vote.person)
             votes[n][role] = vote
-            effort[role] += vote.active + vote.rework
+            effort[role].update(assessments=1, active_seconds=vote.active,
+                                rework_seconds=vote.rework, wait_seconds=vote.wait)
+        busy.update(people)
 
     statuses = []
     disagreements = 0
@@ -93,18 +111,21 @@ def assessments(folder: Path, fixed: dict[str, list[dict]]) -> tuple[dict, list[
         entry = fixed["author"][n]
         statuses.append({"left": entry["left"], "right": entry["right"], "state": outcome.state,
                          **({"awaiting": outcome.awaiting} if outcome.awaiting else {})})
+    seconds = {role: work["active_seconds"] + work["rework_seconds"] for role, work in effort.items()}
     return {
         "states": Counter(r["state"] for r in statuses),
         "awaiting": awaiting,
         "disagreements": disagreements,
-        "person_seconds_by_role": effort,
+        "person_seconds_by_role": seconds, "additional_effort_by_role": dict(effort),
+        "additional_person_hours": sum(seconds.values()) / 3600,
     }, statuses
 
 
 def run(directory: Path, initial: str, investigations: str, *, queue: str | None = None,
-        check: str | None = None, route: str | None = None, expect: str | None = None) -> dict:
-    if (queue is not None and check is not None) or (check is None and (route is not None or expect is not None)):
-        raise ValueError("use --queue or --check separately; --route and --expect require --check")
+        check: str | None = None, route: str | None = None, expect: str | None = None,
+        archive: Path | None = None) -> dict:
+    if (queue is not None and check is not None) or (check is None and any(x is not None for x in (archive, route, expect))):
+        raise ValueError("use --queue or --check separately; --archive, --route and --expect require --check")
     folders = [releases.private_folder(directory, name, create=False) for name in (initial, investigations)]
     paths = [p / f for p in folders for f in review.SELECTION]
     if check is not None:
@@ -141,7 +162,11 @@ def run(directory: Path, initial: str, investigations: str, *, queue: str | None
     if (releases.digest(releases.regular(folder / "manifest.json")) != checksum
             or releases.digest(releases.regular(folder / "pairs.jsonl")) != info["pairs_sha256"]):
         raise ValueError("pair queue or input manifests changed; preserve originals and investigate")
-    report, statuses = assessments(folder, fixed)
+    reserved = set(frozen.checksums.values()) | {a.sha256 for assets in releases.GROUPS.values() for a in assets}
+    docs = evidence.Archive(archive, reserved)
+    earliest = max(evidence.day(info["retrieved"]) for info in inputs.values())
+    report, statuses = assessments(folder, fixed, docs, earliest)
+    docs.recheck()
     frozen.check()
     if route is not None:
         triage.route(folder, route, frozen, statuses)
@@ -155,6 +180,7 @@ def register(commands) -> None:
     mode = cmd.add_mutually_exclusive_group()
     mode.add_argument("--queue", help="New private directory for candidate pairs and blank forms")
     mode.add_argument("--check", help="Existing private pair directory with returned forms")
+    cmd.add_argument("--archive", type=Path, help="Private archive of signed pair records named by SHA-256")
     cmd.add_argument("--route", help="New subdirectory in --check for per-pair status")
     cmd.add_argument("--expect", help="Independently retained inputs_sha256 from a previous --check")
     cmd.set_defaults(run=dispatch)
@@ -162,4 +188,5 @@ def register(commands) -> None:
 
 def dispatch(args: argparse.Namespace) -> dict:
     return run(releases.workspace(), args.initial, args.investigations,
-               queue=args.queue, check=args.check, route=args.route, expect=args.expect)
+               queue=args.queue, check=args.check, route=args.route, expect=args.expect,
+               archive=args.archive.expanduser() if args.archive else None)

@@ -241,7 +241,7 @@ class GitHistoryTests(unittest.TestCase):
         asset = releases.Asset(path.name, "https://example.org/source", sha(self.now), len(self.now))
         src = replace(sources.SOURCES["SYMP"], release="v2024-02-01", asset=asset)
         self.enterContext(patch.dict(sources.ALL_SOURCES, {"SYMP": src}))
-        self.enterContext(patch.dict(sources.SOURCES, {"SYMP": src}))
+        self.enterContext(patch.dict(sources.SOURCES, {"SYMP": src}, clear=True))
         self.rows = [sources.Candidate("SYMP", "01", "Alpha", True), sources.Candidate("SYMP", "3", "Gamma", False)]
         self.enterContext(patch.object(sources, "harvest", return_value=self.rows))
         self.queue = triage.write_queue(self.root, "review", date(2024, 3, 1), self.rows, triage.Index(self.rows))

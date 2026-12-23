@@ -7,6 +7,7 @@ import json
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -152,6 +153,8 @@ class PublicationTests(unittest.TestCase):
         papers = {RD: self.asset(RD, article(RD, RD_BODY)), DELPHI: self.asset(DELPHI, article(DELPHI, tables()))}
         rows = [sources.Candidate("ORPHA", "012", "A test", True), sources.Candidate("ORPHA", "621", "Other", False)]
         ordered = triage.sample(rows, 2)
+        source = replace(sources.SOURCES["ORPHA"], release="2025-09-09")
+        self.enterContext(patch.dict(sources.SOURCES, {"ORPHA": source}, clear=True))
         folder = triage.write_queue(self.root, "sample", date(2025, 9, 9), ordered, triage.Index(rows))
         review.prepare(folder, ordered)
         original = {p: releases.digest(p) for p in folder.iterdir()}

@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """OCT-H2: a spelling shared across two harvests still needs a clinical decision."""
 
+import argparse
 import hashlib
 import json
 import unittest
-from datetime import date
+from dataclasses import replace
+from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -24,27 +26,43 @@ class PairTests(unittest.TestCase):
             "initial": [Candidate("DOID", "1", "Alpha Beta", True), Candidate("ORPHA", "2", "Gamma", True)],
             "investigations": [Candidate("NCIT", "C3", "GAMMA", True), Candidate("OBI", "4", "Beta Alpha", False)],
         }
-        for pool, rows in self.pools.items():
+        for entries in (sources.SOURCES, sources.INVESTIGATIONS, sources.ALL_SOURCES):
+            self.enterContext(patch.dict(entries, {k: replace(s, release="2025-01-01") for k, s in entries.items()}))
+        self.enterContext(patch.dict(releases.NCIT_SERIES, {"2025-01-01": ("2025-01-01", releases.NCIT)}, clear=True))
+        for i, (pool, rows) in enumerate(self.pools.items(), 1):
             selected = triage.sample(rows, 1)
-            queue = triage.write_queue(self.root, pool, date(2025, 1, 1), selected, triage.Index(rows))
+            queue = triage.write_queue(self.root, pool, date(2025, 1, i), selected, triage.Index(rows))
             review.prepare(queue, selected)
-        harvest = patch.object(sources, "harvest", side_effect=lambda path, name: self.pools[name])
-        harvest.start()
-        self.addCleanup(harvest.stop)
+        self.enterContext(patch.object(sources, "harvest", side_effect=lambda path, name: self.pools[name]))
         self.folder = self.root / "pairs"
+        self.archive = self.root / "archive"
+        self.archive.mkdir()
 
     def run_pairs(self, **args):
+        if "check" in args:
+            args.setdefault("archive", self.archive)
         return reconcile.run(self.root, "initial", "investigations", **args)
 
-    def vote(self, role, index, decision, **changes):
+    def record(self, row, *, when="2025-01-02", batch="pairs", notes=b"Private reasoning for test\n"):
+        fields = ("pair", batch, row["left"], row["right"], row["role"], row["manifest_sha256"],
+                  row["person"], row["decision"], when)
+        data = ("\t".join(fields) + "\n").encode() + notes
+        checksum = hashlib.sha256(data).hexdigest()
+        (self.archive / checksum).write_bytes(data)
+        return checksum
+
+    def vote(self, role, index, decision, *, when="2025-01-02", **changes):
         path = self.folder / (role + ".tsv")
         fields = reconcile.FIXED + reconcile.VOTE
         rows = forms.read(path, fields)
         rows[index].update(person="test-" + role, decision=decision, active_seconds="40",
-                           rework_seconds="2", wait_seconds="9999", evidence_sha256="a" * 64)
+                           rework_seconds="2", wait_seconds="9999")
         rows[index].update(changes)
+        if "evidence_sha256" not in changes:
+            rows[index]["evidence_sha256"] = self.record(rows[index], when=when)
         path.unlink()
         forms.write(path, fields, rows)
+        return rows[index]
 
     def test_inspect_unsampled_neighbours_and_keep_source_reviews_unchanged(self):
         before = {p: releases.digest(p) for p in self.root.glob("*/*") if p.is_file()}
@@ -62,7 +80,11 @@ class PairTests(unittest.TestCase):
                          [("DOID:1", "OBI:4", "reordered"), ("NCIT:C3", "ORPHA:2", "spelling")])
         self.assertEqual(pairs[0]["right"]["description"], "Beta Alpha")
         self.assertFalse(pairs[0]["right"]["sampled"])
-        self.assertEqual(self.run_pairs(check="pairs")["review"]["states"], {"pending": 2})
+        blank = self.run_pairs(check="pairs", archive=None)["review"]
+        self.assertEqual(blank["states"], {"pending": 2})
+        self.assertEqual(blank["awaiting"], {"author": 2, "reviewer": 2})
+        self.assertEqual(blank["additional_effort_by_role"], {})
+        self.assertEqual(blank["additional_person_hours"], 0)
         self.assertEqual(before, {p: releases.digest(p) for p in before})
         with self.assertRaises(FileExistsError):
             self.run_pairs(queue="pairs")
@@ -94,11 +116,16 @@ class PairTests(unittest.TestCase):
         pending = self.run_pairs(check="pairs")["review"]
         self.assertEqual(pending["states"], {"different_meanings": 1, "needs_adjudication": 1})
         self.assertEqual(pending["awaiting"], {"adjudicator": 1})
-        self.vote("adjudicator", 1, "same_meaning")
+        adjudication = self.vote("adjudicator", 1, "same_meaning")
         report = self.run_pairs(check="pairs", route="first")
+        initial = {"assessments": 2, "active_seconds": 80, "rework_seconds": 4, "wait_seconds": 19998}
         self.assertEqual(report["review"], {
             "states": {"different_meanings": 1, "same_meaning": 1}, "disagreements": 1, "awaiting": {},
             "person_seconds_by_role": {"author": 84, "reviewer": 84, "adjudicator": 42},
+            "additional_effort_by_role": {"author": initial, "reviewer": initial, "adjudicator": {
+                "assessments": 1, "active_seconds": 40, "rework_seconds": 2, "wait_seconds": 9999,
+            }},
+            "additional_person_hours": 210 / 3600,
         })
         routing = self.folder / "first/routing.jsonl"
         self.assertEqual(json.loads(routing.read_text().splitlines()[1]),
@@ -106,7 +133,7 @@ class PairTests(unittest.TestCase):
         self.assertEqual(json.loads((routing.parent / "checksums.json").read_text())[routing.name],
                          releases.digest(routing))
         text = routing.read_text() + json.dumps(report) + (self.folder / "manifest.json").read_text()
-        for private in ("Alpha", "Gamma", "GAMMA", "test-author", "a" * 64):
+        for private in ("Alpha", "Gamma", "GAMMA", "test-author", "Private reasoning", adjudication["evidence_sha256"]):
             self.assertNotIn(private, text)
         self.assertNotIn("DOID:1", json.dumps(report))
         self.assertNotIn("Alpha", (self.folder / "author.tsv").read_text())
@@ -115,6 +142,116 @@ class PairTests(unittest.TestCase):
         self.vote("reviewer", 1, "hold")
         with self.assertRaisesRegex(ValueError, "hold"):
             self.run_pairs(check="pairs")
+
+    def test_exact_signed_pair_record_for_every_response_including_holds(self):
+        self.run_pairs(queue="pairs")
+        row = self.vote("author", 0, "hold")
+        for name, changed in (("left", "DOID:2"), ("right", "ORPHA:2"), ("role", "reviewer"),
+                              ("manifest_sha256", "0" * 64), ("person", "other"), ("decision", "same_meaning")):
+            with self.subTest(field=name), self.assertRaisesRegex(ValueError, "exact assignment"):
+                self.vote("author", 0, "hold", evidence_sha256=self.record(row | {name: changed}))
+                self.run_pairs(check="pairs", route="bad")
+        for changes in ({"when": "20250102"}, {"when": str(date.today() + timedelta(days=1))},
+                        {"batch": "different"}, {"notes": b"\t\n"}, {"notes": b"\x00a"}, {"notes": b"x" * 65536}):
+            with self.subTest(changes=changes.keys()), self.assertRaisesRegex(ValueError, "date|exact|oversized"):
+                self.vote("author", 0, "hold", evidence_sha256=self.record(row, **changes))
+                self.run_pairs(check="pairs", route="bad")
+        self.assertFalse((self.folder / "bad").exists())
+
+    def test_missing_reused_or_substituted_evidence_blocks_even_pinned_replay(self):
+        self.run_pairs(queue="pairs")
+        row = self.vote("author", 0, "same_meaning")
+        with self.assertRaisesRegex(ValueError, "archive"):
+            self.run_pairs(check="pairs", archive=None)
+        checksum = row["evidence_sha256"]
+        expected = self.run_pairs(check="pairs")["inputs_sha256"]
+        doc = self.archive / checksum
+        doc.unlink()
+        with self.assertRaisesRegex(ValueError, "evidence document"):
+            self.run_pairs(check="pairs", expect=expected)
+        doc.write_bytes(b"changed")
+        with self.assertRaisesRegex(ValueError, "evidence document"):
+            self.run_pairs(check="pairs", expect=expected)
+        self.record(row)
+        self.vote("author", 1, "same_meaning", evidence_sha256=checksum)
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            self.run_pairs(check="pairs")
+        for value in (row["manifest_sha256"], releases.DOID.sha256):
+            self.vote("author", 1, "hold", evidence_sha256=value)
+            with self.assertRaisesRegex(ValueError, "distinct"):
+                self.run_pairs(check="pairs")
+
+    def test_rosters_cannot_exchange_roles_even_on_unrelated_pairs(self):
+        self.run_pairs(queue="pairs")
+        self.vote("author", 0, "same_meaning")
+        self.vote("reviewer", 1, "different_meanings", person="test-author")
+        with self.assertRaisesRegex(ValueError, "separate"):
+            self.run_pairs(check="pairs")
+        self.vote("reviewer", 1, "different_meanings")
+        self.vote("author", 1, "same_meaning", person="second-author")
+        self.vote("reviewer", 0, "same_meaning", person="other-reviewer")
+        for person in ("test-author", "other-reviewer"):
+            self.vote("adjudicator", 1, "hold", person=person)
+            with self.assertRaisesRegex(ValueError, "separate"):
+                self.run_pairs(check="pairs")
+        self.vote("adjudicator", 1, "hold")
+        self.assertEqual(self.run_pairs(check="pairs")["review"]["states"], {"same_meaning": 1, "hold": 1})
+
+    def test_decisions_follow_both_retrievals_and_adjudication_follows_both_votes_on_that_pair(self):
+        self.run_pairs(queue="pairs")
+        self.vote("author", 0, "same_meaning", when="2025-01-01")
+        with self.assertRaisesRegex(ValueError, "predates"):
+            self.run_pairs(check="pairs")
+        self.vote("author", 1, "same_meaning", when="2025-01-08")
+        for left, right in (("2025-01-04", "2025-01-02"), ("2025-01-02", "2025-01-04")):
+            self.vote("author", 0, "same_meaning", when=left)
+            self.vote("reviewer", 0, "different_meanings", when=right)
+            self.vote("adjudicator", 0, "hold", when="2025-01-03")
+            with self.subTest(left=left), self.assertRaisesRegex(ValueError, "predates"):
+                self.run_pairs(check="pairs")
+            self.vote("adjudicator", 0, "hold", when="2025-01-04")
+            self.assertEqual(self.run_pairs(check="pairs")["review"]["states"], {"hold": 1, "pending": 1})
+        self.vote("adjudicator", 1, "hold", when="2025-01-08")
+        with self.assertRaisesRegex(ValueError, "two different"):
+            self.run_pairs(check="pairs")
+
+    def test_retrieval_cannot_predate_an_unsampled_neighbour(self):
+        path = self.root / "initial/manifest.json"
+        path.write_bytes(path.read_bytes().replace(b"2025-01-01", b"2024-12-31", 1))
+        for options in ({}, {"queue": "pairs"}):
+            with self.assertRaisesRegex(ValueError, "predates"):
+                self.run_pairs(**options)
+        self.assertFalse(self.folder.exists())
+
+    def test_archive_and_forms_rechecked_before_routing_without_opening_clinical_forms(self):
+        for pool in self.pools:
+            for form in review.FORMS:
+                (self.root / pool / form).unlink()
+        self.run_pairs(queue="pairs")
+        row = self.vote("author", 0, "hold")
+        parser = argparse.ArgumentParser()
+        reconcile.register(parser.add_subparsers())
+        with patch.object(releases, "workspace", return_value=self.root):
+            args = parser.parse_args(["reconcile", *self.pools, "--check", "pairs", "--archive", str(self.archive)])
+            result = args.run(args)
+        self.assertEqual(result, self.run_pairs(check="pairs"))
+        with self.assertRaisesRegex(ValueError, "require --check"):
+            self.run_pairs(queue="bad", archive=self.archive)
+        assess = reconcile.assessments
+        for path in (self.archive / row["evidence_sha256"], self.folder / "author.tsv"):
+            original = path.read_bytes()
+
+            def change(*args):
+                report = assess(*args)
+                path.write_bytes(original + b" ")
+                return report
+
+            with (self.subTest(path=path), patch.object(reconcile, "assessments", side_effect=change),
+                  self.assertRaisesRegex(ValueError, "changed")):
+                self.run_pairs(check="pairs", expect=result["inputs_sha256"], route="bad")
+            path.write_bytes(original)
+        self.assertFalse((self.root / "bad").exists())
+        self.assertFalse((self.folder / "bad").exists())
 
     def test_single_pair_hold_preserves_the_other_assessment_outstanding(self):
         self.run_pairs(queue="pairs")

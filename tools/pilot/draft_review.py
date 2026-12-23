@@ -201,7 +201,7 @@ def run(directory: Path, action: str, name: str, pins: list[tuple[str, str]], ar
     if action not in {"prepare", "check"} or (action == "prepare" and (route is not None or expect is not None)):
         raise ValueError("use --route and --expect only with check")
     start = evidence.day(prepared)
-    if include_pools and any(start < evidence.day(evidence.release_date(s)) for s in sources.ALL_SOURCES):
+    if include_pools and any(start < evidence.day(sources.release_date(s)) for s in sources.ALL_SOURCES):
         raise ValueError("review predates a candidate release")
     snapshot = gaps.load_snapshot("en-GB")
     batches = read_batches(directory, pins, snapshot)

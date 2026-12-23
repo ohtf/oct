@@ -128,7 +128,8 @@ class OboHistoryTests(unittest.TestCase):
 
         source = replace(sources.SOURCES["SYMP"], history=fixture(self.path), asset=fixture(self.path),
                          release="v2022-11-30")
-        with (patch.dict(sources.SOURCES, {"SYMP": source}),
+        orphanet = replace(sources.SOURCES["ORPHA"], release="2023-07-01")
+        with (patch.dict(sources.SOURCES, {"SYMP": source, "ORPHA": orphanet}, clear=True),
               patch.dict(releases.OBO_SERIES, {"SYMP": dict.fromkeys((2019, 2022, 2024, 2026), fixture(self.path))},
                          clear=True),
               patch.dict(releases.OBO_EDIT, {"SYMP": fixture(self.edit)}, clear=True),

@@ -83,6 +83,8 @@ class HistoryTests(unittest.TestCase):
 
     def test_evidence_files_cannot_replace_or_change_decisions(self):
         rows = [sources.Candidate("ORPHA", "01", ITEM.name, True)]
+        source = replace(sources.SOURCES["ORPHA"], release="2025-01-01")
+        self.enterContext(patch.dict(sources.SOURCES, {"ORPHA": source}, clear=True))
         folder = triage.write_queue(self.root, "sample", date(2025, 1, 1), rows, triage.Index(rows))
         review.prepare(folder, rows)
         original = {p: releases.digest(p) for p in folder.iterdir()}

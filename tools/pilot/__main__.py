@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import (
     authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, planning,
-    reconcile, releases, review, settings, sources, study, translations, trends, triage, usage,
+    obo_history, reconcile, releases, review, settings, sources, study, translations, trends, triage, usage,
 )
 
 
@@ -96,11 +96,18 @@ def main() -> None:
     languages.add_argument("--queue", help="New directory name under .private/pilot")
     languages.add_argument("--retrieved", type=date.fromisoformat, help="Actual retrieval date, YYYY-MM-DD")
     languages.set_defaults(run=lambda args: translations.analyse(releases.workspace(), args.queue, args.retrieved))
-    trace = commands.add_parser("orpha-history", help="Compare eight annual Orphanet releases and check trace-first")
-    trace.add_argument("queue", nargs="?", help="Existing initial review directory name")
-    trace.add_argument("--route", help="New directory inside the review for key-level checks")
-    trace.add_argument("--retrieved", type=date.fromisoformat, help="Download date of the 2020-25 archives")
-    trace.set_defaults(run=lambda args: history.analyse(releases.workspace(), args.queue, args.route, args.retrieved))
+    for name, description, files, analyse in [
+        ("orpha-history", "Compare eight annual Orphanet releases and check trace-first",
+         "2020-25 archives", history.analyse),
+        ("obo-history", "Trace SYMP and DOID names and annotations through four releases each",
+         "intermediate releases and 2026 editor files", obo_history.analyse),
+    ]:
+        trace = commands.add_parser(name, help=description)
+        trace.add_argument("queue", nargs="?", help="Existing initial review directory name")
+        trace.add_argument("--route", help="New directory inside the review for key-level checks")
+        trace.add_argument("--retrieved", type=date.fromisoformat, help=f"Download date of the {files}")
+        trace.set_defaults(run=lambda args, check=analyse: check(
+            releases.workspace(), args.queue, args.route, args.retrieved))
     compare = commands.add_parser("gp", help="Compare two NHS England annual GP usage files")
     compare.add_argument("baseline", type=Path)
     compare.add_argument("target", type=Path)

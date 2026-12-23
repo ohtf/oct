@@ -30,7 +30,7 @@ Use the actual download date for `--retrieved`. The example assumes all releases
 | [Orphanet](https://www.orphacode.org/pack-nomenclature/) | 6,316 | 4,892 | English name, active, flag 1, disorder level, [CC BY 4.0](https://www.orphacode.org/legal-notice/) |
 | [RxNorm Current Prescribable Content](https://www.nlm.nih.gov/research/umls/rxnorm/docs/rxnormfiles.html) | 21,093 | Unchecked | NLM normalised English strings only, unsuppressed, `IN`, `MIN`, `PIN`, `DF`, `SCD`. Preserve RXCUI, RXAUI and type. [US public domain](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html) |
 
-For historical checks compare the active native names in [SYMP](https://github.com/DiseaseOntology/SymptomOntology/tree/3e608fc859ddac8aa09b4b370845ea295ed81323) and [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/db7df3ba24270dcb20368beeeec79b9004173f8f) and all English names in the [2019 Orphanet pack](https://www.orphacode.org/pack-nomenclature/). A matching pair establishes only that both endpoints contained the same string and identifier. It cannot prove continuous identity, rights or human authorship. Check generated composites and third-party inputs individually or obtain a statement covering a precise set of fields.
+For historical checks compare the active native names in [SYMP](https://github.com/DiseaseOntology/SymptomOntology/tree/3e608fc859ddac8aa09b4b370845ea295ed81323) and [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/db7df3ba24270dcb20368beeeec79b9004173f8f) and all English names in the [2019 Orphanet pack](https://www.orphacode.org/pack-nomenclature/). A matching pair establishes only that both endpoints contained the same string and identifier. Check the [SYMP and DOID editor files](#trace-symp-and-doid-names) and [Orphanet releases](#check-eight-orphanet-releases) for intermediate changes. Check generated composites and third-party inputs individually or obtain a statement covering a precise set of fields.
 
 The extractor omits imported classes, maps, alternate names, definitions, branded RxNorm types and packs. It keeps source wording intact, including a non-breaking space flagged for review. The comparison key uses NFC, Unicode case folding and folded whitespace. There are 1,221 spellings shared by multiple candidates. Word order and capitalisation can change meaning. The second index sorts whitespace-delimited tokens to suggest further comparisons. Neither index merges records.
 
@@ -65,6 +65,28 @@ In both sources the [extractor](../tools/pilot/investigations.py) also omits nam
 | Total | 4,721 |
 
 For 3,863 NCI records the same identifier and wording occur in the first synonym slot of a status-free row in the [19.12e flat file](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/archive/2019/19.12e_Release/ReadMe.txt). This field may contain a fallback. Never use that historical wording for authoring. The additional pool contains 5,813 rows and 5,811 distinct normalised spellings. Its 250-row sample comprises 125 from each source. Neither sample represents the other. Resolve duplicates across pools separately before considering any proposal.
+
+## Trace SYMP and DOID names
+
+Only 28 of the 13,363 active names have a `created_by` annotation in the current release. Three older snapshots provide leads on 793 more, including nine in the first review. An annotation identifies a possible contact for the record. It cannot establish who chose the wording, whether it was generated or copied, or which rights apply.
+
+```bash
+python -m tools.pilot fetch obo-history
+python -m tools.pilot obo-history first-review --route obo-four-releases --retrieved "$(date -u +%F)"
+```
+
+Omit the review and both flags for aggregate results. For a private trace, run after creating the initial review. Use the actual common download date for the intervening snapshots and editor files. The command verifies the original queue and reuses its retrieval date for the endpoints. For each sampled SYMP and DOID key `history.jsonl` gives one-based source lines, a SHA-256 of each parsed UTF-8 name and flags. A missing or inactive key gives `null`. The manifest identifies the files, versions by URL and digests. Check the name before using a historical annotation. Keep all decisions in the independent forms.
+
+| Current selection | Active names | Same identifier and name at all four dates | `created_by` now | `created_by` at any matching date | Current reference flag |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SYMP | 895 | 821 | 14 | 14 | 183 |
+| DOID | 12,468 | 9,078 | 14 | 807 | 11,782 |
+| SYMP in first review | 125 | 115 | 0 | 0 | 27 |
+| DOID in first review | 125 | 93 | 0 | 9 | 114 |
+
+The [trace](../tools/pilot/obo_history.py) compares the 2019 and 2026 releases above with 30 November 2022 ([SYMP](https://github.com/DiseaseOntology/SymptomOntology/tree/22dc66c8fe0663adbaf4cf4497f26c51114cf985), [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/c66259eaf82395876dd449ef6cd774a559713cdf)), [SYMP on 17 May 2024](https://github.com/DiseaseOntology/SymptomOntology/tree/4e9448c5dbb6f20d74a985d1cd41306dca34859b) and [DOID on 23 December 2025](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/180e20aa120c12fa4d56b6e5016b99afc03b3a26). One DOID name agreed at the endpoints but differed in 2022. The 2025 DOID snapshot had 801 active `created_by` annotations before the [January 2026 removal](https://github.com/DiseaseOntology/HumanDiseaseOntology/commit/260256dfe414d0f225ef663edfe31307ebd147d6). From December 2025 to November 2026, 477 active keys entered, ten left and 73 retained keys changed names.
+
+The complete active native identifiers and verbatim names also agree with the declared, non-deprecated classes in the [SYMP](https://github.com/DiseaseOntology/SymptomOntology/blob/aa73475d7d3f34b6591c34f26b9a276f6e91e96b/src/ontology/symp-edit.owl) and [DOID](https://github.com/DiseaseOntology/HumanDiseaseOntology/blob/15b461c7805b044064c1fa436fa90c7bfb99bc00/src/ontology/doid-edit.owl) editor files at the 2026 release commits. The SYMP editor file still contains a February 2024 version IRI. Pin the commit and file hash. These files come from the same producers as the releases. An `xref` or `property_value: skos:` in the OBO record triggers the reference flag. Its presence and absence both leave authorship open. The trace exports no reference targets, creator names, synonyms or definitions.
 
 ## Check eight Orphanet releases
 
@@ -209,6 +231,8 @@ The [cross-setting comparison](medicines.md) instead starts from each reported p
 ## Source notices
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). NHSBSA Copyright 2021-2026 (PCA). NHSBSA Copyright 2026 (mapping). This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA.
+
+Disease Ontology team, Symptom Ontology and Human Disease Ontology, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) at the snapshots above. Schriml et al. [GeMInA](https://doi.org/10.1093/nar/gkp832), Nucleic Acids Research 2010;38:D754-D764 and [The Human Disease Ontology 2022 update](https://doi.org/10.1093/nar/gkab1063), 2022;50:D1255-D1261. See also Baron et al. [The DO-KB knowledgebase 2026 update](https://doi.org/10.1093/nar/gkaf1213).
 
 ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Annual data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. Published preferred names selected verbatim for comparison and bilingual review, editorial fields compared, other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
 

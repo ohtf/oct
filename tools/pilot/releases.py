@@ -127,6 +127,36 @@ DOID_2019 = Asset(
     DO + "HumanDiseaseOntology/db7df3ba24270dcb20368beeeec79b9004173f8f/src/ontology/HumanDO.obo",
     "2304836929fbeec0f77ffb04c36476fd741d40904d9e0b22b1d916593aa282b8", 5153555,
 )
+OBO_SERIES = {
+    "SYMP": {
+        2019: SYMP_2019,
+        2022: Asset("symp-2022.obo",
+                    DO + "SymptomOntology/22dc66c8fe0663adbaf4cf4497f26c51114cf985/src/ontology/symp.obo",
+                    "8875ef7594305dbb8d964d73f84a5c229823087681f951352fdfd6f95b3b031e", 228356),
+        2024: Asset("symp-2024.obo",
+                    DO + "SymptomOntology/4e9448c5dbb6f20d74a985d1cd41306dca34859b/src/ontology/symp.obo",
+                    "4313a1661d2ba8d44169fead74bab3a1022c91da478a3e8f0656a2714f554bfc", 231033),
+        2026: SYMP,
+    },
+    "DOID": {
+        2019: DOID_2019,
+        2022: Asset("doid-2022.obo",
+                    DO + "HumanDiseaseOntology/c66259eaf82395876dd449ef6cd774a559713cdf/src/ontology/HumanDO.obo",
+                    "5e48beccc35df830cab373360a3d9f3894c6d3584909c85d3238586ac9227517", 6064509),
+        2025: Asset("doid-2025.obo",
+                    DO + "HumanDiseaseOntology/180e20aa120c12fa4d56b6e5016b99afc03b3a26/src/ontology/doid-base.obo",
+                    "87f3eb7dfc329d24ce1b35fcad0b20d45d79d4da14c2876f953c8fc3fef3b2bb", 6781156),
+        2026: DOID,
+    },
+}
+OBO_EDIT = {
+    "SYMP": Asset("symp-edit-2026.owl",
+                  DO + "SymptomOntology/aa73475d7d3f34b6591c34f26b9a276f6e91e96b/src/ontology/symp-edit.owl",
+                  "6a0014d9a2ed104fe06955d3fa6512da5524d625f2ea48afd091ea787b72bda5", 581370),
+    "DOID": Asset("doid-edit-2026.owl",
+                  DO + "HumanDiseaseOntology/15b461c7805b044064c1fa436fa90c7bfb99bc00/src/ontology/doid-edit.owl",
+                  "c63983c95e6264edec593da24d0d3d69c6701c059b92715fed7e392c568e8c3f", 17434542),
+}
 ORPHANET = Asset(
     "orpha-2026.zip", ORPHA + "packs/Orphanet_Nomenclature_Pack_EN.zip",
     "c05745e148d6cdb61f0261257550f5b752662b2fdb8a0903767a25b5baa84e6e", 8504723,
@@ -394,6 +424,7 @@ GROUPS = {
     "laboratories": tuple(LABORATORIES.values()),
     "hospital": tuple(asset for years in HOSPITAL.values() for pair in years.values() for asset in pair),
     "orpha-history": tuple(ORPHA_SERIES.values()),
+    "obo-history": (*OBO_SERIES["SYMP"].values(), *OBO_SERIES["DOID"].values(), *OBO_EDIT.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
     "medicines": (PCA_JUNE, PRESCRIBING_MAP_JUNE, SCMD_JUNE, PCA, PRESCRIBING_MAP, SCMD_OCTOBER),

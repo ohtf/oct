@@ -129,20 +129,38 @@ def checked_text(value: str) -> str:
     return value
 
 
-def obo_names(path: Path, prefix: str) -> dict[str, str]:
-    """Read only the plain name syntax in the pinned releases. Never import aliases."""
-    names = {}
+@dataclass(frozen=True, slots=True)
+class OboRecord:
+    name: str
+    name_line: int
+    creator_line: int | None
+    date_line: int | None
+    has_reference: bool
+
+
+def obo_records(path: Path, prefix: str) -> dict[str, OboRecord]:
+    """Read plain OBO names. Retain locations of evidence, never aliases or maps."""
+    records = {}
     seen = set()
+    offset = 0
     for stanza in re.split(r"(?m)^\[", path.read_text(encoding="utf-8")):
+        first = offset + 1
+        offset += stanza.count("\n")
         if not stanza.startswith("Term]\n"):
             continue
         fields = {}
-        for line in stanza.splitlines()[1:]:
+        locations = {}
+        referenced = False
+        for number, line in enumerate(stanza.split("\n")[1:], first + 1):
             tag, _, value = line.partition(": ")
-            if tag in {"id", "name", "is_obsolete"}:
+            if tag in {"id", "name", "is_obsolete", "created_by", "creation_date"}:
                 if tag in fields:
                     raise ValueError(f"{path}: repeated {tag}")
                 fields[tag] = value
+                if value.strip():
+                    locations[tag] = number
+            if (tag == "xref" and value.strip()) or (tag == "property_value" and value.startswith("skos:")):
+                referenced = True
         code = fields.get("id", "")
         if not code.startswith(prefix + ":"):
             if not code:
@@ -159,10 +177,15 @@ def obo_names(path: Path, prefix: str) -> dict[str, str]:
             name = checked_text(fields.get("name", ""))
             if any(c in name for c in "\\!{}"):
                 raise ValueError(f"{path}: unsupported OBO syntax in name")
-            names[local] = name
-    if not names:
+            records[local] = OboRecord(name, locations["name"], locations.get("created_by"),
+                                       locations.get("creation_date"), referenced)
+    if not records:
         raise ValueError(f"{path}: missing native classes")
-    return names
+    return records
+
+
+def obo_names(path: Path, prefix: str) -> dict[str, str]:
+    return {key: record.name for key, record in obo_records(path, prefix).items()}
 
 
 def orpha_records(path: Path, lang: str = "en", *, historical: bool = False) -> Iterator[tuple[str, ET.Element]]:

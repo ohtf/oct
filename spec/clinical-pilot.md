@@ -7,6 +7,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 The [frequency experiment](coverage.md) sizes a candidate core. This proposed R1 study tests what a clinician can record on an unfamiliar task in 90 seconds. It separates a failed search from a meaning that expert reviewers cannot find. No clinical study has run. The [safety record](../SAFETY.md) requires human review before one starts.
 
+Use the [staffing estimate](review-time.md#independent-evaluation) to budget for the people who write and agree the tasks as well as those who select, assess, search and settle disputes.
+
 ## Agree the protocol before allocating tasks
 
 1. Commission 120 fictional tasks from clinicians working independently of both vocabularies. Keep patient data out. Use six settings: general practice, emergency care, inpatient discharge, community and mental health, laboratory reporting and medicines. In each setting prepare 16 answerable tasks, including rare work and high-consequence omissions, and four deliberately underspecified controls for which the correct action is to abstain. Select tasks without access to comparator rankings. Define the role of structured fields, including units, subject, uncertainty and timing.

@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 The central scenario needs **75 person-hours to review 500 candidates**. With four people each working 20 productive hours a week, it takes 6.3 months to reach 5,000 accepted meanings and 16.0 months to reach 20,000, including three months for preparation. A five-hour weekly limit on adjudication extends the latter to **49.4 months**. No OCT clinical review has measured these rates. No target size establishes useful coverage.
 
-These figures assume adoption from existing sources. [Commissioning a quarter of the meanings](#when-clinicians-write-original-descriptions) would require eight people at the same hours per person to keep that pace under the separate-team assumptions below.
+These figures assume adoption from existing sources. [Commissioning a quarter of the meanings](#when-clinicians-write-original-descriptions) would require eight people at the same hours per person to keep that pace under the separate-team assumptions below. Budget separately for [testing what clinicians can record](#independent-evaluation). A 120-task study would take about 81 person-hours on OCT alone or 108 across two systems under the assumptions below.
 
 ## Test the assumptions
 
@@ -202,4 +202,47 @@ The [NCI Thesaurus comparison](pilot.md#trace-the-investigations-sample) illustr
 
 Use the [120-task clinical pilot](clinical-pilot.md) to measure missed meanings, retrieval, disagreement and time. At successive sizes, measure additional tasks supported per 100 person-hours by setting. Use new tasks and check case mix before comparing.
 
-For illustration, a later paired evaluation of 1,000 tasks in each of six settings, with two assessors spending three minutes per attempt, would take 1,200 assessment hours. Auditing all of a hypothetical 10% high-risk subset of 20,000 acceptances and 10% of the remainder at five minutes each adds 317 hours. Running those two activities sequentially at the same total weekly capacity takes the central estimate to 21.0 months, or 25.5 months with a 20% reserve. This assumes equally available independent assessors. It excludes task writing, selection, expert searches, adjudication of study disputes and remediation. The example is a workload calculation. The clinical and statistical leads must agree the study size and decision criteria.
+```bash
+python -m tools.pilot plan-study
+python -m tools.pilot plan-study --paired
+python -m tools.pilot plan-study --paired --panels 6 --blocks 50
+python -m tools.pilot plan-study --paired --panels 6 --blocks 50 --operator-pairs 10 --total-hours-per-week 160
+```
+
+The [study calculation](../tools/pilot/study_time.py) uses assumptions alone. It reads no terminology, permissions or study files. One block uses the proposed pilot design, with 16 answerable tasks and four controls in each of six settings. Every additional block assumes fresh tasks. The live forms support one block only. The planning option `--paired` grants no comparator access.
+
+| Work per 120 tasks | Assumption | OCT only, hours | Paired, hours |
+| --- | --- | ---: | ---: |
+| Fictional task writing | 15 min each including rework and time spent on discarded drafts | 30 | 30 |
+| Two independent rubric reviews | 5 min each | 20 | 20 |
+| Third reviewer on disputed rubrics | 20% of tasks at 10 min | 4 | 4 |
+| Timed attempts including controls | 90 seconds per system | 3 | 6 |
+| Independent expert searches | 5 min per answerable task per system | 8 | 16 |
+| Two masked assessments | 3 min each per attempt, even for non-selections | 12 | 24 |
+| Disputed assessments | 20% of attempts at 10 min | 4 | 8 |
+| **Total** | | **81** | **108** |
+
+Doubling the writing time raises the paired estimate to 138 hours. Doubling expert search time alone gives 124 hours. Moving both dispute rates from 20% to zero gives 96 hours, or to 40% gives 120 hours. Only the operator's 90 seconds is a protocol limit. Compare with `person_seconds` by role from the [study output](clinical-pilot.md#interpret-the-results), adding abandoned work separately where the forms omit it. Keep time for recruitment, training, custody, masking, investigation of severe flags and retesting separate.
+
+### Staffing a comparison
+
+Reserve two operators per setting. Each panel needs one author, two independent rubric reviewers and a rubric adjudicator. On OCT alone it also needs two assessors, an expert and an adjudicator. A paired comparison doubles those last four roles, so nobody judges both responses to a task. This reserves 20 people for the OCT pilot or 24 for the paired pilot, with one panel covering all settings. These counts allow for disputes even if none occur. They exclude administrative staff. The same people cannot supply the terminology for the study.
+
+One panel assumes people competent across all settings. Test panels covering six, three, two or one setting each with `--panels 1`, `2`, `3` or `6`. The custodian would divide each packet by setting, keeping the two responses to a task apart. Use `--operator-pairs` to divide whole blocks evenly across more operator pairs per setting. This changes who does the work. It does not add attempts.
+
+Budget six consecutive stages: writing, both rubric reviews in parallel, rubric disputes, timed selection, both assessments alongside independent expert searches, then assessment disputes. With even allocations, take the longer of each stage's total hours divided by the funded weekly hours and its largest individual workload divided by the hours available to that person each week. Sum those durations. The defaults are 80 funded hours a week for all active participants together, up to 20 per person and 46 working weeks a year. Assume continuous availability with no delays. The separate concentration scenario puts as many disputed rows as possible on one person in each dispute stage, limited by their packet size. All these times are illustrative.
+
+| Paired design | People reserved | Pilot working weeks | Working weeks for 6,000 tasks | Of which after rubric agreement | If disputes concentrate, total weeks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| One panel | 24 | 2.98 | 148.75 | 38.75 | 158.75 |
+| Two panels | 36 | 1.78 | 88.75 | 33.75 | 108.75 |
+| Three panels | 48 | 1.49 | 74.58 | 33.75 | 92.92 |
+| One per setting | 84 | 1.35 | 67.50 | 33.75 | 76.67 |
+
+The [tests](../tests/test_study_time.py) compare every role's hours and roster against synthetic assessments and independent searches in the study software. Actual timings and recruitment may change which stage takes longest.
+
+### What the 21-month illustration leaves out
+
+For a hypothetical later study, 50 blocks give 1,000 tasks per setting, including 200 controls. The two masked assessments per attempt account for **1,200 of 5,400 person-hours** in paired mode. Auditing all of a hypothetical 10% high-risk subset of 20,000 acceptances and 10% of the rest at five minutes each adds 317 hours. Adding assessment and audit alone to the central adoption case gives the `plan` illustration of 21.0 months, or 25.5 months with a 20% reserve.
+
+With six panels and all work in the table, a sequential schedule gives **34.7 months**: three months of setup, 50 working weeks for adoption, 3.96 for audit and 67.5 for the later study. With just one panel it gives 55.9 months. If six panels can prepare the tasks and rubrics independently during production with separate funding, only 33.75 study weeks remain after audit, giving 25.9 months. All three examples use 80 hours a week per funded activity, no reserve and no additional delay. The pilot, source evidence work, integration checks and any remedies are additional. The clinical and statistical leads must agree scope, sample size and decision criteria.

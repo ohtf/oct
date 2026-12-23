@@ -157,6 +157,15 @@ def top_level(stream: BinaryIO) -> Iterator[ET.Element]:
                 root.clear()
 
 
+def annotation_uris(node: ET.Element) -> tuple[str, str]:
+    subjects = node.findall(OWL + "annotatedSource")
+    props = node.findall(OWL + "annotatedProperty")
+    if (len(subjects) != 1 or len(props) != 1 or not subjects[0].get(RDF + "resource")
+            or not props[0].get(RDF + "resource")):
+        raise ValueError("missing or ambiguous NCI annotation subject or property")
+    return subjects[0].attrib[RDF + "resource"], props[0].attrib[RDF + "resource"]
+
+
 def ncit_screen(stream: BinaryIO, version: str,
                 tracked: dict[str, str]) -> tuple[dict[str, Record], dict[str, Exclusion]]:
     """Match explicit preferred-name attestations by subject, independent of XML order."""
@@ -206,12 +215,7 @@ def ncit_screen(stream: BinaryIO, version: str,
             else:
                 names[code] = name, GROUPS[groups[0].text], number
         elif node.tag == OWL + "Axiom":
-            subjects = node.findall(OWL + "annotatedSource")
-            props = node.findall(OWL + "annotatedProperty")
-            if (len(subjects) != 1 or len(props) != 1 or not subjects[0].get(RDF + "resource")
-                    or not props[0].get(RDF + "resource")):
-                raise ValueError("missing or ambiguous NCI annotation subject or property")
-            uri = subjects[0].get(RDF + "resource", "")
+            uri, prop = annotation_uris(node)
             if not uri.startswith(NCIT + "C"):
                 continue
             code = uri.removeprefix(NCIT)
@@ -223,7 +227,7 @@ def ncit_screen(stream: BinaryIO, version: str,
                 hold(code, "P378")
             if node.find(N + "P386") is not None:
                 hold(code, "P386")
-            if props[0].get(RDF + "resource") != NCIT + "P90":
+            if prop != NCIT + "P90":
                 continue
             if external:
                 if (code in tracked and any(plain(s) and s.text.strip() and s.text != "NCI" for s in term_sources)

@@ -571,12 +571,20 @@ HISTORY_SOURCES = tuple(dict.fromkeys((
     *(asset for pair in OBI_SERIES.values() for asset in pair),
     *(asset for _, asset in NCIT_SERIES.values()),
 )))
+# Separate, aggregate-only comparison. No new fields in either review pool.
+ALTERNATIVE_SOURCES = tuple(dict.fromkeys((
+    *CANDIDATES, *INVESTIGATIONS, *OBO_EDIT.values(), *LANGUAGES.values(),
+    *(asset for _, asset in NCIT_SERIES.values()),
+    *(asset for series in MEASUREMENT_SERIES.values() for asset in series.values()),
+    MAXO_EDIT, *MAXO_COMPONENTS.values(), UNITS,
+)))
 GROUPS = {
     "candidates": CANDIDATES,
     "investigations": INVESTIGATIONS,
     "investigations-history": (*(asset for pair in OBI_SERIES.values() for asset in pair),
                                *(asset for _, asset in NCIT_SERIES.values()), NCIT_2019, NCIT_EVENTS),
     "history-supply": (*HISTORY_SOURCES, GP_2024, GP_2025, ECDS_2025),
+    "alternatives": (*ALTERNATIVE_SOURCES, GP_2024, GP_2025, ECDS_2025, *LABORATORIES.values()),
     "recognition": (*CANDIDATES, *INVESTIGATIONS, GP_2025, ECDS_2025),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,

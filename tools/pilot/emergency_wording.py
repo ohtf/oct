@@ -53,17 +53,10 @@ def check_repeated(before: Displays, after: Displays) -> dict:
     return {"field_identifiers": total, "different_after_trimming": changed}
 
 
-def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: list[sources.Candidate],
-            *, gp: dict[str, tuple[str, str]] | None = None, data: providers.Providers | None = None,
-            checks: dict[str, set[str]] | None = None) -> dict:
-    if not candidates or not fields or fields.keys() != displays.keys():
+def population(fields: dict[str, emergency.Field], displays: Displays) -> tuple[dict, dict, dict]:
+    """Strip one suffix and measure display ambiguity across the complete set of fields."""
+    if not fields or fields.keys() != displays.keys():
         raise ValueError("expected complete emergency fields and candidates")
-    originals = {row.description for row in candidates}
-    initials = {wording.first_letter(text) for text in originals}
-    index = defaultdict(list)
-    for row in candidates:
-        index[triage.spelling(row.description)].append(row.source)
-
     # An identifier repeated across fields is still just one possible referent.
     observed = defaultdict(set)
     raw_by_id = defaultdict(set)
@@ -81,6 +74,26 @@ def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: 
             bodies[name][key] = body
             observed[triage.spelling(body)].add(key)
             raw_by_id[key].add(full)
+    return bodies, observed, {
+        "distinct_identifiers": len(missing | raw_by_id.keys()),
+        "missing_in_any_field": len(missing),
+        "missing_in_some_fields_only": len(missing & raw_by_id.keys()),
+        "multiple_nonempty_displays": sum(len(values) > 1 for values in raw_by_id.values()),
+    }
+
+
+def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: list[sources.Candidate],
+            *, gp: dict[str, tuple[str, str]] | None = None, data: providers.Providers | None = None,
+            checks: dict[str, set[str]] | None = None) -> dict:
+    if not candidates:
+        raise ValueError("expected complete emergency fields and candidates")
+    originals = {row.description for row in candidates}
+    initials = {wording.first_letter(text) for text in originals}
+    index = defaultdict(list)
+    for row in candidates:
+        index[triage.spelling(row.description)].append(row.source)
+
+    bodies, observed, summary = population(fields, displays)
     gp_names = Counter(body for _, body in gp.values()) if gp is not None else Counter()
     qualifying = wording.eligible_spellings(candidates, checks) if checks else {}
 
@@ -126,13 +139,7 @@ def compare(fields: dict[str, emergency.Field], displays: Displays, candidates: 
                 for method, keys in (("normalised", matched), ("unique_both", unique))
             }
         results[name] = result
-    return {
-        "distinct_identifiers": len(missing | raw_by_id.keys()),
-        "missing_in_any_field": len(missing),
-        "missing_in_some_fields_only": len(missing & raw_by_id.keys()),
-        "multiple_nonempty_displays": sum(len(values) > 1 for values in raw_by_id.values()),
-        "fields": results,
-    }
+    return {**summary, "fields": results}
 
 
 def analyse(directory: Path) -> dict:

@@ -14,13 +14,15 @@ from pathlib import Path
 from . import emergency_wording, investigations, laboratories, releases, sources, triage, usage, wording
 
 SUBJECT = "<http://purl.obolibrary.org/obo/MAXO_"
+PLAIN_EXACT = re.compile(r'^synonym: "([^"\\]+)" EXACT \[\]$', re.M)
 
 
-def historical(path: Path, prefix: str) -> tuple[dict[str, str], dict]:
+def historical_fields(path: Path, prefix: str) -> tuple[dict[str, str], dict, set[tuple[str, str]]]:
     """Quarantine ambiguous historical names. Never trim or choose one of several."""
     raw = path.read_bytes()
     text = (gzip.decompress(raw) if path.suffix == ".gz" else raw).decode("utf-8").replace("\r\n", "\n")
     records = {}
+    alternatives = set()
     seen = set()
     multiple = whitespace = 0
     for stanza in re.split(r"(?m)^\[", text):
@@ -49,10 +51,17 @@ def historical(path: Path, prefix: str) -> tuple[dict[str, str], dict]:
             whitespace += 1
         else:
             records[key] = sources.checked_text(names[0])
+            alternatives.update((key, text) for text in PLAIN_EXACT.findall(stanza))
     if not records:
         raise ValueError(f"{path.name}: no comparable names")
-    return records, {"active": len(records) + multiple + whitespace,
-                     "multiple_names_excluded": multiple, "edge_space_excluded": whitespace}
+    counts = {"active": len(records) + multiple + whitespace,
+              "multiple_names_excluded": multiple, "edge_space_excluded": whitespace}
+    return records, counts, alternatives
+
+
+def historical(path: Path, prefix: str) -> tuple[dict[str, str], dict]:
+    names, counts, _ = historical_fields(path, prefix)
+    return names, counts
 
 
 def maxo_labels(text: str) -> dict[str, str]:

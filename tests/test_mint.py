@@ -51,6 +51,15 @@ class BindingTests(unittest.TestCase):
                 else:
                     self.assertEqual(oct.run("--terms", root, *case["args"]), case["expected"])
 
+    def test_description_key_uses_lookup_lowercasing_not_full_case_folding(self):
+        self.assertEqual(oct.description_key(" É\u00a0  TEST "), "é test")
+        self.assertEqual(oct.description_key("E\u0301 TEST"), "é test")
+        self.assertEqual(oct.description_key("ΣΟΣ"), "σος")
+        self.assertNotEqual(oct.description_key("Straße"), oct.description_key("STRASSE"))
+        self.assertNotEqual(oct.description_key("É"), oct.description_key("E"))
+        with self.assertRaises(TypeError):
+            oct.description_key(b"test")
+
     def test_revision_cases(self):
         write_fixture(self.root, self.suite["files"])
         cases = json.loads((Path(__file__).parent / "conformance/revisions.json").read_text("utf-8"))

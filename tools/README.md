@@ -76,7 +76,9 @@ python -c 'import oct_terminology as oct; print(oct.validate("terms"))'
 
 `validate`, `build` and `new` accept `baseline_log=path`. Use `new(root, baseline_log=path, dry_run=True)` to preview.
 
-The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command, [original authoring checks](../spec/authoring.md) and `revision` command also need the installed bindings. None has an automatic route into the namespace.
+`oct_terminology.description_key(text)` returns the [profile 1 lookup key](../spec/standard.md#identity-and-descriptions) used by `validate` and `find`. It applies NFC, Unicode lowercasing and whitespace folding in Rust. It neither validates the text nor identifies a concept. Preserve the original string for display and provenance.
+
+The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command, [alternative description comparison](../spec/alternatives.md), [original authoring checks](../spec/authoring.md) and `revision` command also need the installed bindings. None has an automatic route into the namespace.
 
 ## Dependency choices
 

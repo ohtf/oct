@@ -9,11 +9,13 @@ Six sources yielded 46,585 unreviewed rows with 45,294 distinct normalised spell
 
 Three [measurement and action ontologies](measurements.md) raised the share of GP observation additions with matching wording to 32.77% and procedures to 0.68% in a separate comparison. Keep them outside both review pools. The strongest lead for observations has conflicting licence notices.
 
+These figures use preferred names. [Adding alternative descriptions](alternatives.md) to the six raised the GP top 20,000 matches from 883 to 1,177. Across the whole file 188 matches previously unique on both sides became ambiguous. Evaluate alternatives separately before assigning any review time to them.
+
 **For local research only.** No row has been approved for adoption. None of these commands allocates an `oct` identifier, edits `terms/` or transfers a review to a server. Do not add patient data. Never commit the downloads, the queue or material derived from protected comparator content.
 
 ## Reproduce the harvest
 
-Use Python 3.13 from the checkout root. `gaps` and the separate [original authoring pilot](authoring.md) need the [installed Python bindings](../tools/README.md#python-313). Only `fetch` makes network requests. It retrieves the specified group into `.private/pilot/`, verifies lengths and SHA-256 against [the release register](../tools/pilot/releases.py) and refuses to replace changed inputs. Some URLs roll forward. If a check fails, verify the new release, authorship, rights, exclusions and field layout before changing the register.
+Use Python 3.13 from the checkout root. `gaps`, `alternatives`, `revision` and the separate [original authoring pilot](authoring.md) need the [installed Python bindings](../tools/README.md#python-313). Only `fetch` makes network requests. It retrieves the specified group into `.private/pilot/`, verifies lengths and SHA-256 against [the release register](../tools/pilot/releases.py) and refuses to replace changed inputs. Some URLs roll forward. If a check fails, verify the new release, authorship, rights, exclusions and field layout before changing the register.
 
 ```bash
 python -m tools.pilot fetch candidates

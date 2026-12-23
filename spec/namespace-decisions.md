@@ -17,6 +17,8 @@ Recommendation for R9 and R10: keep [experimental profile 1](standard.md#3-conce
 
 Keep the current layout for the pilot so reviewers can inspect one language as plain text with the existing tools. Use indented JSON for human edits to the shared register. Revisit the file count and ask translators to compare both workflows before a multilingual expansion. Discuss legitimate homonyms, case-sensitive units, language registration and whether independent review needs its own record before adopting a permanent format.
 
+In the [R9 comparison of alternatives](alternatives.md#repeated-and-shared-descriptions), the six sources had 1,521 shared spellings with case preserved and 3,805 under the current lookup rule. The unit control had 21 and 32 respectively. Even exact spelling can be ambiguous. Keep the duplicate check during the pilot. Before permitting homonyms, agree how clinicians will distinguish the meanings in search, selection and display. Preserve the original case in every credit and interface.
+
 ### Scale test
 
 On 23 December 2026 the release executable at `3d1536d` read disposable fixtures on Linux (Btrfs). Each of 20,000 synthetic identifiers had one short, non-clinical string per language and one credit per string. The timed commands read and validate all source files. `build` also serialises the full snapshot to a pipe. Timings are medians of three warm runs following one warm-up per command. Repeats had identical output.

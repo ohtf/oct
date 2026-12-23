@@ -5,7 +5,7 @@
 import json
 from os import fsdecode
 
-from ._native import execute as _execute
+from ._native import description_key, execute as _execute
 
 
 def run(*args):

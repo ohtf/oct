@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    authoring, centres, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps, history, history_supply,
+    alternatives, authoring, centres, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps, history, history_supply,
     hospital, investigations_history, laboratories, maintenance, measurements, medicines, mix, obo_history, planning,
     providers, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
     settings, sources, study, transfer, translations, trends, triage, usage, wording,
@@ -153,6 +153,8 @@ def main() -> None:
     measures.set_defaults(run=lambda _: measurements.analyse(releases.workspace()))
     supply = commands.add_parser("history-supply", help="Test supply and spelling under six-source history screens")
     supply.set_defaults(run=lambda _: history_supply.analyse(releases.workspace()))
+    variants = commands.add_parser("alternatives", help="Measure extra wording matches and multilingual ambiguity")
+    variants.set_defaults(run=lambda _: alternatives.analyse(releases.workspace()))
     lookup = commands.add_parser("gps", help="Count exact GP identifiers present in the January 2026 GPS")
     lookup.add_argument("file", type=Path, help="Unchanged GPS text file obtained separately")
     lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))

@@ -48,6 +48,8 @@ Apply the [same A&E comparison](emergency.md#how-much-of-the-wording-do-the-six-
 
 MMO matched one of the [112 Scottish laboratory spellings](laboratories.md), already in the six-source result. CMO, MAxO and the unit control matched none. The combined result stayed at nine. Prioritise independently commissioned work on procedures and findings. Test method, specimen, unit, scale and whether a user is asking for a test or recording a result in the [clinical pilot](clinical-pilot.md).
 
+The separate [alternative description test](alternatives.md#emergency-care-and-laboratory-lists) matched five further investigations, accounting for 24.98% of coded counts. One match in the MAxO pattern file accounted for 11.69 percentage points alone. Check the source of each alternative independently of the preferred name.
+
 ## Reproduce privately
 
 ```bash

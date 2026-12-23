@@ -91,13 +91,7 @@ def assessments(folder: Path, fixed: dict[str, list[dict]], route: str | None) -
         entry = fixed["author"][n]
         statuses.append({"left": entry["left"], "right": entry["right"], "state": state})
     if route is not None:
-        dest = releases.private_folder(folder, route, create=True)
-        path = dest / "routing.jsonl"
-        triage.write_jsonl(path, iter(statuses))
-        inputs = [folder / "manifest.json", *(folder / f"{r}.tsv" for r in review.ROLES), path]
-        (dest / "checksums.json").write_text(
-            json.dumps({p.name: releases.digest(releases.regular(p)) for p in inputs}, indent=2) + "\n", "utf-8"
-        )
+        triage.route(folder, route, review.ROLES, statuses)
     return {
         "states": Counter(r["state"] for r in statuses),
         "disagreements": disagreements,

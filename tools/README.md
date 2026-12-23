@@ -62,7 +62,7 @@ python -c 'import oct_terminology as oct; print(oct.validate("terms"))'
 
 `validate`, `build` and `new` accept `baseline_log=path`. Use `new(root, baseline_log=path, dry_run=True)` to preview.
 
-The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command also needs the installed bindings. It has no automatic route into the namespace.
+The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command and the [original authoring checks](../spec/authoring.md) also need the installed bindings. Neither has an automatic route into the namespace.
 
 ## Dependency choices
 

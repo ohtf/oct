@@ -53,7 +53,7 @@ python -m tools.pilot plan --supply --target 20000
 
 Each row can supply at most one new meaning in this calculation. Divide the target by the row count for the required yield. A value above 100% is impossible. Round the target divided by assumed yield up to a whole row before subtracting the available rows. The selections overlap. Keep the two review samples separate. The calculations use no sample decisions.
 
-The `en-US` filter removes RxNorm and NCI Thesaurus. The other four sources specify English without a UK suitability guarantee. The [2019 test](pilot.md#investigations-and-findings) omits RxNorm, which has no historical comparison here. None of these tests clears any description for use. Distinct spellings count normalised strings. Synonyms, homonyms, conflicting sources, missing qualifications and the intended clinical scope all affect the number of usable meanings. Measure the time to commission and review original descriptions separately.
+The `en-US` filter removes RxNorm and NCI Thesaurus. The other four sources specify English without a UK suitability guarantee. The [2019 test](pilot.md#investigations-and-findings) omits RxNorm, which has no historical comparison here. None of these tests clears any description for use. Distinct spellings count normalised strings. Synonyms, homonyms, conflicting sources, missing qualifications and the intended clinical scope all affect the number of usable meanings. Measure the time to [commission and review original descriptions](authoring.md) separately.
 
 ## Replace assumptions with timed evidence
 

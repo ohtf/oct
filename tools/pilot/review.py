@@ -141,10 +141,10 @@ def read_form(path: Path, keys: set[str], checksum: str, known: set[str]) -> dic
     return decisions
 
 
-def resolve(votes: dict[str, Assessment]) -> tuple[str, bool]:
+def resolve(votes: dict[str, Assessment], *, roles: tuple[str, str, str] = ROLES) -> tuple[str, bool]:
     if len({v.person for v in votes.values()}) != len(votes):
-        raise ValueError("the author, reviewer and adjudicator must be different people")
-    first, second, third = (votes.get(role) for role in ROLES)
+        raise ValueError("the three roles must be filled by different people")
+    first, second, third = (votes.get(role) for role in roles)
     paired = first is not None and second is not None
     dispute = bool(paired and first.disposition != second.disposition)
     if third and not dispute:
@@ -239,13 +239,8 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
             "awaiting": [role for role in ROLES[:2] if candidate.key not in forms[role]]
                 if state == "pending" else (["adjudicator"] if state == "needs_adjudication" else []),
         })
-    if route:
-        output = releases.private_folder(folder, route, create=True)
-        triage.write_jsonl(output / "routing.jsonl", iter(routing))
-        hashes = {f"{role}.tsv": releases.digest(folder / f"{role}.tsv") for role in ROLES}
-        (output / "checksums.json").write_text(
-            json.dumps({"manifest.json": checksum, **hashes}, indent=2) + "\n", "utf-8"
-        )
+    if route is not None:
+        triage.route(folder, route, ROLES, routing)
     return {
         "scope": "Private recommendations only. No rights clearance, approval or namespace writes.",
         "queued": len(selected),

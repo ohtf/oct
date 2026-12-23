@@ -41,7 +41,7 @@ Every adopted concept records, at minimum: source name, source identifier, sourc
 
 1. Test the [candidate pilot](pilot.md) and [coverage benchmark](coverage.md) in isolation. Neither mints a permanent identifier.
 2. Confirm the [representation](standard.md#3-concept-representation) (R9), provenance register (R5) and contribution agreement (R12).
-3. Trace a bounded set of candidates to human authors and confirm the rights and intended meaning of each before adoption. Measure time, disagreements and exclusions.
+3. Trace a bounded set of candidates to human authors and confirm the rights and intended meaning of each before adoption. Measure time, disagreements and exclusions. Run the [original authoring pilot](authoring.md) separately with a different team.
 4. Consider CTV3 once the exact release and downstream rights have been confirmed in writing (Q-POP-1).
 
 The population milestone is [R1](roadmap.md#terminology-population).

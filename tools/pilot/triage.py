@@ -11,7 +11,7 @@ from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from .releases import digest, private_folder
+from .releases import digest, private_folder, regular
 from .sources import Candidate, catalogue
 
 
@@ -92,6 +92,17 @@ def write_jsonl(path: Path, records: Iterator[dict]) -> None:
     with path.open("x", encoding="utf-8", newline="\n") as stream:
         for record in records:
             stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def route(folder: Path, name: str, roles: tuple, statuses: list[dict]) -> None:
+    """Preserve a private decision snapshot tied to the input forms and their manifest."""
+    dest = private_folder(folder, name, create=True)
+    path = dest / "routing.jsonl"
+    write_jsonl(path, iter(statuses))
+    inputs = [folder / "manifest.json", *(folder / f"{r}.tsv" for r in roles), path]
+    (dest / "checksums.json").write_text(
+        json.dumps({p.name: digest(regular(p)) for p in inputs}, indent=2) + "\n", "utf-8"
+    )
 
 
 def manifest(retrieved: date, count: int, checksum: str, prefixes: set[str]) -> dict:

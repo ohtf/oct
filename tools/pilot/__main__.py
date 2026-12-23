@@ -9,8 +9,8 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, planning, reconcile, releases,
-    review, sources, study, translations, trends, triage, usage,
+    authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, planning, reconcile,
+    releases, review, sources, study, translations, trends, triage, usage,
 )
 
 
@@ -73,6 +73,7 @@ def main() -> None:
     study.register(commands)
     planning.register(commands)
     reconcile.register(commands)
+    authoring.register(commands)
     download = commands.add_parser("fetch", help="Download and verify a pinned set of public inputs")
     download.add_argument("group", choices=releases.GROUPS)
     download.set_defaults(run=fetch)

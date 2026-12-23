@@ -11,7 +11,7 @@ Six sources yielded 46,585 unreviewed rows with 45,294 distinct normalised spell
 
 ## Reproduce the harvest
 
-Use Python 3.13 from the checkout root. Only `gaps` needs the [installed Python bindings](../tools/README.md#python-313). Only `fetch` makes network requests. It retrieves the specified group into `.private/pilot/`, verifies lengths and SHA-256 against [the release register](../tools/pilot/releases.py) and refuses to replace changed inputs. Some URLs roll forward. If a check fails, verify the new release, authorship, rights, exclusions and field layout before changing the register.
+Use Python 3.13 from the checkout root. `gaps` and the separate [original authoring pilot](authoring.md) need the [installed Python bindings](../tools/README.md#python-313). Only `fetch` makes network requests. It retrieves the specified group into `.private/pilot/`, verifies lengths and SHA-256 against [the release register](../tools/pilot/releases.py) and refuses to replace changed inputs. Some URLs roll forward. If a check fails, verify the new release, authorship, rights, exclusions and field layout before changing the register.
 
 ```bash
 python -m tools.pilot fetch candidates

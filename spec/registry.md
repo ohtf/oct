@@ -7,7 +7,7 @@ SPDX-License-Identifier: CC-BY-4.0
 
 R14 proposes a package manager for [portable codelists](codelists.md). A consumer must be able to answer two questions independently: which exact members did this analysis use, and has any part of that selection since been withdrawn? The first answer comes from an immutable lockfile. The second requires current notices, including notices for indirect dependencies.
 
-**Design for review.** The [offline examples](../tests/conformance/registry/) and their [contract tests](../tests/test_registry.py) use synthetic drafts. No registry, account service, publication, signing service or clinical approval process is running. `oct codelist` reads local files only. Decisions `Q-REG-1` to `Q-REG-5` remain open.
+**Design for review.** The [offline examples](../tests/conformance/registry/) and their [contract tests](../tests/test_registry.py) use synthetic drafts. No registry, account service, publication, signing service or clinical approval process is running. `oct codelist` reads local files only. [Decisions Q-REG-1 to Q-REG-5](queries.md#codelist-registry-q-reg-) remain open.
 
 ## 1. Scope
 
@@ -170,8 +170,4 @@ Whatever the choice, check the name against crates.io/PyPI/npm/GitHub orgs and d
 
 ## 10. Open questions
 
-- **Q-REG-1** - Governance of the registry itself: who operates it, and what happens to the namespace if the operator fails? (Escrow of the static index + transparency log makes community resurrection possible; say so explicitly.)
-- **Q-REG-2** - Is the SemVer-for-clinical-meaning mapping in §5 right? Needs review by working clinicians and analysts, not just developers.
-- **Q-REG-3** - Relationship to FHIR package registries and openEHR CKM: publish adapters, federate, or ingest? Interop posture per §3, but the mechanics are undecided.
-- **Q-REG-4** - Licence floor for published artefacts: require an OSI/CC licence field always; do we *mandate* openness (e.g. CC-BY or freer) or merely surface the licence and let policy filter?
-- **Q-REG-5** - Moderation and clinical-harm reporting: who can trigger a safety notice on someone else's artefact, and by what due process?
+Record decisions on succession, versioning, interoperability, licensing and safety notices against [Q-REG-1 to Q-REG-5](queries.md#codelist-registry-q-reg-). Review the contract tests when a decision changes the draft rules.

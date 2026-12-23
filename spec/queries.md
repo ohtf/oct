@@ -28,6 +28,7 @@ The [experimental profile](standard.md#3-concept-representation) tests separate 
 - **Q-POP-1** - Confirm the actual, current licence of any CTV3/Read Codes distribution before ingestion. Does the specific release grant OGL terms for the code file itself, or is OGL only assumed from Crown Copyright?
 - **Q-POP-2** - The reference tool requires and tests adopted or crowdsourced provenance for every concept (R5). Should the final standard adopt these fields and licence checks? What evidence suffices for attestations covering whole releases?
 - **Q-POP-3** - Where CTV3 is adopted, is that acknowledged as an "adopt" path distinct from the clean-room crowdsourced content, so the clean-room claim remains precise?
+- **Q-POP-4** - Should the [provenance register](standard.md#provenance-register) admit documented public-domain material such as the [NLM-created RxNorm names](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html)? Agree what to record for the jurisdiction, rights basis, attribution, currency and upstream exceptions. The provisional list excludes this case. Human authorship and clinical suitability need separate evidence.
 
 ## Licensing and governance (`Q-GOV-*`)
 
@@ -36,3 +37,14 @@ The [experimental profile](standard.md#3-concept-representation) tests separate 
 - **Q-GOV-3** - Does `oct` pursue the SNOMED convergence path (an official SNOMED project using GPS as the namespace, per [snomed-convergence.md](snomed-convergence.md)), stay independent, or hedge by building only the namespace-agnostic layers until SNOMED's position firms up? Who decides, and by when?
 - **Q-GOV-4** - If convergence proceeds, what happens to `oct`'s own identifier namespace - frozen, continued in parallel, or mapped into GPS/SCTIDs? NS003 (identifiers are never deleted) constrains the answer: any identifiers already minted must remain resolvable forever regardless of path.
 - **Q-GOV-5** - Will the project lead and OHTF adopt the [DCO and terminology evidence proposal](contributions.md) for R12? Agree reviewers, record retention, effective date and the process for earlier contributions. A separate CLA would require OHTF agreement.
+- **Q-GOV-6** - Who will take responsibility for [clinical safety](../SAFETY.md) and authorise the [clinical pilot](clinical-pilot.md)? Agree the intended use, regulatory assessment, risk ownership, stopping rules and disclosure process before involving participants. A comparative study also needs permission for its specific comparator.
+
+## Codelist registry (`Q-REG-*`)
+
+The [R14 design](registry.md) includes draft policies for offline testing. The following decisions are needed before operating a registry.
+
+- **Q-REG-1** - Who operates the registry and who can take over if the operator fails? Agree custody of the namespace, index, releases, transparency log and notices. Test restoration and handover of trust before launch.
+- **Q-REG-2** - Do clinicians and analysts agree with the [version rules](registry.md#5-artefact-model), including a major change for any change to effective membership?
+- **Q-REG-3** - How should the registry work with [FHIR package registries and openEHR CKM](registry.md#3-prior-art)? Choose between references, adapters, federation and ingestion for each format.
+- **Q-REG-4** - Which licences can publishers use for each kind of artefact and its dependencies? Decide whether the registry requires open reuse, including adaptation, or lets consumers filter by licence. The draft assumes open redistribution throughout the graph.
+- **Q-REG-5** - Who can issue a [safety notice](registry.md#withdrawals-and-safety-notices) on another publisher's release? Agree confidential reporting, emergency quarantine, independent review, appeals, consumer notification and reinstatement.

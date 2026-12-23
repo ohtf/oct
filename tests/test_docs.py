@@ -2,11 +2,26 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import json
+import re
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from tools import check_docs
+
+
+class SpecificationTests(unittest.TestCase):
+    def test_decision_codes_have_one_entry_in_the_index(self):
+        spec = Path(__file__).resolve().parents[1] / "spec"
+        code = r"\bQ-[A-Z]+-[0-9]+\b"
+        index = (spec / "queries.md").read_text("utf-8")
+        entries = re.findall(rf"^- \*\*({code})\*\* - ", index, re.MULTILINE)
+        self.assertTrue(entries)
+        self.assertCountEqual(entries, set(entries))
+        for page in spec.glob("*.md"):
+            with self.subTest(page=page.name):
+                unknown = set(re.findall(code, page.read_text("utf-8"))) - set(entries)
+                self.assertEqual(unknown, set(), "record this decision in spec/queries.md")
 
 
 class DocsTests(unittest.TestCase):

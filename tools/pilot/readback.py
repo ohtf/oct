@@ -144,17 +144,11 @@ def entry(value: str) -> str:
     return value
 
 
-def ms(value: str) -> int:
-    if not re.fullmatch("[1-9][0-9]{0,8}", value):
-        raise ValueError("expected positive whole milliseconds")
-    return int(value)
-
-
 def final(row: dict) -> str:
     decision = row["decision"]
-    ms(row["decision_ms"])
+    forms.milliseconds(row["decision_ms"])
     if decision == "correct":
-        ms(row["correction_ms"])
+        forms.milliseconds(row["correction_ms"])
         corrected = entry(row["correction"])
         if corrected in NO_ENTRY or corrected == row["returned"]:
             raise ValueError("expected a different transcription for a correction")
@@ -238,7 +232,7 @@ def run(directory: Path, name: str, step: str) -> dict:
     if forms.read(source, SOURCE) != [t.source for t in copies]:
         raise ValueError("changed read-back sources")
     answers = list(forms.matched(first, FIRST, [{"trial": t.token} for t in copies]))
-    times = {row["trial"]: ms(row["entry_ms"]) for row in answers}
+    times = {row["trial"]: forms.milliseconds(row["entry_ms"]) for row in answers}
     returns = [feedback(t, entry(r["entry"]), known) for t, r in zip(copies, answers, strict=True)]
     challenges = [feedback(t, t.returned, known) for t in probes]
     inputs = [seed_path, source, first]

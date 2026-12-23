@@ -154,7 +154,7 @@ python3.13 -m tools.pilot recognition --gps /path/to/SnomedINTL_GPSRelease_PRODU
 
 The first command fetches the 14 pinned source and NHS files. Obtain [GPS separately](coverage.md#reproduce-with-a-separately-obtained-package) for the optional third command. See [source notices](pilot.md#source-notices). Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Global Patient Set © 2026 International Health Terminology Standards Development Organisation (SNOMED International), [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/). SNOMED CT® was originally created by the College of American Pathologists. The comparison uses the unchanged file.
 
-For NS008, test whether people notice a missing namespace and request it. Use fresh synthetic references, including indistinguishable payloads, and record guesses separately from appropriate abstentions. The [read-back exercise](read-back.md) already tests wrong qualifiers on returned references. No human recognition result is available.
+The [NS008 recognition exercise](read-back.md#does-the-user-notice-a-missing-namespace-or-release) distinguishes requests for the missing namespace or release from guesses, abstentions and errors on complete references. It uses 72 fresh synthetic identifiers that fit both fictional namespaces. The separate [read-back exercise](read-back.md) tests wrong qualifiers on returned references. No human recognition result is available.
 
 ### Mixed length rehearsal
 

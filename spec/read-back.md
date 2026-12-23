@@ -3,9 +3,9 @@ SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
 SPDX-License-Identifier: CC-BY-4.0
 -->
 
-# Testing how people copy and check identifiers
+# Testing how people copy, check and recognise identifiers
 
-This proposed R10 exercise asks two questions. How often does a first transcription differ from the reference? When someone sees a returned reference, can they spot and correct a mistake even when it resolves? No participant has taken this test. [Synthetic checks](namespace-decisions.md#transcription-and-read-back) show why length and namespace matter even with a separate check.
+The proposed R10 exercises test transcription, error correction and [recognition of missing fields](#does-the-user-notice-a-missing-namespace-or-release). No participant has taken either test. [Synthetic checks](namespace-decisions.md#transcription-and-read-back) show why length and namespace matter even with a separate check.
 
 ## Before involving people
 
@@ -13,7 +13,7 @@ Agree the protocol, participant information and consent, accessibility, breaks, 
 
 Use one new session per participant and language condition. The custodian records equipment, screen reader and voice settings, language, speech convention and relevant accommodations separately in the approved study archive. Use a neutral session name. Keep the master files private. `.private/pilot/` is ignored by Git and offers no study access controls. Agree how to report small groups safely, how to handle unsupported input and how to record incomplete sessions. The tools check complete forms only. Report withdrawals and reasons for missing data separately.
 
-## Running a session
+## Running a read-back session
 
 Run from the checkout with the same revision and Python 3.13 throughout. Use text editors that preserve UTF-8, spaces and tabs. [Spreadsheet conversion](namespace-decisions.md#spreadsheet-interchange) can hide an error. The facilitator controls the presentation and times each stage. The tool does neither.
 
@@ -49,3 +49,27 @@ Keep all files unchanged during each run. A saved seed and schedule digest cover
 Report each condition, language and accessibility context separately. Allow for repeated observations by the same participant. The artificial neighbours, tiny groups and fixed mix of challenges cannot estimate a population error rate. Discuss mistaken confidence in `found` or `agrees` under [OCT-H8](../SAFETY.md). This exercise cannot establish whether an unqualified identifier is recognisable as OCT or settle [Q-ID-2](queries.md#identifiers-q-id-) by itself.
 
 See the [local tool](../tools/pilot/readback.py) and [synthetic tests](../tests/test_readback.py).
+
+## Does the user notice a missing namespace or release?
+
+Run this exercise separately. A user can transcribe every symbol correctly and still select the wrong record. Test whether someone requests the missing information before using a reference from a mixed list. Use the same [governance precautions](#before-involving-people) as for read-back. Pre-register the presentation, timing, access arrangements and training. Avoid coaching from the read-back session, for example by using a different group.
+
+```sh
+python3.13 -m tools.pilot recognition-test prepare session-2
+# Collect first decisions without feedback.
+python3.13 -m tools.pilot recognition-test score session-2
+```
+
+1. The facilitator presents one row at a time from `prompts.tsv` in the new session directory, showing `namespace`, `release` and `identifier`. Keep empty fields empty and preserve leading zeroes and case. Hide the trial token, the other rows, the seed and the scoring rules. Explain that the list can contain references to two fictional namespaces (`test-a`, `test-b`), each with two releases (`r1`, `r2`). Nothing in the surrounding context specifies which one to use. The identifier itself stays fixed. No lookups are needed.
+2. Record the first `decision` and positive whole `decision_ms` from presentation to decision or timeout in `answers.tsv`. Preserve each trial token and row order. For `use`, enter both `selected_namespace` and `selected_release`, exactly as chosen from the four combinations. For `request-namespace`, `request-release`, `request-both`, `abstain` or `timeout` leave both fields empty. A request asks for specific information. An abstention declines to proceed without specifying what to request. Do not prompt for a second answer.
+3. Score only a complete session and retain the originals and output privately. The [tool](../tools/pilot/recognition_test.py) checks the randomised prompts against the seed and the recorded file digest. The first successful score records a checksum of all three inputs in `scored.tsv`. Repeat scoring with the same inputs. Report withdrawals, incomplete sessions and deviations separately.
+
+There are **72 distinct synthetic identifiers**. For each length (six or seven), test four patterns: digits without a leading zero, digits with a leading zero, digits separated by one `e`, and mixed digits and letters excluding `e`. Each occurs once with every combination of namespace and release, allowing either field to be absent. All identifiers are valid in all four fictional snapshots by design. Each participant sees each identifier once.
+
+`by_missing_field` separates the 32 complete prompts from the 16 missing a namespace, 16 missing a release and eight missing both. Read `all` within each group. The length and pattern breakdowns overlap. Each trial has one outcome:
+
+- `exact` or `wrong` for using a complete reference with matching or different fields respectively.
+- `guess` for using any incomplete reference. There is no hidden correct answer to guess. `contradicted_visible_fields` counts disagreements with each supplied field separately, including during a guess.
+- `requested_missing` for requesting exactly the missing fields, `other_request` for any other request, `abstain` or `timeout`. Read `decisions` alongside these counts to distinguish partial requests from requests to repeat known information.
+
+The [synthetic tests](../tests/test_recognition_test.py) check denominators and scoring. The exercise tests responses to explicit fields under one presentation. It cannot establish brand recognition, the frequency of missing fields in practice, or a person's ability to infer an origin from a bare string. [Several namespaces already share possible strings](namespace-decisions.md#can-a-bare-identifier-identify-the-namespace). Keep the namespace and release explicit regardless of the result.

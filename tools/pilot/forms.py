@@ -51,6 +51,12 @@ def check_digest(value: str) -> None:
         raise ValueError("missing or invalid SHA-256")
 
 
+def milliseconds(value: str) -> int:
+    if not re.fullmatch("[1-9][0-9]{0,8}", value):
+        raise ValueError("expected positive whole milliseconds")
+    return int(value)
+
+
 def fingerprint(folder: Path, inputs: list[Path]) -> str:
     hashes = "".join(f"{path.relative_to(folder)}:{releases.digest(releases.regular(path))}\n" for path in inputs)
     return hashlib.sha256(hashes.encode()).hexdigest()

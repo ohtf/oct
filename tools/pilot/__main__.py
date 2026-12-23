@@ -11,8 +11,8 @@ from pathlib import Path
 from . import (
     authoring, centres, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps, history, history_supply,
     hospital, investigations_history, laboratories, maintenance, measurements, medicines, mix, obo_history, planning,
-    providers, readback, recognition, reconcile, releases, review, revision, rxnorm_history, settings, sources, study, transfer,
-    translations, trends, triage, usage, wording,
+    providers, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
+    settings, sources, study, transfer, translations, trends, triage, usage, wording,
 )
 
 
@@ -78,6 +78,7 @@ def main() -> None:
     commands = parser.add_subparsers(required=True)
     study.register(commands)
     readback.register(commands)
+    recognition_test.register(commands)
     evidence.register(commands)
     revision.register(commands)
     planning.register(commands)

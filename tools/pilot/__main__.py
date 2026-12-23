@@ -13,7 +13,7 @@ from . import (
     etos, evidence, gaps, gps,
     history, history_supply, hospital, investigations_history, laboratories, maintenance, measurements, medicines,
     mental, mesh_wording, mix, obo_history, planning,
-    providers, publications, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
+    providers, publications, readback, recognition, recognition_test, reconcile, releases, review, revision, round_time, rxnorm_history,
     settings, source_history, sources, study, study_size, study_time, transfer, translations, trends, triage, usage, wording,
 )
 
@@ -90,6 +90,7 @@ def main() -> None:
     revision.register(commands)
     planning.register(commands)
     mix.register(commands)
+    round_time.register(commands)
     check_time.register(commands)
     study_time.register(commands)
     study_size.register(commands)

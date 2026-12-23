@@ -5,13 +5,11 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # How long would review take?
 
-Allow **about 172 person-hours for the first exercise**: 75 for the first 500 candidates, 37.5 for the separate 250, 46.1 for their evidence and possible duplicates, 9.6 for 30 writing slots and first reviews, and 3.9 for [independent checks on the originals](#budget-for-original-records). No clinician has measured these rates for OCT. First establish whether any publisher can provide evidence covering whole fields. If all 750 candidates need individual evidence the same exercise could take 547 hours, even if the evidence can be obtained.
+Allow **about 182 person-hours for the first exercise**: 75 for the first 500 candidates, 37.5 for the separate 250, 46.1 for their evidence and possible duplicates, 9.75 for [commissioning six writers](#one-audited-round), 9.6 for 30 writing slots and first reviews, and 3.9 for [independent checks on the originals](#budget-for-original-records). No clinician has measured these rates for OCT. First establish whether any publisher can provide evidence covering whole fields. If all 750 candidates need individual evidence the same exercise could take 556 hours, even if the evidence can be obtained.
 
-These estimates exclude [clean-room commissioning](clean-room.md). Time preparation, disclosures, handover, access review and closure separately. For a single joint round the panel must wait for all commissioning audits. The parallel production figures below assume a steady flow of work and cannot be used directly for this stricter sequence.
+With up to 80 productive hours per week and the expanded independent review teams, the [combined illustration](#combined-illustration) for 20,000 meanings takes 25.2 months through integration if all can be adopted, 34.6 if a quarter need independent writing, or 58.3 for original work alone. At 30 extra minutes for individual evidence on every source row, the adoption example takes 68.7 months. No target size establishes useful coverage.
 
-For 20,000 accepted meanings, the central adoption scenario needs four people at 20 productive hours a week for 16.0 months including setup. Budget another **9.2 to 26.5 months** for [evidence, reconciliation and integrated review](#additional-checks) in the two staffing examples. A five-hour weekly limit on adjudication alone extends production to 49.4 months. No target size establishes useful coverage.
-
-[Commissioning a quarter of the meanings](#when-clinicians-write-original-descriptions) would require eight people to keep the 16-month production pace. If no source qualifies, eight people could write and review 20,000 originals in 18.5 months under these assumptions. Add 14.2 months with the expanded independent roster. Budget separately for [testing what clinicians can record](#independent-evaluation). A 120-task study would take about 81 person-hours on OCT alone or 108 across two systems.
+Use `plan` for adoption, `plan-mix` to size the work and `plan-round` for a [clean-room commission](clean-room.md) where every audit must finish before the panel starts. Add [`plan-checks`](#additional-checks) once for evidence, reconciliation and integrated review. Budget separately for [testing what clinicians can record](#independent-evaluation). A 120-task study would take about 81 person-hours on OCT alone or 108 across two systems.
 
 ## Test the assumptions
 
@@ -99,7 +97,7 @@ The first count includes the separate 2019 RxNorm check. The original Orphanet a
 | As above, excluding `SCD` and `MIN` | 21,846 | 20,880 | 91.55% | 4,821 | 3,616 |
 | Matching the stated fields without RxNorm | 19,014 | 18,050 | Impossible | 7,653 | 5,740 |
 
-The last two columns are alternatives. At 75% yield, 19,014 rows imply at most 14,260 whole adopted meanings in the model. To supply the remaining 5,740 independently, the [mixed plan](#when-clinicians-write-original-descriptions) would require about 8,504 commissioned slots. At eight people, three for adoption, two writers and three on the panel, that is 5,573 person-hours and 15.4 months including setup. This assumes all 14,260 would be useful and distinct, with no evaluation time. The count says nothing about which work needs commissioning.
+The last two columns are alternatives. At 75% yield, 19,014 rows imply at most 14,260 whole adopted meanings in the model. To supply the remaining 5,740 independently, the [mixed plan](#when-clinicians-write-original-descriptions) would require about 8,504 commissioned slots. This assumes all 14,260 would be useful and distinct. The count says nothing about which work needs commissioning.
 
 ### Do the remaining names match recorded wording?
 
@@ -128,7 +126,7 @@ ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare dis
 
 ## When clinicians write original descriptions
 
-What if 5,000 of the 20,000 meanings need [independent human authorship](authoring.md)? The central example then needs **5,370 person-hours**. With seven people the writing takes longest, giving 22.3 months including setup. With eight, the second writer brings this down to 16.0 months. Sharing the original 80 hours a week between eight people at ten hours each would take 29.1 months.
+What if 5,000 of the 20,000 meanings need [independent human authorship](authoring.md)? The central example then needs **5,370 person-hours** before administration or independent checks. `plan-mix` assumes continuous parallel production. Use it for quantities and staffing comparisons. Its elapsed times exclude commissioning and allow panels to work while others are still writing. Use [one audited round](#one-audited-round) instead for the proposed process.
 
 ```bash
 python -m tools.pilot plan-mix --people 8
@@ -185,6 +183,50 @@ python -m tools.pilot plan-mix --source-rows 0 --original-percent 0 --people 8 -
 
 At four people, reserving three panel members leaves only one writer. At eight the split is five writers and three panel members. The larger target needs about 29,630 slots and 26,667 submissions. Production within 12 months would require at least six people for 5,000 or 15 for 20,000 with no adjudication cap. With zero adjudication capacity the assumed disputes block both plans. Compare hours as well as elapsed time: eight people at 20 hours supply twice the weekly time of the four-person adoption example.
 
+## One audited round
+
+The [commissioning procedure](clean-room.md) requires a separate commissioner, custodian and auditor. The panel waits for the last audit across all briefs. Start from whole slots and submissions, including withdrawals in the former. The [planner](../tools/pilot/round_time.py) reads no drafts, evidence or comparators.
+
+```bash
+python -m tools.pilot plan-round --slots 30 --submissions 27 --writers 6 --setup-months 0
+python -m tools.pilot plan-round --slots 7408 --submissions 6667 --briefs 6 --writers 4 --panel-people 4 --hours-per-week 20
+python -m tools.pilot plan-round --slots 7408 --submissions 6667 --briefs 6 --writers 4 --panel-people 4 \
+  --adoption-rows 20000 --adoption-people 4 --hours-per-week 10
+python -m tools.pilot plan-round --slots 29630 --submissions 26667 --briefs 6 --writers 4 --panel-people 4 --hours-per-week 20
+```
+
+Divide the slots as evenly as possible across briefs. A commission uses one brief, at most 1,000 slots and at most 125 slots per writer. A batch belongs to one commission and holds at most 500 slots. For each possible number of commissions for a brief, fill one batch in each before using second batches. Each second batch adds at most `min(500, 125 × writers − 500)` slots when the writer limit permits it. Across briefs choose the fewest commissions that fit the 100-batch joint review, then the fewest batches. Rotate writers slot by slot across commissions. Issue one packet per participating writer per commission. Check that the writers are qualified across the briefs. These are workload assumptions only.
+
+For example, two writers can take only 250 slots at a time. The mixed example needs at least **30 commissions and 30 batches** with that roster. Five writers can take 625 at a time. For 29,630 slots spread over six briefs they need 48 commissions and 96 batches. Four writers would need 60 commissions but only 60 batches. More than 100 batches or 10,000 pairs would need a new agreement on how to check the entire round. Never discard neighbours or silently divide a review to fit.
+
+### Unmeasured administrative time
+
+| Stage, in order | Who works | Assumed minutes |
+| --- | --- | ---: |
+| Fix boundary and exclusions | Auditor | 30 per commission |
+| Disclose interests and previous exposure | Three leads in parallel, then writers in parallel | 10 per participant per commission |
+| Develop common brief | Commissioner | 60 per distinct brief |
+| Inspect packet | Commissioner | 5 per packet |
+| Approve issue | Commissioner, auditor, then custodian | 10 each per commission |
+| Provision workspace and hand over | Custodian | 15 per packet |
+| Write, including withdrawals | Writers in parallel | 12 per slot, separate from administration |
+| Account for return | Writers in parallel | 10 per packet |
+| Review access and close | Custodian | 20 per packet |
+| Reconcile and sign closing audit | Auditor | 30 per commission plus 1 per slot |
+| Check joint register | Custodian | 15 per round |
+
+The first 30 slots give six packets, 9.75 hours of administration, six hours of writing and 3.6 hours of panel work. Time administration in `effort.tsv` and add the work recorded separately after the returns were frozen. Compare their sum with `commission_person_hours` in `plan-round`. The same field in `draft-review` sums only the recorded forms. Vary all administrative rates with `--administration-percent` or change individual rates. This does not change writing, first assessments or subsequent checks. The [tests](../tests/test_round_time.py) include reconciliation against two disposable commissions.
+
+For each stage use the busiest person's hours divided by productive hours per week. Finish all the work in one stage before the next. For each submission assign the two panel roles and any adjudication to three successive people in rotation, moving one place each time. Finish both reviews before starting disputes and use the expected dispute rate on each person's allocation. The optional adoption team uses its own rotation in parallel with the entire original process. Take the longer route and add setup once. `people_reserved` counts everyone, including idle rosters. `weekly_hours_upper_bound` allows all of adoption alongside the largest active original roster. This schedule assumes qualified people available when needed, no extra specialist limits, no incidents and no waiting.
+
+| Illustrative work | Commissions / batches / packets | Administration hours | Weeks to last audit and register | Weeks through panel | Parallel adoption weeks |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 5,000 original, four writers and four panel members, 20 hours each | 18 / 18 / 72 | 237.7 | 29.21 | 40.32 | 0 |
+| 15,000 adopted and 5,000 original, four in each team, 10 hours each | 18 / 18 / 72 | 237.7 | 58.41 | 80.64 | 75.00 |
+| 20,000 original, four writers and four panel members, 20 hours each | 60 / 60 / 240 | 860.1 | 113.08 | 157.53 | 0 |
+
+Use the same hours per person for the three leads. With four writers and four panel members, original work alone reserves 11 people. The mixed example reserves 15. Both use at most 80 productive hours a week. A single auditor accounts for about 524 hours of closing work in the last row. Test this assumption and confirm that large commissions can be closed safely before scaling. The times exclude the [later checks](#additional-checks), study and ongoing maintenance.
+
 ## Additional checks
 
 The [R1 and R12 calculation](../tools/pilot/check_time.py) budgets work outside the production estimates. Keep the hours separate when timing actual reviews. Count work on a rejected or held row. Exclude waiting, negotiation, remediation and repeat assessments unless explicitly budgeted. A forecast cannot lift the [content hold](contributions.md#current-enforcement).
@@ -224,7 +266,7 @@ python -m tools.pilot plan-checks --originals 29630 26667 60 6 2667 --revision 2
   --evidence-people 4 --pair-panels 2 --rights-people 2 --clinicians 3
 ```
 
-For illustration, round the expected slots and submissions up separately. Use one brief in the pilot, then one per setting across six settings, three batches per setting for 5,000 originals and ten for 20,000. Assume one pair for every ten submissions, rounded up. **No original pair rate has been measured.** The first 27 submissions would add 3.5 hours for the records and 24 minutes for three pairs. Zero to nine pairs would give 171.7 to 172.9 hours for the whole exercise. Compare the measured `additional_person_hours` from `draft-review check` with this separate allowance.
+For illustration, round the expected slots and submissions up separately. Use one brief in the pilot, then one per setting across six settings, three batches per setting for 5,000 originals and ten for 20,000 with four writers. Assume one pair for every ten submissions, rounded up. **No original pair rate has been measured.** The first 27 submissions would add 3.5 hours for the records and 24 minutes for three pairs. Zero to nine pairs would give 181.4 to 182.6 hours for the whole exercise including commissioning. Compare the measured `additional_person_hours` from `draft-review check` with the allowance for records and pairs.
 
 Keep within 500 slots per batch, 100 batches and 10,000 pairs involving a draft. Above those limits, stop and agree how to preserve cross-batch checks. The planner checks whether totals could fit. The custodian still has to check the distribution across batches and identify every neighbour.
 
@@ -369,19 +411,23 @@ The clinical and statistical leads must agree scope, sample size and decision cr
 
 ### Combined illustration
 
-Add the [additional checks](#additional-checks) once, allowing evidence and reconciliation before integration. Start with three months of setup and convert productive weeks to months at 46 weeks per year. Keep the independent audit separate from the per-commit reviews.
+Add the [additional checks](#additional-checks) once, allowing evidence and reconciliation before integration. Start with three months of setup and convert productive weeks to months at 46 weeks per year. Use four people at 20 productive hours each for adoption alone. For mixed and original work use the rosters and sequence in [one audited round](#one-audited-round). Each route uses at most 80 productive hours a week, followed by the seven or 16 people reserved for independent checks. Keep the later independent content audit separate from commissioning audits and per-commit reviews.
 
 | Cumulative work | Default check roster, months | Expanded check roster, months |
 | --- | ---: | ---: |
 | 5,000 adopted, including checks, before audit or study | 13.2 | 8.7 |
-| 5,000 original, including checks, before audit or study | 18.2 | 10.4 |
+| 5,000 original, including checks, before content audit or study | 24.9 | 17.1 |
 | 20,000 adopted, including checks, before audit or study | 42.6 | 25.2 |
-| 15,000 adopted plus 5,000 original, including checks, before audit or study | 47.5 | 26.6 |
-| 20,000 original, including checks, before audit or study | 63.7 | 32.7 |
+| 15,000 adopted plus 5,000 original, including checks, before content audit or study | 55.5 | 34.6 |
+| 20,000 original, including checks, before content audit or study | 89.3 | 58.3 |
 | 20,000 adopted, audit and 6,000 paired tasks, sequential | 61.2 | 43.9 |
 | Same, with separately funded parallel study preparation | 52.4 | 35.1 |
 | 20,000 adopted, audit and 9,000 paired tasks, sequential | 70.0 | 52.7 |
 
-These are alternative schedules. Allow 20 productive hours per person for four production staff on adoption alone and eight whenever original writing is needed. Keeping total production capacity at 80 hours per week by giving the eight people ten hours each raises the expanded 20,000 examples to 39.7 months for the mixed route and 48.1 for originals alone. There are no rights-cleared source or original yields to justify choosing a route on timing alone.
+Halving and doubling administration gives 15.7 to 19.9 months for 5,000 originals, 33.1 to 40.2 months for the mixed case and 53.2 to 68.5 months for 20,000 originals, with expanded checks. These are sensitivity tests. With only two writers, three panel members and three adoption staff at ten hours each, use 30 batches for 5,000 originals in both commands. The mixed case then takes 46.6 months. For 20,000 originals with five writers and three panel members at ten hours each, use 96 batches, giving 98.8 months.
+
+With up to 160 hours a week for production, giving each of the mixed team 20 hours shortens 34.6 months to 24.1. Using eight writers and eight panel members at 20 hours with the three leads shortens the 20,000 original case to 42.1 months. The latter requires 30 commissions and 60 batches. Keep expanded checks at 80 hours in both cases.
+
+If every source row needs 30 extra minutes of individual evidence, the expanded adoption cases rise to 19.5 months for 5,000 and 68.7 for 20,000. The mixed case at 80 hours rises to 67.2 months. For this test set `EXCEPTIONS` equal to `ROWS` in both `--evidence` arguments. The time saving from adoption depends heavily on usable field-wide evidence. No observed yields or verified field-wide statements justify a choice on timing alone.
 
 The 6,000-task case uses 4,000 production hours, 2,767 additional hours, 317 audit hours and 5,400 study hours. It assumes six study panels. Preparation can overlap only if the study team works independently on an agreed scope with separate resources. Allow for the pilot, permissions, waiting, changes to scope, repeat work and safety review. If samples contribute to production, count their hours once.

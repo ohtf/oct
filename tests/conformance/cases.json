@@ -79,6 +79,21 @@
     {"name":"resolve rejects capital letters","args":["resolve","BBBBBB"],"error":"invalid concept identifier"},
     {"name":"resolve rejects short input","args":["resolve","aaaaa"],"error":"invalid concept identifier"},
     {"name":"resolve rejects longer input","args":["resolve","aaaaaaa"],"error":"invalid concept identifier"},
+    {"name":"build rejects a longer identifier even when it extends a known one","args":["build"],"replace":{
+      "terms":"2026-01-01T00:00:00+00:00 bbbbbb\n2026-01-02T00:00:00Z aaaaaa\n2026-01-03T00:00:00Z aaaaaa0\n"
+    },"error":"invalid identifier in creation log at line 3"},
+    {"name":"resolve rejects an unsupported layout even for a known identifier","args":["resolve","aaaaaa"],"replace":{
+      "profile.json":{"schema":2}
+    },"error":"unsupported namespace entry"},
+    {"name":"template rejects an unsupported layout","args":["provenance","aaaaaa"],"replace":{
+      "profile.json":{"schema":2}
+    },"error":"unsupported namespace entry"},
+    {"name":"preview rejects an unsupported layout","args":["new","--dry-run"],"replace":{
+      "profile.json":{"schema":2}
+    },"error":"unsupported namespace entry"},
+    {"name":"allocation rejects an unsupported layout","args":["new"],"replace":{
+      "profile.json":{"schema":2}
+    },"error":"unsupported namespace entry"},
     {"name":"resolve does not search wording","args":["resolve","cccccc"],"replace":{
       "en-GB/aaaaaa.oct":"cccccc",
       "provenance/aaaaaa.json":{"active":true,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/one"},"credits":[

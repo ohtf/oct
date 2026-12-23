@@ -132,6 +132,50 @@ fn check_baseline_again_when_reserving_after_a_preview() -> Result<()> {
 }
 
 #[test]
+fn stop_old_writers_during_a_profile_migration() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path().join("namespace");
+    let log = root.join("terms");
+    let marker = root.join("profile.json");
+    let target = dir.path().join("external");
+    let prior = "2025-01-01T00:00:00Z 000001\n";
+    fs::create_dir(&root)?;
+    fs::write(&log, prior)?;
+    let attempt = |dry_run| {
+        let mut command = oct();
+        command
+            .arg("--terms")
+            .arg(&root)
+            .args(["new", "--directory"])
+            .arg(&target);
+        if dry_run {
+            command.arg("--dry-run");
+        }
+        command.output()
+    };
+    assert!(attempt(true)?.status.success());
+    fs::write(&marker, "{\"schema\":2}\n")?;
+    for history in [
+        prior.to_owned(),
+        format!("{prior}2026-01-01T00:00:00Z 0000010\n"),
+    ] {
+        fs::write(&log, &history)?;
+        for dry_run in [true, false] {
+            let output = attempt(dry_run)?;
+            assert!(!output.status.success());
+            assert!(output.stdout.is_empty());
+            assert_eq!(fs::read_to_string(&log)?, history);
+            assert!(!target.exists());
+        }
+        if history == prior {
+            fs::remove_file(&marker)?;
+            assert!(attempt(true)?.status.success());
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn generated_completions_and_installation() -> Result<()> {
     for shell in ["bash", "zsh", "fish", "powershell", "elvish"] {
         let result = oct().args(["completions", shell]).output()?;

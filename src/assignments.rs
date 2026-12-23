@@ -139,27 +139,15 @@ fn history(root: &Path, baseline: Option<&Path>) -> Result<(String, BTreeMap<Str
 }
 
 fn directories(root: &Path, empty_history: bool) -> Result<Vec<PathBuf>> {
-    let mut locales = Vec::new();
     if !root.try_exists()? {
-        return Ok(locales);
+        return Ok(Vec::new());
     }
-    for entry in fs::read_dir(root)? {
-        let entry = entry?;
-        ensure!(
-            !empty_history || matches!(entry.file_name().to_str(), Some(".mint.lock" | "terms")),
-            "missing or empty creation log in non-empty namespace; recover its history before minting"
-        );
-        let kind = entry.file_type()?;
-        ensure!(
-            !kind.is_symlink(),
-            "link in namespace: {}",
-            entry.path().display()
-        );
-        if kind.is_dir() {
-            locales.push(entry.path());
-        }
-    }
-    Ok(locales)
+    let dirs = crate::namespace::directories(root)?;
+    ensure!(
+        !empty_history || dirs.is_empty(),
+        "missing or empty creation log in non-empty namespace; recover its history before minting"
+    );
+    Ok(dirs.into_iter().map(|(_, path)| path).collect())
 }
 
 fn resolve_directory(path: &Path) -> Result<PathBuf> {

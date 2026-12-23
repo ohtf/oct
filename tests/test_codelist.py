@@ -46,6 +46,8 @@ class CodelistTests(unittest.TestCase):
             ("title: Multi", "title: &x Multi"), ("title: Multi", "title: !tag Multi"),
             ("oct:123456", "123456"), ("oct:123456", "unlisted:123456"),
             ("oct:123456", "oct:12345l"), ("sct:456789", "sct:AB6789"),
+            ("oct:123456", "oct:1234560"), ("# ? oct:aaaaaa", "# ? oct:0aaaaaa"),
+            ("# sct:666666", "# oct:0000001"), ("profile: 2", "profile: 3"),
             ("oct:123456", "example:123456"), ("oct:123456", "oct:aaaaaa"),
             ("Other A", "# missing display"), ("Other A", "Other\u202eA"),
             ("# ? oct:aaaaaa", "# ? oct:"), ("# sct:666666", "# 666666"),

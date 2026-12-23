@@ -64,6 +64,27 @@ pub(crate) fn entries(directory: &Path) -> Result<Vec<PathBuf>> {
     Ok(paths)
 }
 
+/// Check the layout before interpreting any files, even when drafts are incomplete.
+/// An unknown profile marker must also stop the allocator and provenance templates.
+pub(crate) fn directories(root: &Path) -> Result<Vec<(String, PathBuf)>> {
+    let mut result = Vec::new();
+    for path in entries(root)? {
+        let name = path
+            .file_name()
+            .and_then(|s| s.to_str())
+            .context("invalid path encoding")?;
+        if matches!(name, "terms" | ".mint.lock") && path.is_file() {
+            continue;
+        }
+        ensure!(
+            path.is_dir() && (name == "provenance" || valid_language(name)),
+            "invalid locale or unsupported namespace entry: {name}"
+        );
+        result.push((name.to_owned(), path));
+    }
+    Ok(result)
+}
+
 fn file_id(path: &Path, extension: &str) -> Result<String> {
     let id = path.file_stem().and_then(|s| s.to_str()).unwrap_or("");
     ensure!(
@@ -130,13 +151,8 @@ impl Snapshot {
         ensure!(!assigned.is_empty(), "empty creation log");
         let mut files = BTreeMap::<String, BTreeMap<String, Vec<String>>>::new();
         let mut records = BTreeMap::<String, Record>::new();
-        for path in entries(root)? {
-            let name = path
-                .file_name()
-                .and_then(|s| s.to_str())
-                .context("invalid path encoding")?;
-            match name {
-                "terms" | ".mint.lock" if path.is_file() => continue,
+        for (name, path) in directories(root)? {
+            match name.as_str() {
                 "provenance" => {
                     for file in entries(&path)? {
                         let id = file_id(&file, "json")?;
@@ -147,10 +163,6 @@ impl Snapshot {
                     }
                 }
                 language => {
-                    ensure!(
-                        valid_language(language) && path.is_dir(),
-                        "invalid locale: {language}"
-                    );
                     for file in entries(&path)? {
                         let id = file_id(&file, "oct")?;
                         ensure!(assigned.contains_key(&id), "orphan description for {id}");

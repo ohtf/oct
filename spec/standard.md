@@ -62,6 +62,8 @@ When supplied to `validate`, `build` or `new`, `--baseline-log` must be a non-em
 
 Each assigned identifier needs at least one `<language>/<identifier>.oct` file. Line 1 is preferred. Each subsequent line is an alternative description, in display order. Use UTF-8 without a byte order mark, one non-empty description per line, with LF or CRLF separators and an optional final newline. No surrounding whitespace or embedded control characters. The language directory uses a restricted BCP 47 spelling: two or three lower-case ASCII letters, an optional title-case four-letter script and an optional two-letter upper-case or three-digit region, separated by hyphens. Examples: `en-GB`, `ja`, `zh-Hant-TW`, `es-419`. Registration of the tag and the suitability of a translation require human review.
 
+Profile 1 admits only the creation log, the allocator's optional `.mint.lock` file, `provenance/` and language directories at the namespace root. An unrecognised entry stops validation, allocation (including preview) and preparation of a provenance record for an identifier. A [migration rehearsal](namespace-decisions.md#mixed-length-rehearsal) tested this before introducing any longer strings.
+
 `validate` rejects repeated descriptions within a file or across active concepts in a language after NFC, Unicode lowercasing and whitespace folding. This deliberately sends even legitimate homonyms for review. It cannot detect all synonyms or establish that two meanings coincide. The provisional rule needs a review of ambiguity and case-sensitive units before clinical use. `find` uses this same key and only the requested language. `missing` lists active concepts without that exact language.
 
 ### Provenance register

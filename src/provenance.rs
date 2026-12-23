@@ -184,14 +184,10 @@ pub fn template(root: &Path, id: Option<&str>, adopted: bool) -> Result<Value> {
             assignments::parse(&log)?.contains_key(id),
             "unknown concept identifier"
         );
-        for dir in namespace::entries(root)? {
-            let Some(language) = dir
-                .file_name()
-                .and_then(|s| s.to_str())
-                .filter(|s| namespace::valid_language(s))
-            else {
+        for (language, dir) in namespace::directories(root)? {
+            if language == "provenance" {
                 continue;
-            };
+            }
             let path = dir.join(format!("{id}.oct"));
             assignments::require_plain(&path)?;
             if path.try_exists()? {

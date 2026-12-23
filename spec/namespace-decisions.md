@@ -55,6 +55,18 @@ Before opening content contributions, designate one authoritative allocator. Ext
 
 If approved, first version the format and test every reader, exporter, index, codelist and client with coexisting six- and seven-character strings. Require exact full-string identity. Do not trim, pad, recalculate or reinterpret old identifiers. Test all-numeric and prefix-related examples in both lengths and verify old snapshots. Upgrade readers and keep a read-only rollback path before switching the allocator to seven characters. Old readers must reject the unsupported profile. Stop new allocations if readers are unready, the active space is exhausted or integrity cannot be established. Keep every existing identifier resolvable indefinitely (NS003), including if the independent namespace stops growing.
 
+### Mixed length rehearsal
+
+On 23 December 2026 a disposable namespace with a six-character log and an unknown `profile.json` exposed a problem. At `675546b`, `validate` rejected the layout but `new` still appended a line. The [shared layout check](../src/namespace.rs) now stops preview, allocation and identifier-specific `provenance` as well. The [executable test](../tests/cli.rs) checks both a marker before any longer assignment and an unmarked log with a longer identifier. The [shared cases](../tests/conformance/cases.json) exercise both clients. Unvalidated searches over draft files remain outside these checks.
+
+A second experiment used a temporary, read-only build of the Rust reader with a mandatory test marker, six and seven permitted lengths, snapshot schema 2 and qualified codelist profile 3. These numbers were local to the experiment. **The reference tool still supports only six characters.** Repeat before any proposal to change length:
+
+1. Archive a validated unmarked fixture with 20,000 synthetic six-character assignments. Keep its log bytes, snapshot, both language files per assignment and credits. Include inactive concepts. Add the marker and check that the current reader refuses even a known identifier and the prototype returns every original record unchanged.
+2. Append 20,000 seven-character test records, including `0000001` and `0000010` alongside `000001`. Validate against the original log, compare every old record and check leading zeroes, common prefixes, exponent-like strings, inactive references and locale lookup. Reject edited history and repeated keys.
+3. Round-trip the snapshot through a strict SQLite table with `TEXT PRIMARY KEY`. Compare all 40,000 identifiers against qualified codelist membership. Verify refusal by the earlier codelist reader, including for longer strings in pending or excluded rows. Check that the separate archived fixture still builds identically.
+
+The experiment preserved all 20,000 earlier records and both 40,000-key comparisons, with 36,922 active records. Exact resolution and provenance templates agreed on 16 selected examples. This tests a storage choice. No production writer, third-party client or clinical migration has been approved. A rollback must preserve the newer history and keep those references resolvable even if only the archived version can be served to a particular client.
+
 ### Spreadsheet interchange
 
 Treat every identifier as text. In a CSV round trip with automatic number detection, LibreOffice Calc converted `000001` to `1`. It read `1234e2` as a number and exported either `1.23E+05` or `123400`, depending on whether it saved the displayed text or the underlying value. **`123400` is another valid six-character string.** Even successful exact lookup cannot detect this error if both are assigned. The [shared cases](../tests/conformance/cases.json) resolve these synthetic examples independently of any real assignment.

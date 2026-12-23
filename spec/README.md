@@ -20,6 +20,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 14. [emergency.md](emergency.md) - how GP frequency transfers to five emergency care fields, and the effect of sharing a fixed number of places.
 15. [review-time.md](review-time.md) - assumptions about throughput, adjudication and maintenance, and how to use a timed sample.
 16. [centres.md](centres.md) - how a national selection transfers between diagnostic centres and how much local lists can vary.
+17. [hospital.md](hospital.md) - how rankings change with primary and secondary coding, day cases and bed days in admitted care.
 
 ## How this folder relates to the rest of the repo
 

@@ -201,6 +201,55 @@ CDC_2026 = Asset(
     "cdc-2026-27.csv", CDC + "12/CDC-Activity-by-Provider-2026-27_October.csv",
     "aa1be13cb8f00280de55976208f315d47c36e8489c22507b032745446e01fa09", 1116355,
 )
+
+
+def _hospital(path: str, checksum: str, size: int) -> Asset:
+    return Asset(path.rsplit("/", 1)[1], "https://files.digital.nhs.uk/" + path, checksum, size)
+
+
+# Open data (primary position) and the corresponding workbook (all positions).
+HOSPITAL = {
+    "diagnosis": {
+        "2023-24": (
+            _hospital("7B/BCBF63/hosp-epis-stat-admi-diag-2023-24.csv",
+                      "21a6654347036da041f99dfe6e0bbe99a8ef666716867a39d7c2e2456078d052", 16031956),
+            _hospital("A5/5B8474/hosp-epis-stat-admi-diag-2023-24-tab.xlsx",
+                      "fe3f2b7b97914ac7eaf35d1138d9208b5c1aa406340511ed373595997db256df", 6171713),
+        ),
+        "2024-25": (
+            _hospital("29/A12D21/hosp-epis-stat-admi-diag-2024-25.csv",
+                      "7090c8602696ef13ef4ea9b2f2383d16aada8ca3d48ea287033358db0f600df3", 23955857),
+            _hospital("CC/EA025D/hosp-epis-stat-admi-diag-2024-25-tab.xlsx",
+                      "b1f4085707126f9f4d4f2d9725718b590a07ac36073bd207f4d34093fdaf5339", 7559018),
+        ),
+        "2025-26": (
+            _hospital("8B/C76110/hosp-epis-stat-admi-diag-2025-26.csv",
+                      "18d993d31a99205c7642087964d19641379ec6879d6e5f609a7286e5e9e7426a", 24030798),
+            _hospital("93/0AF1FC/hosp-epis-stat-admi-diag-imd-2025-26-tab.xlsx",
+                      "bac11bdad87fc3f229c3eecfe1cbf49d66ec84a64d6fa3386377f38396836812", 7903219),
+        ),
+    },
+    "procedure": {
+        "2023-24": (
+            _hospital("0B/553EEF/hosp-epis-stat-admi-proc-2023-24.csv",
+                      "e1abbc7f3e81369a3674c1241ec0e2e733d8b31fa2c8a99991a26e39d770c02d", 14956893),
+            _hospital("92/DB66C9/hosp-epis-stat-admi-proc-2023-24-tab-v2.xlsx",
+                      "66fa553a033f9a58854fea75e9705e2a188aa492fb8a8041a02c57485af519e4", 5066732),
+        ),
+        "2024-25": (
+            _hospital("56/A43CF2/hosp-epis-stat-admi-proc-2024-25.csv",
+                      "70af4f7bb79e7aebaf395b77e4599ab77197f424ed866b6396664bd52cfd1ede", 16100278),
+            _hospital("6D/C40538/hosp-epis-stat-admi-proc-2024-25-tab.xlsx",
+                      "d49cdac18454159f928d3d851ddc932fa52369e7e96aedd3a90022ea3562e8ab", 4929377),
+        ),
+        "2025-26": (
+            _hospital("F8/2E9779/hosp-epis-stat-admi-proc-2025-26.csv",
+                      "1e6e0206cdad85635f5ebcdaf34e792784df4e4ba323c31b83972e5f450ec03b", 15838681),
+            _hospital("42/F2F800/hosp-epis-stat-admi-proc-2025-26-tab.xlsx",
+                      "f277f947067f88ab06efec5a20ce22e468568b895c8ccb3b981e5ec5b2be2f32", 4891628),
+        ),
+    },
+}
 PCA = Asset(
     "pca-2026-10.csv",
     BSA + "358e443c-b299-4370-aed4-eca63ce3ba68/resource/bf9dc54f-4496-4eb3-93d5-48d358d49c99/download/pca_202610.csv",
@@ -218,6 +267,7 @@ GROUPS = {
     "gp-series": GP_SERIES,
     "emergency": (ECDS_2023, ECDS_2025, *GP_SERIES[1:]),
     "centres": (CDC_2025, CDC_2026),
+    "hospital": tuple(asset for years in HOSPITAL.values() for pair in years.values() for asset in pair),
     "orpha-history": tuple(ORPHA_SERIES.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),

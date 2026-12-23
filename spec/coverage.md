@@ -13,6 +13,8 @@ The [emergency care comparison](emergency.md) uses an earlier GP baseline to avo
 
 The [diagnostic centre comparison](centres.md) leaves out each centre in turn. Ten categories accounted for 92.71% of activity overall and 0% at two centres. Measure the weakest setting and test local codelists separately.
 
+In [admitted care](hospital.md), the 1,000 most frequent main procedure categories in 2023-24 accounted for 94.92% of main episodes but only 43.33% of all procedure occurrences two years later. Use separate denominators for different recording tasks.
+
 ## English general practice
 
 Freeze each set in the [2024-25 release](https://digital.nhs.uk/data-and-information/publications/statistical/mi-snomed-code-usage-in-primary-care/2024-25) before scoring the [2025-26 release](https://digital.nhs.uk/data-and-information/publications/statistical/mi-snomed-code-usage-in-primary-care/2025-26). Both years run from 1 August to 31 July. The later release covers 6,565 participating practices. The unit is a code added to a record. Patients may contribute repeatedly. The files include administrative activity and do not identify complete consultations, clinician selections, missing practices or unmet needs.

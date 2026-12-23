@@ -7,6 +7,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 Six sources yielded 46,585 unreviewed rows with 45,294 distinct normalised spellings. Only 883 of the most frequent 20,000 English GP identifiers had a wording match. Even after adding [investigations and findings](#investigations-and-findings), matches accounted for less than 0.1% of additions in each of the `observable entity` and `procedure` groups. A [separate test on Scottish laboratory lists](laboratories.md) found nine matching spellings out of 112, seven in RxNorm.
 
+Three [measurement and action ontologies](measurements.md) raised the share of GP observation additions with matching wording to 32.77% and procedures to 0.68% in a separate comparison. Keep them outside both review pools. The strongest lead for observations has conflicting licence notices.
+
 **For local research only.** No row has been approved for adoption. None of these commands allocates an `oct` identifier, edits `terms/` or transfers a review to a server. Do not add patient data. Never commit the downloads, the queue or material derived from protected comparator content.
 
 ## Reproduce the harvest

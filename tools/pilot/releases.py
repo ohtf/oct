@@ -158,6 +158,54 @@ OBO_EDIT = {
                   DO + "HumanDiseaseOntology/15b461c7805b044064c1fa436fa90c7bfb99bc00/src/ontology/doid-edit.owl",
                   "c63983c95e6264edec593da24d0d3d69c6701c059b92715fed7e392c568e8c3f", 17434542),
 }
+# Comparison only. None of these releases is part of either authoring pool.
+RGD = "https://raw.githubusercontent.com/rat-genome-database/"
+CMO = RGD + "CMO-Clinical-Measurement-Ontology/49cbae146962de0a3e3e32ab3e99ed86fcd9feb4/"
+MMO = RGD + "MMO-Measurement-Method-Ontology/f0a8ba9b9847650af96ebf0392507b6906ea90b1/"
+MAXO = "https://raw.githubusercontent.com/monarch-initiative/MAxO/"
+MEASUREMENT_SERIES = {
+    "CMO": {
+        2019: Asset("cmo-2019.obo.gz", CMO + "2011-2019/clinical_measurement_20191214_v2.79.obo.gz",
+                    "ebb161fee2134e5bbbd91233ae47cf0edf850ef5f117db235cb5a4c92c3361f8", 274094),
+        2022: Asset("cmo-2022.obo.gz", CMO + "2022/clinical_measurement_20221022_v2.174.obo.gz",
+                    "89c0e1ed948724e13b62049c379e2bd39286fde28738655110dea558cc7b83eb", 334598),
+        2025: Asset("cmo-2025.obo", CMO + "2025/clinical_measurement_20251206_v2.260.obo",
+                    "3b41c8de035d5614f2bd26dd047a6c6a2bbaeda9230719b7744def836fea31f8", 2569538),
+        2026: Asset("cmo-2026.obo", CMO + "clinical_measurement.obo",
+                    "9a897fbdcc69d2c2ec15949ac943a3d6fdf2383e16b100c611b2dd6d50c9e183", 2615431),
+    },
+    "MMO": {
+        2019: Asset("mmo-2019.obo.gz", MMO + "2011-2019/measurement_method_20190323_v2.37.obo.gz",
+                    "d3cbfe27ab1e2031c031459175a8106e18b4acc07f3f102d73a5ef380c8ebdfa", 68751),
+        2022: Asset("mmo-2022.obo.gz", MMO + "2022/measurement_method_20221210_v2.95.obo.gz",
+                    "8cd3b8a0510f026fdc27ec4409a79b7898250ed3101f0e6c1dba0a06f032393d", 87492),
+        2025: Asset("mmo-2025.obo", MMO + "2025/measurement_method_20251220_v2.169.obo",
+                    "1f0c916916d5f67b10baf5c92dcbb0f401486968981b3a3f36c2346f130958f3", 503578),
+        2026: Asset("mmo-2026.obo", MMO + "measurement_method.obo",
+                    "6d6f1530bb0bb261c2822952275c526bbbc8404c51343384b0153066bfeb001d", 506986),
+    },
+    "MAXO": {
+        2019: Asset("maxo-2019.obo", MAXO + "v2019-11-22/maxo-base.obo",
+                    "232374b6b5f3b21bf903495738226966c1695ab9063c853916b4647ffec08dfa", 209779),
+        2022: Asset("maxo-2022.obo", MAXO + "v2022-12-19/maxo-base.obo",
+                    "04a9491d96dafaba22b84395fb9e5b8abf339f892e08faeb8aa7e21cd6d646d6", 788149),
+        2025: Asset("maxo-2025.obo", MAXO + "v2025-04-24/maxo-base.obo",
+                    "b63c1a74e8560b5b94af238138ee5c8261612f39f64097b5a428cfe450f17d57", 1074502),
+        2026: Asset("maxo-2026.obo", MAXO + "v2026-01-15/maxo-base.obo",
+                    "a9a881e74fe5cb9f8d43c63c0a1bcf6e7cfe2a71fd7f9d4834ca04aa28aa0081", 1093805),
+    },
+}
+MAXO_EDIT = Asset("maxo-edit-2026.owl", MAXO + "v2026-01-15/src/ontology/maxo-edit.owl",
+                  "d2733bd93bef8ca41fc143863d06d1e2268264bb9b7e9e3551113c42ff7fdb26", 1593026)
+MAXO_COMPONENTS = {
+    "patterns": Asset("maxo-patterns-2026.owl", MAXO + "v2026-01-15/src/patterns/definitions.owl",
+                      "535ed0f10c77e2b6dd1b49281d1c9dedaa1647d9dd741e90f8f675a1ba411e46", 1326875),
+    "template": Asset("maxo-template-2026.owl", MAXO + "v2026-01-15/src/ontology/components/maxo-template.owl",
+                      "4ecdacacaef5a24004732d5a57ef77ff27a8aff39eb6ad2908f1604c80097776", 59106),
+}
+UNITS = Asset("uo-2026.obo", "https://raw.githubusercontent.com/bio-ontology-research-group/"
+              "unit-ontology/v2026-10-12/uo-base.obo",
+              "ca18bbf01eb8d82956b08f28edac07a4c2d84c8c1ed358c64e701aaceae6d9d0", 124917)
 ORPHANET = Asset(
     "orpha-2026.zip", ORPHA + "packs/Orphanet_Nomenclature_Pack_EN.zip",
     "c05745e148d6cdb61f0261257550f5b752662b2fdb8a0903767a25b5baa84e6e", 8504723,
@@ -481,6 +529,8 @@ GROUPS = {
     "emergency-wording": (ECDS_2023, ECDS_2025, GP_2025, PROVIDERS[2025]),
     "centres": (CDC_2025, CDC_2026),
     "laboratories": tuple(LABORATORIES.values()),
+    "measurements": (*(asset for series in MEASUREMENT_SERIES.values() for asset in series.values()),
+                     MAXO_EDIT, *MAXO_COMPONENTS.values(), UNITS, *GP_SERIES, ECDS_2025, *LABORATORIES.values()),
     "hospital": tuple(asset for years in HOSPITAL.values() for pair in years.values() for asset in pair),
     "orpha-history": tuple(ORPHA_SERIES.values()),
     "obo-history": (*OBO_SERIES["SYMP"].values(), *OBO_SERIES["DOID"].values(), *OBO_EDIT.values()),

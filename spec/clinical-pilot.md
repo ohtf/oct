@@ -76,4 +76,54 @@ For paired studies, count both exact, OCT alone exact, comparator alone exact an
 
 The proposed criteria to consider spending on a larger study are at least 14 exact OCT answers per setting, at least three correct control abstentions per setting, no more than one fewer exact answer than the comparator per setting and no unresolved potentially severe error or omission. The tool reports counts and flags for discussion. It issues no decision. An OCT-only study cannot satisfy the comparative criterion.
 
-These purposively selected tasks cannot establish population rates, safety or non-inferiority. Pre-register margins, use pilot discordance to size a subsequent study, account for site and task family clustering and test on fresh material. Compare gains at successive OCT sizes against independently measured person-hours. Check permitted disclosure and small cells before sharing even aggregate results.
+These purposively selected tasks cannot establish population rates, safety or non-inferiority. Pre-register margins, examine a range of plausible discordance rates, account for site and task family clustering and test on fresh material. Compare gains at successive OCT sizes against independently measured person-hours. Check permitted disclosure and small cells before sharing even aggregate results.
+
+## How much could a later study establish?
+
+**Even 16 exact answers out of 16 would leave a one-sided 95% lower limit of 82.9%** under independent sampling from a common distribution. Four successes in four controls would give 47.3%. At the pilot spending thresholds of 14 and three these figures would be 65.6% and 24.9%. Even zero disagreements in 16 pairs would give an upper limit of 17.1% for discordance. The actual pilot selects challenging tasks on purpose. These calculations illustrate scale only.
+
+```bash
+python -m tools.pilot study-size --blocks 1
+python -m tools.pilot study-size --blocks 50
+python -m tools.pilot study-size --blocks 75 --power-percent 90
+```
+
+The [calculation](../tools/pilot/study_size.py) reads no study results. One block includes 16 answerable tasks and four controls in each of six settings. Use 1 to 250 blocks. Consider three illustrative criteria **per setting**: one-sided 95% lower limits of at least 95% for exact timed answers and 99% for precision, and above minus two percentage points for OCT's difference in exact timed answers from the comparator. No threshold has clinical approval. The first calculation examines the two OCT counts together. The paired calculation separately examines the difference. Neither includes a safety criterion.
+
+### Precision depends on what people select
+
+For a fixed denominator `n`, use [Clopper-Pearson limits](https://doi.org/10.6028/NIST.TN.2119) as numerical cut-offs. At the target success rate, the chance of at most the observed number of errors must be at most 0.05. With no errors the thresholds need at least 59 independent opportunities for 95% and 299 for 99%. With 50 blocks there are 800 answerable tasks and 200 controls in each setting. This would require **at least 771 exact answers and at most three non-exact selections**. At other sizes the permitted error count can change with the number of exact answers. A `null` limit means the cut-off is unattainable even with no further errors.
+
+Suppose the probability of an exact answer is 97% on an answerable task. Independently for each miss, vary the probability of making a non-exact selection instead of abstaining or timing out. Vary the chance of selecting anything on a control separately. Precision uses all selections, including controls, in its denominator. The calculation sums binomial probabilities over the number of misses, then the non-exact selections among those misses and among controls. It includes both types of error in the same count. A timeout never counts as a correct control abstention.
+
+| Selection given a miss | Selection on a control | Chance of both numerical cut-offs in one setting | In all six if identical and independent |
+| ---: | ---: | ---: | ---: |
+| 5% | 0% | 84.74% | 37.04% |
+| 5% | 1% | 53.65% | 2.38% |
+| 10% | 1% | 32.94% | 0.13% |
+| 10% | 2% | 10.87% | 0.0002% |
+
+The chance of reaching the exact-answer count alone is 87.13% in every row. The other results depend on the control mix and how people respond when they cannot find the answer. The number of selections is random. The fixed quotas and different response mechanisms mean selections need not be identically distributed. The illustrative binomial rule cannot guarantee 95% confidence for the actual precision. Agree the target population, weighting, handling of abstention and timeouts, and a suitable stratified analysis in advance. Check the joint decision across criteria and settings. Increasing the sample slightly can lower the chance of meeting a discrete cut-off.
+
+### How disagreement and clustering change the budget
+
+On each answerable task, subtract the comparator's exact-answer indicator from OCT's. The result is 1, 0 or −1. At equal performance the variance is the probability `q` that just one system is exact. For planning, take the same standard error at the margin and at equality. A normal approximation gives `q × ((z₀.₉₅ + zₚ) / 0.02)²` independent pairs for power `p` in one setting. This ignores uncertainty in `q`. At equality, the exact rate on each system cannot exceed `1 − q/2`. For instance, 10% discordance is incompatible with both systems being 97% exact.
+
+| Discordant pairs | Approximate power at 800 independent pairs | Independent pairs for 80% power | Pairs if grouped in tens | Paired hours across six settings in complete groups of ten |
+| ---: | ---: | ---: | ---: | ---: |
+| 4% | 88.2% | 619 | 897 | 6,480 |
+| 5% | 81.2% | 773 | 1,121 | 8,100 |
+| 8% | 63.9% | 1,237 | 1,793 | 12,420 |
+| 10% | 55.7% | 1,546 | 2,242 | 15,660 |
+
+The grouped illustration assumes independent groups with correlation 0.05 between paired differences in the same group. Multiply the variance by `1 + (group size − 1) × 0.05`. Round the required count up to both whole groups and whole blocks before applying the [paired workload](review-time.md#independent-evaluation), including preparation and controls. For example, 1,121 becomes 1,200 pairs per setting, 75 blocks or 9,000 tasks across settings. At the original 800 pairs, this grouping reduces approximate power for 5% discordance to 67.6%.
+
+With a fixed number `g` of equally sized groups, the effective count `n / (1 + (n/g − 1) × 0.05)` stays below `g / 0.05`. For 5% discordance, ten groups cannot reach the 80% power target at any size. Forty groups would require 21,680 pairs in whole groups and blocks. A hundred would require 1,200. A `null` group result indicates an unattainable target under those assumptions. More prompts from the same small set of authors, sites or operators may add little information.
+
+The tool omits approximate power for incomplete groups or fewer than 20 expected discordances after dividing by the variance multiplier. This is a warning rule only. A small expected count also makes the calculated size unreliable. At 2% discordance the independent estimate of 310 pairs implies only 6.2 discordances. Do not use these approximations to test non-inferiority. [Paired methods differ in their false positive rates](https://doi.org/10.1002/sim.1012). Have a statistician specify a suitable paired test and simulate its error rates and power under plausible differences, [unequal group sizes](https://doi.org/10.1093/ije/dyl129), repeated operators and overlapping groups before recruitment.
+
+### Severe errors need their own denominator
+
+With no events in `n` independent, representative opportunities for a particular error, the one-sided 95% upper limit is `1 − 0.05^(1/n)`. At 300 opportunities the limit is 0.994%. If the actual rate were one in a thousand, the chance of observing no events in 300 would still be 74.1%. Even with none observed, a limit below one in a thousand needs 2,995 relevant opportunities. Count the applicable decisions for each hazard and setting separately. Never infer clinical safety from zero events in the pilot or defer escalation to gather more observations.
+
+The [tests](../tests/test_study_size.py) check published limits, small response tables by exhaustive enumeration, discrete boundaries, workload rounding and the limit on information from repeated groups. They test the arithmetic, leaving the clinical thresholds and design open.

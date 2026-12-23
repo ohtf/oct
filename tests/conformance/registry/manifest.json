@@ -1,0 +1,12 @@
+{
+  "profile": 1,
+  "registry": "https://registry.example.invalid",
+  "purpose": "offline-fixture-only",
+  "jurisdiction": "example",
+  "allow_scopes": ["@example"],
+  "allow_licences": ["Apache-2.0"],
+  "systems": {"oct": "fixture-1", "sct": "fixture-2", "example": "fixture-3"},
+  "roots": {
+    "@example/qualified": {"from": "1.2.0", "before": "2.0.0"}
+  }
+}

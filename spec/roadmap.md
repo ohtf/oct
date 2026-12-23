@@ -43,7 +43,7 @@ Legend: `[x]` done, `[~]` in progress / partial, `[ ]` not started.
 See [snomed-convergence.md](snomed-convergence.md) for the strategic context: these items retain full value whether `oct` stays independent or converges with a SNOMED-official namespace effort.
 
 - [x] **R13 - Specify the codelist format** - [portable `.codelist` profile and proposed extension](codelists.md) for nested lists and multiple namespaces. The offline Rust and Python resolver shares [classic examples](../tests/conformance/codelists/) with `sct`. Adoption of the extension in `sct` is separate.
-- [~] **R14 - Design the codelist registry / package-manager model** - publisher accounts, versioned releases, a declarative resolvable dependency manifest, and crowdsourced quality signals (downloads, citations, maintainers, freshness). Design document first ([registry.md](registry.md), drafted); implementation later.
+- [x] **R14 - Design the codelist registry / package-manager model** - [publisher identity, versions, quality signals and safety notices](registry.md) with [offline manifest and lockfile cases](../tests/conformance/registry/). Operating policy and clinical agreement remain open (`Q-REG-*`). Registry implementation is separate.
 
 ## Governance / content
 

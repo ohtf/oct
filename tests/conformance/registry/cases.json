@@ -1,0 +1,23 @@
+{
+  "root_versions": ["0.9.0", "1.0.0", "1.2.0", "1.9.0", "1.10.0", "2.0.0"],
+  "selections": [
+    {"withdrawn": [], "expected": "1.10.0"},
+    {"withdrawn": ["1.10.0"], "expected": "1.9.0"},
+    {"withdrawn": ["1.10.0", "1.9.0"], "expected": "1.2.0"},
+    {"withdrawn": ["1.10.0", "1.9.0", "1.2.0"], "expected": null}
+  ],
+  "pins": {
+    "classic": "@example/classic@2.0.0",
+    "left": "@example/left@1.1.0",
+    "base": "@example/base@1.0.0"
+  },
+  "notice_cases": [
+    {"state": "current", "expected": ["allow", "allow", "allow"]},
+    {"state": "deprecated", "expected": ["warn", "warn", "warn"]},
+    {"state": "yanked", "expected": ["exclude", "warn", "block"]},
+    {"state": "overdue", "expected": ["exclude", "warn", "block"]},
+    {"state": "recall", "expected": ["exclude", "quarantine", "block"]},
+    {"state": "expired-feed", "expected": ["stop", "unknown", "block"]},
+    {"state": "digest-mismatch", "expected": ["stop", "stop", "block"]}
+  ]
+}

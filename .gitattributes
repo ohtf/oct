@@ -1,0 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+# The registry examples pin the exact checkout bytes, including final LF.
+tests/conformance/codelists/*.codelist text eol=lf
+tests/conformance/registry/*.json text eol=lf

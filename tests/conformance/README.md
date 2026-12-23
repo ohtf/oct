@@ -16,3 +16,7 @@ SPDX-License-Identifier: CC-BY-4.0
 ## Codelists
 
 The hand-written [synthetic lists](codelists/) exercise [CL001 to CL008](../../spec/codelists.md). The expected rows give the qualified reference, display, source slug and one-based physical line, in effective membership order. No numeric string is asserted to be an assigned SCTID. Run `s/test --test conformance` and `s/test-python` to exercise these expectations. With the wheel and an independent `sct` installed, run `python -m tools.check_sct` to compare the classic list and check that older readers reject the extension. It reads only fixtures and needs no clinical database.
+
+## Registry design
+
+Run `s/test-python -p test_registry.py` to check the reduced [manifest, lockfile and decisions](registry/) against the [R14 design](../../spec/registry.md). The source files are the same codelist fixtures above, including two pending rows. Version ranges use an inclusive lower bound and exclusive upper bound. The notice cases give the expected outcomes for new resolution, isolated replay and current-use audit, in that order. `allow` means this one test places no restriction on the operation. All examples remain ineligible for publication. No live registry, credentials or signing keys are used.

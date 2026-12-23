@@ -5,119 +5,154 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # Registry and package manager for Clinical Knowledge Artefacts
 
-> Status: design notes for roadmap `R14`, not normative. This elaborates the "package manager and registry" idea from [snomed-convergence.md](snomed-convergence.md) into a 2026-era architecture. The guiding question throughout: *what would a developer expect from crates.io/PyPI/npm, and what does clinical safety additionally require?*
+R14 proposes a package manager for [portable codelists](codelists.md). A consumer must be able to answer two questions independently: which exact members did this analysis use, and has any part of that selection since been withdrawn? The first answer comes from an immutable lockfile. The second requires current notices, including notices for indirect dependencies.
 
-## 1. Scope: Clinical Knowledge Artefacts, not just codelists
+**Design for review.** The [offline examples](../tests/conformance/registry/) and their [contract tests](../tests/test_registry.py) use synthetic drafts. No registry, account service, publication, signing service or clinical approval process is running. `oct codelist` reads local files only. Decisions `Q-REG-1` to `Q-REG-5` remain open.
 
-The registry distributes **Clinical Knowledge Artefacts (CKAs)**: versioned, reviewable units of clinical knowledge intended for machine consumption. `.codelist` files (roadmap `R13`) are the founding artefact type, but the registry is deliberately type-plural:
+## 1. Scope
 
-- **Codelists** - the founding type; nestable, namespace-agnostic (`oct` ids, SCTIDs, dm+d, ICD).
-- **FHIR artefacts** - ValueSets, CodeSystems, ConceptMaps, and potentially PlanDefinitions/Questionnaires. Note FHIR already distributes Implementation Guides as npm-format packages (packages.fhir.org, Simplifier) - interop with that ecosystem, don't compete with it (see §3).
-- **openEHR artefacts** - archetypes and templates. The openEHR CKM is the incumbent here; same posture, interoperate.
-- **Maps and crosswalks** - e.g. Read-to-SNOMED, SNOMED-to-ICD, local-to-national.
-- **Calculator/decision-support inputs** - the QRISK-style use case: the exact numerator/denominator codelists a calculator or audit was validated against.
+The first design covers one `.codelist` per package. A clinical knowledge artefact is a versioned, reviewable unit of clinical knowledge for software. Other formats would have their own validation and change rules:
 
-Each artefact type is a plugin to the registry with its own schema and validators, not a fork of the registry. One trust, provenance, and distribution model; many payload formats.
+- **Codelists** - nested selections using one or more namespaces.
+- **FHIR artefacts** - ValueSets, CodeSystems and ConceptMaps inside existing Implementation Guide packages.
+- **openEHR artefacts** - archetypes and templates maintained in the Clinical Knowledge Manager.
+- **Maps** - directional assertions with editions, conditions and [rights at both endpoints](snomed-convergence.md).
+- **Calculator inputs** - exact numerator and denominator codelists used during validation.
+
+Start with references to external catalogues. Ingest a format only after agreeing its licence, system identity, dependency and review semantics. Never silently translate external clinical content into OCT.
 
 ## 2. Design principles
 
-1. **Least developer surprise.** Behave like the registries developers already know. Every deviation from npm/PyPI/crates.io conventions must be justified by a clinical-safety need, not taste.
-2. **Immutable, reproducible, forever.** A published version is never modified or deleted. Research reproducibility and medico-legal audit both demand that `resolve(name, version)` returns bit-identical content in 2046.
-3. **Yank, never delete - and add a recall channel.** Like crates.io yank, a bad release can be withdrawn from *new* resolution while remaining fetchable for reproduction. Clinically we need one step more: a **safety notice** mechanism (think MHRA field-safety notice) where a yank carries a machine-readable reason and severity, and installed clients surface it (`audit` command, CI failure, registry banner).
-4. **Provenance is not optional.** Every artefact carries who published it, from what source repository, reviewed by whom, derived from which upstream corpora under which licences (continuous with `populating-the-initial-release.md` §C and roadmap `R5`).
-5. **Free to read, accountable to write.** Anonymous, unauthenticated, rate-limited-generously download; authenticated, attributable, signed publishing.
-6. **Boring infrastructure.** Static-file-first distribution that survives on a CDN and can be mirrored with `rsync`. The registry must be cheap enough to run forever and simple enough to be mirrored by national health systems that don't trust anyone's cloud.
+1. A published coordinate always names the same bytes and dependency graph. A correction needs a new version. Never reassign a coordinate, even after a legal takedown. Retain a reason and digest where lawful. Report unavailable content explicitly.
+2. Publish only material cleared for open redistribution at every level. Keep access-controlled datasets, licence keys, private account details and patient records outside the public registry, its logs and its mirrors. Obtain consent for public attribution. A publisher's licence field cannot grant rights in a dependency.
+3. Separate immutable releases from withdrawals, endorsements and safety notices. A successful reproduction must never suppress a current warning.
+4. Require attributable publishing, independent review evidence and verification of each clinical reference in its declared release. There is no automatic deployment of a new selection.
+5. Make public downloads anonymous and mirrorable. Support local verification of an exported snapshot with a visible expiry date.
 
-## 3. Prior art to steal from (2026 state of the art)
+## 3. Prior art
 
-| Feature | Steal from | Note |
+| Feature | Reference | Application |
 | --- | --- | --- |
 | Sparse HTTP index, no DB needed to resolve | crates.io sparse index / Go module proxy | Resolution metadata as static JSON files by name prefix; CDN-cacheable |
 | Trusted publishing via OIDC | PyPI (pioneer), now npm/RubyGems | No long-lived API tokens; CI proves its identity per-publish |
 | Keyless signing + transparency log | Sigstore (cosign, Rekor) | Every publish signed and logged in an append-only public log |
 | Build provenance attestations | SLSA / npm provenance | "This artefact was built from commit X of repo Y by workflow Z" |
-| Scoped namespaces | npm `@scope/name` | Solves name-squatting and org identity in one move |
-| Yank semantics | crates.io | Extended with safety notices, §2.3 |
+| Publisher scopes | npm `@scope/name` | Separates identically named packages from different publishers |
+| Yank semantics | crates.io | Extended with [safety notices](#withdrawals-and-safety-notices) |
 | Package format for health IG content | FHIR npm packages | Where an artefact *is* FHIR, publish in FHIR-package-compatible form so existing FHIR tooling consumes it unchanged |
 | Community curation of codelists | OpenCodelists (OpenSAFELY), LambdaConsult, CALIBER | Prior art for codelist metadata and review workflow, not for distribution |
 | DOI per release | Zenodo/DataCite | Makes artefacts citable in research; citations become a quality signal |
 
-The gap in 2026: nothing combines package-registry ergonomics with clinical provenance. OpenCodelists has curation but no dependency resolution, lockfiles, or signing; FHIR packages have distribution but weak trust signals and no cross-standard scope. That combination is the product.
+Test compatibility against [FHIR packages](https://hl7.org/fhir/packages.html), [OpenCodelists](https://www.opencodelists.org/docs/) and the [openEHR Clinical Knowledge Manager](https://ckm.openehr.org/ckm/) before specifying an adapter. Interoperability and rights must be demonstrated separately.
 
-## 4. Identity, namespaces, and the registration happy path
+## 4. Publisher identity
 
-### Namespaces
+### Accounts and scopes
 
-npm-style scopes: `@nhs-england/diabetes-qof`, `@opensafely/covid-shielding`, `@bawmedical/eczema-triggers`. Unscoped names either don't exist or are reserved for the registry operator (SNOMED-owned canonical lists, e.g. the reborn hierarchy chunks). Scopes are claimed first-come with anti-squatting rules (verified orgs can dispute cybersquatted scopes matching their legal/domain name).
+Each person has a stable account with verified contact details, multifactor authentication and auditable recovery. A scope is a publisher name such as `@example`, distinct from a terminology namespace. Require [slugs](codelists.md#file-contract) for the scope and package name. Reserve institutional names pending verification. Record control changes without rewriting earlier attribution. Suspend disputed scopes during review. Never reissue a retired name.
 
-### Happy path (target: first publish in under 15 minutes)
+An individual can maintain a project. An organisation needs two owners for recovery and changes of control. Owners manage membership. Maintainers submit revisions. Reviewers independently attest to the exact scope, intended use and content digest. A publisher can release only an attested build. The registry safety team can quarantine a release independently of its publisher. Separate the author and clinical reviewer on every release, including personal projects. A clinical reviewer needs the relevant expertise and authority.
 
-1. Sign in with GitHub/GitLab OIDC or email. Individual accounts are first-class - a lone GP researcher must not need an "organisation".
-2. Claim a scope. Instant for individuals; org scopes require only a second maintainer confirmation (bus-factor floor of 2 for org scopes).
-3. `init` a manifest in an existing Git repo, or use the repository template.
-4. Configure trusted publishing (point the registry at repo + workflow, one form) *or* mint a short-lived publish token for a first manual push.
-5. `publish`. Artefact is validated (schema, identifier resolution, licence field present), signed, logged, live.
+### Publish a revision
 
-### Verification: tiered, optional at first
+1. Register an authorised workflow with its issuer, repository, environment, protected ref and scope. Use short-lived credentials limited to that job and package. Revoke the binding and audit affected versions on loss of control.
+2. Bind the payload and dependencies to an immutable source revision, publisher, licence evidence, upstream releases, transformations, credits, jurisdiction, intended use, misuse, review date and next review. Record the reviewer, scope, date, outcome and digest for each attestation. Apply the [contribution rules](contributions.md) to OCT material.
+3. Verify the entire graph against the authorised terminology snapshots. Require the exact identifiers, displays, status, resolution of pending entries and warnings, and sign-off on the effective membership diff. Confirm distribution rights for the selection and every field. Stop on any missing evidence. Publishing requires a future approved profile with reviewed sign-offs. The current `draft` profile is ineligible.
+4. Sign, verify, log and atomically expose the release only after all dependencies and notices are available. Reserve each coordinate once. A repeated identical request returns the existing record. Reject different bytes under an existing coordinate.
 
-- **Tier 0 - unverified**: anyone. Clearly labelled, fully functional. Obligatory verification at launch would kill the community contribution model.
-- **Tier 1 - domain-verified**: DNS TXT or `.well-known` proof that the scope owner controls e.g. `nhs.uk`/`rcpch.ac.uk`. Automatic, free, Bluesky-style.
-- **Tier 2 - endorsed**: a named endorsing body (SNOMED International, a national release centre, a royal college) attests to the org's clinical governance. This is the "blue tick" and it is an *attestation on the record*, machine-readable, revocable, and shown provenance-style ("endorsed by X on date Y") - not a mere badge.
+### Identity signals
 
-Trust tiers gate nothing initially except display and search ranking defaults. Downstream consumers can set policy: `policy: require-tier >= 1 for production` in the manifest is a consumer choice, not a registry mandate.
+Distinguish a registered publisher, verified institutional control (for example, a dated DNS proof), and endorsement by a named body. Scope endorsements to the exact versions, jurisdiction and intended use they cover. Display their issue, expiry and revocation dates. None replaces review of the particular release or the consumer's local safety assessment.
 
 ## 5. Artefact model
 
-- **Coordinates**: `@scope/name@version`. Content-addressed too: every release has a SHA-256 digest, and lockfiles pin digests, not just versions.
-- **Versioning**: SemVer, with the clinical meaning of the axes *defined in the spec* rather than left to intuition. Proposed: **major** = membership or meaning changes that could alter downstream clinical/analytic results (codes removed, inclusion criteria changed); **minor** = additive, meaning-preserving (new codes for the same concept set, new translations); **patch** = metadata/description-only. This mapping needs clinical review - it is the single most consequential convention in the design, because it is what lets a consumer say "auto-take minors, review majors".
-- **Immutability + yank + safety notices**: per §2.
-- **Deprecation with successor**: an artefact can be marked deprecated with a machine-readable pointer to its replacement (`superseded-by: @nhs-england/diabetes-qof-v2`), so tooling can propose migrations.
-- **Review-by dates**: clinical content rots. An optional `review_by` date, surfaced by `audit` when passed ("this codelist has not been reviewed since the 2027 SNOMED edition"), makes staleness visible without pretending the registry can enforce freshness.
-- **Jurisdiction and namespace tags**: which identifier namespaces the artefact draws on (SNOMED edition, dm+d release, `oct`) and which jurisdictions it was authored/validated for.
+Identify releases by registry origin and `@scope/name@major.minor.patch`. For profile 1 use stable [SemVer](https://semver.org/) triples only, compared numerically. Reject leading zeroes, build tags and prereleases. Keep the package version separate from the codelist format, its integer revision and each terminology edition. The package name matches the file's `id`.
+
+| Minimum change | Example |
+| --- | --- |
+| Major | Any change to effective membership, including additions and changes inherited from children. Changed clinical meaning, inclusion criteria, intended use, jurisdiction or terminology edition. |
+| Minor | A new reviewed translation with the same meaning or new machine-readable metadata, with unchanged membership and intended use. |
+| Patch | A correction to non-clinical metadata, such as a contact URL. |
+
+Use the highest applicable category. Treat uncertain clinical impact as major pending review. A new code can change the cohort as much as a removed one. A correction to a display can change a selection even where membership is identical. `Q-REG-2` needs clinical agreement before use. No version change bypasses the diff.
+
+Each published package declares every direct include, in source order, as a local slug, exact child coordinate and descriptor digest. Map `base` and `base.codelist` to the same slug. Verify a one-to-one match against `includes`. A parent must be republished to adopt a new child. A diamond may share a node only if both paths give the same binding. Reject cycles, unbound includes, inconsistent releases or two coordinates competing for one slug in a graph. Never search a second registry or silently rename a file.
 
 ## 6. Distribution architecture
 
-- **Static index + blob store.** Resolution metadata as sparse-index JSON over HTTPS; artefact blobs (tarballs) content-addressed on a CDN-fronted object store. The dynamic service handles only auth, publish, search, and the web UI. Everything a *consumer* needs at install time is static and mirrorable.
-- **Signing and transparency.** Publishes are signed via Sigstore keyless flow tied to the publisher's OIDC identity, recorded in a transparency log. Clients verify by default; failure is an error, not a warning.
-- **Mirrors.** A national health service must be able to run a full or partial mirror (air-gapped hospitals exist). The static-first design makes a mirror an `rsync` + policy file, and the lockfile's digests make a mirror untrusted-by-construction (content is verified, not the transport).
-- **API.** Boring REST + JSON for search/metadata; the install path never requires it.
+- `index/<scope>/<name>.json` enumerates versions and descriptor digests. `sha256/<digest>` holds immutable bytes of descriptors, payloads and verification bundles. Descriptors refer to the exact file size and SHA-256 of the original bytes. Exclude executable content and install hooks.
+- Sign releases using a maintained [Sigstore](https://docs.sigstore.dev/) implementation. Verify issuer, workflow identity, log inclusion, descriptor and payload against independently configured trust roots. Record the verifier and trust policy version. A digest alone cannot establish who published something.
+- A signed, expiring snapshot binds the index and `notices.json` to a monotonically increasing sequence and issue time. Use an established update framework such as [TUF](https://theupdateframework.io/) for metadata freshness, delegation and key rotation. Reject rollback, missing versions and inconsistent snapshots. Track the highest verified sequence outside the mirror.
+- Mirror static files and verification evidence together. Keep the origin identity even for an offline copy. Test restoration, handover of governance and notice updates before launch. Quarantine incomplete or expired imports. Search, account administration and publication use a separate service.
+
+### Withdrawals and safety notices
+
+The append-only notice stream carries a stable notice ID, sequence, issue time, issuer, affected coordinates and digests, reason, required action, severity, review contact and optional replacement coordinate. A later signed event can supersede a notice. Preserve both. Accept confidential reports through a private route and keep identifiable details out of public notices. The operator records who investigated, notified consumers and authorised reinstatement. Pending `Q-REG-5`, treat credible high-risk reports as grounds to quarantine immediately and investigate independently.
+
+| Condition anywhere in the graph | New resolution | Reproduce a historical result | Current-use audit |
+| --- | --- | --- | --- |
+| Deprecated, successor available | Warn | Warn | Warn, propose a separate diff |
+| Yanked or past `review_by` | Exclude | Isolated replay with warning if lawful | Block |
+| Safety recall | Exclude | Quarantine, investigation only | Block, notify local safety lead |
+| Missing, invalid or expired notice snapshot | Stop | Isolated replay only with previously verified evidence and unknown current status | Block |
+| Invalid signature, changed bytes, prohibited use or legal removal | Stop | Stop | Block |
+
+Apply the strictest outcome to every affected parent. A review is valid through the stated UTC calendar date. Record the audit time, sequence and outcome separately from the lockfile. A deployment must declare an audit owner, maximum notice age and local stop procedure. Check before use, periodically thereafter and on receipt of a notice. Test a recall through a mirror and a transitive dependency. Notify known consumers directly and expose an anonymous feed for others. Downloads cannot establish who is still using a version. Never silently substitute a successor or roll back to an unverified version.
 
 ## 7. Tooling
 
 ### CLI (the task runner)
 
-One binary (Rust, per house style and the `R2` direction), acting as both package manager and task runner:
+Proposed commands for a separate Rust package manager. These names describe responsibilities. They are not commands in the current `oct` binary.
 
 ```text
 init            scaffold manifest in current repo
 add @scope/name[@range]
-install         resolve manifest -> write/obey lockfile -> fetch + verify
-update          re-resolve within ranges; --major to cross majors (prints clinical-change summary)
+resolve         propose a complete new lockfile and diff
+install         require a reviewed lockfile, verify bytes and current notices
+update          propose changes within the manifest, never apply them
 audit           report yanks, safety notices, passed review-by dates, licence conflicts
-validate        schema + identifier-resolution checks on local artefacts (maps to oct validate / R11)
-diff a b        semantic diff of two codelist versions: codes added/removed/moved, not text diff
+validate        check schema, permissions, review evidence and terminology snapshots
+diff a b        show changes to effective membership, displays, editions and dependencies
 build           expand nested codelists to a flat, deduplicated set for consumption
 publish         validate, sign, push
 yank --reason   withdraw from new resolution, with machine-readable reason
 login / whoami
 ```
 
-`diff` and `audit` are the clinically novel commands and should be first-class, not afterthoughts: "what exactly changed in my QOF diabetes codelist between the version my calculator was validated on and today" is *the* question this infrastructure exists to answer.
+`diff` compares two locked graphs. `audit` checks the current status of an existing graph without changing it.
 
 ### Manifest and lockfile
 
-- **Manifest** (name TBC with the project name, see §9 - e.g. `formulary.toml`): declarative dependencies with SemVer ranges, plus consumer policy (minimum trust tier, allowed licences, allowed identifier namespaces).
-- **Lockfile** (`*.lock`): fully resolved graph with exact versions **and digests**, committed to the consumer's repo. The lockfile is the reproducibility artefact: a research paper or a deployed calculator cites its lockfile.
+See the [consumer manifest](../tests/conformance/registry/manifest.json) and [expected lockfile](../tests/conformance/registry/lock.json). Both are UTF-8 JSON. Reject duplicate keys, unsupported profiles, unknown fields and empty policies. Examples are reduced to the resolution fields for an offline exercise. They have no signatures, real terminology bindings or permissions and must fail a publication check.
 
-### Ready-made CI
+1. Require one registry origin, purpose, jurisdiction, explicit publisher and licence allowlists, permitted systems and root requirements. Each requirement is an exact version or a closed lower and open upper bound within a major version, with the next major allowed as the exclusive endpoint. Pin each system slug to its authoritative URI, edition, release and snapshot digest. Reject conflicts rather than guessing from an identifier.
+2. Against one verified snapshot, order roots lexically and eligible versions highest first. Expand exact child bindings in declared order. Backtrack on a dependency conflict to the next eligible root version. Choose the first whole graph satisfying every constraint. Report unsatisfied paths if none exists. Fail immediately on corrupt or unauthenticated data. Never use a fallback version to hide a verification error. Apply the [R13 limits](codelists.md#composition) and stop after 10,000 attempted root version assignments. On exhaustion return an error without a partial lock.
+3. Stage only declared files in an empty directory. Check names, sizes, source digests, revisions, licences, scope, evidence and system bindings on **every** path. Run R13 composition. For each root, record SHA-256 of its ordered UTF-8 `qualified-reference`, tab, `display`, LF rows, with an empty list encoded as zero bytes. Tabs and line breaks are forbidden in either field. Keep source hashes too. A change to review metadata can leave this membership digest unchanged.
+4. Record the manifest digest, origin, resolver and profile versions, snapshot, roots, exact graph, original file and descriptor digests, system bindings, policy and evidence digests. Write a candidate lock atomically after successful verification. Store the reviewed lock with the consumer's source. For replay use only the locked graph. Reject missing or extra nodes, digest mismatches, policy changes and drift in effective results. A new index must never rewrite an existing lock.
+5. Review the effective diff by qualified reference: additions, removals, changed displays, order and source changes. Show changed editions, context, exclusions, unresolved decisions, dependencies, withdrawals and rights separately. Identify affected roots even if only a child changed. Record review of each proposed lock and keep the prior one for audit.
+
+The [test cases](../tests/conformance/registry/cases.json) exercise numeric version ordering, range boundaries, withdrawals, a shared indirect dependency, effective member order and the decision table. `@example/qualified` selects 1.10.0 ahead of 1.9.0. Its direct child `classic` includes `base` both directly and through `left`. A notice on the pinned `base` affects the whole selection. Even a clear notice record would leave this example ineligible for publication: it is a draft with pending reviews.
+
+### Proposed CI
 
 - A **GitHub Action** (and GitLab component) for publishers: on tag push, validate -> build -> publish via trusted publishing, no secrets to configure. Pin by SHA per house style.
 - A consumer-side action: `audit` in CI so a yanked or safety-noticed dependency fails the build - this is how safety notices actually reach running systems.
-- A repository template: manifest, sample codelist, review checklist as PR template, publish workflow. The GitHub PR review flow *is* the clinical review workflow for small publishers; the registry records the merged reviewers as attestations.
+- A repository template: manifest, sample codelist, review checklist and publish workflow. A merged PR alone cannot establish clinical review or permission to publish.
 
 ## 8. Trust and quality signals
 
-Crowdsourced signals ranked roughly by how hard they are to game: research citations (via per-release DOIs) > dependents count (who builds *on* this) > endorsements (tier 2) > maintainer count and identity > freshness/review-by compliance > downloads > stars. The UI should lead with the hard-to-game end. All signals are display and search-ranking inputs; none gate installation except by explicit consumer policy.
+Show status and notices first, followed by scope, named reviewers, evidence and unresolved limitations. Display these community signals separately with an observation date and collection method. Never convert popularity into an assurance rating.
+
+| Signal | Count and limitation |
+| --- | --- |
+| Citations | Distinct citing works with a verified link to this release. Show ambiguous project-level citations separately. |
+| Dependants | Distinct public packages with an exact dependency, excluding the publisher's own test packages. Private and offline consumers remain unknown. |
+| Maintainers | Active maintainers and verified publisher identity, with last activity. Distinguish reviewers from maintainers. |
+| Freshness | Last content change, terminology edition, last clinical review and next review. Downloads and documentation edits cannot renew a review. |
+| Downloads | Completed primary registry downloads over 30 days, excluding known automation and retries where measurable. Mirrors, caches and repeat downloads make this a poor proxy for use. Discard raw identifiers after aggregation. |
+
+Allow attributed corrections and challenges to any signal. Preserve the moderation history. Missing evidence is unknown, never a zero or an implicit endorsement.
 
 ## 9. Naming
 
@@ -125,7 +160,7 @@ Requirements: meaningful to clinicians *and* developers, short CLI-friendly form
 
 Shortlist:
 
-- **Formulary** (CLI `formulary`, manifest `formulary.toml`, lockfile `formulary.lock`) - *recommended*. A formulary is exactly this object: a curated, versioned, governed list of approved items that clinicians already trust and consult daily. The metaphor explains the product in one word to a clinician, and "a formulary of codelists" reads naturally. Generic dictionary word, so trademark risk is low and a distinctive registry hostname (e.g. `formulary.health`) does the branding work.
+- **Formulary** (CLI `formulary`) - the original recommendation. Check that it does not imply medicine-specific scope or approval of every entry.
 - **Vademecum** (CLI `vade`) - the pocket handbook clinicians carry; charming, international (Latin), but harder to spell and say.
 - **Dispensary** (CLI `dispense`) - the place you get exactly what was prescribed; good verb form, slightly long.
 - **Compendium** (CLI `comp`) - BNF-ish resonance ("Compendium of Clinical Knowledge Artefacts"); `comp` is a crowded abbreviation.

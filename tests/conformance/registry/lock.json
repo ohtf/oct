@@ -1,0 +1,38 @@
+{
+  "profile": 1,
+  "registry": "https://registry.example.invalid",
+  "manifest_sha256": "cb46b11802d11f5f50c2e4807ccf11aed317b13bcce88353babee62b592ce2e9",
+  "purpose": "offline-fixture-only",
+  "roots": {
+    "@example/qualified@1.10.0": {
+      "members": 6,
+      "effective_sha256": "e90e3c25600b5be4934ca50c3c84184a476012dd8617b01d353a2844cdd47073"
+    }
+  },
+  "packages": {
+    "@example/qualified@1.10.0": {
+      "revision": 1,
+      "bytes": 661,
+      "sha256": "14301c89934ef24d7c115d6403b360af4fdf33d0113ee4d599aef2dc10f40a18",
+      "includes": ["@example/classic@2.0.0"]
+    },
+    "@example/classic@2.0.0": {
+      "revision": 3,
+      "bytes": 684,
+      "sha256": "91620d8d2e42787b45e86ff568f6d60d79af850a6323443d6452b8809e4f379c",
+      "includes": ["@example/left@1.1.0", "@example/base@1.0.0"]
+    },
+    "@example/left@1.1.0": {
+      "revision": 1,
+      "bytes": 510,
+      "sha256": "9b741cb6abe8699b432a6d680275fc633a5d65e0da96d553ac2503aadb2406e8",
+      "includes": ["@example/base@1.0.0"]
+    },
+    "@example/base@1.0.0": {
+      "revision": 2,
+      "bytes": 490,
+      "sha256": "b68dfd17026dc2eea468625bccba9ed415172bf889e45633d61814099a7eeed0",
+      "includes": []
+    }
+  }
+}

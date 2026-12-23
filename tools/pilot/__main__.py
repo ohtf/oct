@@ -8,7 +8,10 @@ import json
 from datetime import date
 from pathlib import Path
 
-from . import dispensing, gaps, gps, history, releases, review, sources, study, translations, trends, triage, usage
+from . import (
+    dispensing, emergency, gaps, gps, history, releases, review, sources,
+    study, translations, trends, triage, usage,
+)
 
 
 def fetch(args: argparse.Namespace) -> dict:
@@ -103,6 +106,9 @@ def main() -> None:
     series = commands.add_parser("gp-series", help="Repeat the annual hold-out test from 2019-20 onwards")
     series.add_argument("--cut", type=int, default=20000)
     series.set_defaults(run=lambda args: trends.analyse(releases.workspace(), args.cut))
+    transfer = commands.add_parser("emergency", help="Compare GP and emergency recording across four hold-outs")
+    transfer.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
+    transfer.set_defaults(run=lambda args: emergency.analyse(releases.workspace(), args.gps))
     lookup = commands.add_parser("gps", help="Count exact GP identifiers present in the January 2026 GPS")
     lookup.add_argument("file", type=Path, help="Unchanged GPS text file obtained separately")
     lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))

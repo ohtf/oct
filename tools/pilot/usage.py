@@ -150,23 +150,39 @@ def profile(rows: list[Addition], cuts: tuple[int, ...] = CUTS) -> dict:
     }
 
 
-def balanced_selection(rows: list[Addition], k: int) -> set[str]:
-    """Take the next most frequent item in the least represented suffix group."""
-    groups = defaultdict(list)
+def by_suffix(rows: list[Addition]) -> dict[str, dict[str, float]]:
+    groups = defaultdict(dict)
     for row in rows:
-        groups[row.group].append(row)
-    totals = {g: Volume.from_rows(items).estimate for g, items in groups.items()}
+        groups[row.group][row.identifier] = row.estimate
+    return groups
+
+
+def balanced_order(groups: dict[str, dict[str, float]], k: int) -> list[str]:
+    """Equalise shares of earlier use. One place counts in every group containing that key."""
+    totals = {g: sum(items.values()) for g, items in groups.items()}
+    if k <= 0 or any(total <= 0 for total in totals.values()):
+        raise ValueError("expected a positive cut and positive volume in each group")
+    ranks = {g: iter(sorted(items, key=lambda key: (-items[key], key))) for g, items in groups.items()}
     chosen = set()
-    counts = dict.fromkeys(groups, 0)
+    ordered = []
     sums = dict.fromkeys(groups, 0.0)
-    for _ in range(k):
-        available = (g for g in groups if counts[g] < len(groups[g]))
-        group = min(available, key=lambda g: (sums[g] / totals[g], g))
-        item = groups[group][counts[group]]
-        chosen.add(item.identifier)
-        counts[group] += 1
-        sums[group] += item.estimate
-    return chosen
+    while len(ordered) < k:
+        if not ranks:
+            raise ValueError("rank cut exceeds the distinct identifiers")
+        group = min(ranks, key=lambda g: (sums[g] / totals[g], g))
+        key = next((i for i in ranks[group] if i not in chosen), None)
+        if key is None:
+            del ranks[group]
+            continue
+        chosen.add(key)
+        ordered.append(key)
+        for g in ranks:
+            sums[g] += groups[g].get(key, 0)
+    return ordered
+
+
+def balanced_selection(rows: list[Addition], k: int) -> set[str]:
+    return set(balanced_order(by_suffix(rows), k))
 
 
 def compare(baseline: list[Addition], target: list[Addition], k: int = 20000) -> dict:

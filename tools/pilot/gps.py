@@ -74,10 +74,14 @@ def compare(rows: list[usage.Addition], index: dict[str, str], cut: int = 20000)
     }
 
 
-def analyse(directory: Path, path: Path) -> dict:
+def checked_index(path: Path) -> dict[str, str]:
     if releases.digest(releases.regular(path)) != SHA256:
         raise ValueError(f"expected the unchanged {VERSION} GPS text file; check release and terms")
-    index = read_index(path)
+    return read_index(path)
+
+
+def analyse(directory: Path, path: Path) -> dict:
+    index = checked_index(path)
     return {
         "measure": "exact identifier presence only; no equivalence, activity at use or OCT meaning inferred",
         "gps": {"version": VERSION, "sha256": SHA256, **Counter(index.values())},

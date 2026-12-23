@@ -184,6 +184,14 @@ GP_SERIES = (
           "45f89b20c3e3a475b472f9262cf24db0930c49c1a070588c9957d783e69c2d83", 10753705),
     GP_2024, GP_2025,
 )
+ECDS_2023 = Asset(
+    "ae-2324-ecds-open-data-csv.csv", "https://files.digital.nhs.uk/77/2ED6D3/AE_2324_ECDS_open_data_csv.csv",
+    "45848da3515df8edf48c100d7b34e164582dab9510fc1f73a7320282f1c3a60a", 13132881,
+)
+ECDS_2025 = Asset(
+    "ae-2526-ecds-open-data-csv.csv", "https://files.digital.nhs.uk/C0/04ACD8/AE_2526_ECDS_open_data_csv.csv",
+    "2292658eb43f11672c87f06e06a4a21fc8b69c0d5b5101469501bb7ae344b432", 47476792,
+)
 PCA = Asset(
     "pca-2026-10.csv",
     BSA + "358e443c-b299-4370-aed4-eca63ce3ba68/resource/bf9dc54f-4496-4eb3-93d5-48d358d49c99/download/pca_202610.csv",
@@ -199,6 +207,7 @@ GROUPS = {
     "investigations": (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
+    "emergency": (ECDS_2023, ECDS_2025, *GP_SERIES[1:]),
     "orpha-history": tuple(ORPHA_SERIES.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),

@@ -9,6 +9,8 @@ The most frequent 20,000 SNOMED CT identifiers in English general practice in 20
 
 These are measurements of the existing recording system. We have no clinically validated estimate of `oct` coverage. The purpose of this experiment is to size the review task for [R1 and R3](roadmap.md). No ranked identifiers, comparator descriptions, maps or patient records belong in this repository.
 
+The [emergency care comparison](emergency.md) uses an earlier GP baseline to avoid overlapping periods. Changing 471 of 20,000 places increased the share of coded emergency investigations from 80.05% to 99.87%.
+
 ## English general practice
 
 Freeze each set in the [2024-25 release](https://digital.nhs.uk/data-and-information/publications/statistical/mi-snomed-code-usage-in-primary-care/2024-25) before scoring the [2025-26 release](https://digital.nhs.uk/data-and-information/publications/statistical/mi-snomed-code-usage-in-primary-care/2025-26). Both years run from 1 August to 31 July. The later release covers 6,565 participating practices. The unit is a code added to a record. Patients may contribute repeatedly. The files include administrative activity and do not identify complete consultations, clinician selections, missing practices or unmet needs.

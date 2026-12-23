@@ -17,6 +17,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 11. [namespace-decisions.md](namespace-decisions.md) - R9 and R10 proposals, storage measurements, redraw costs and a migration plan.
 12. [codelists.md](codelists.md) - the portable `.codelist` profile, proposed extension and membership tests for R13.
 13. [clinical-pilot.md](clinical-pilot.md) - how to test useful coverage on independently written fictional tasks and record disagreements and potential harm.
+14. [emergency.md](emergency.md) - how GP frequency transfers to five emergency care fields, and the effect of sharing a fixed number of places.
 
 ## How this folder relates to the rest of the repo
 

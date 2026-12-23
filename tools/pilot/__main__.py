@@ -13,7 +13,7 @@ from . import (
     history, history_supply, hospital, investigations_history, laboratories, maintenance, measurements, medicines,
     mental, mix, obo_history, planning,
     providers, publications, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
-    settings, sources, study, study_size, study_time, transfer, translations, trends, triage, usage, wording,
+    settings, source_history, sources, study, study_size, study_time, transfer, translations, trends, triage, usage, wording,
 )
 
 
@@ -86,6 +86,7 @@ def main() -> None:
     mix.register(commands)
     study_time.register(commands)
     study_size.register(commands)
+    source_history.register(commands)
     reconcile.register(commands)
     authoring.register(commands)
     download = commands.add_parser("fetch", help="Download and verify a pinned set of public inputs")

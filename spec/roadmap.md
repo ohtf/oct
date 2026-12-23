@@ -35,7 +35,7 @@ Legend: `[x]` done, `[~]` in progress / partial, `[ ]` not started.
 ## Terminology population
 
 - [~] **R1 - Populate the initial release** - [46,585 candidates from six sources](pilot.md), [independent human authoring](authoring.md), [source and review capacity estimates](review-time.md) and [clinical evaluation tools](clinical-pilot.md) available. No pilot row is an approved concept. Human evidence, rights, clinical review and R12 are required before adoption.
-  - Trace the wording of [individual published expert decisions](pilot.md#what-two-expert-publications-establish) across releases. The two papers checked do not cover the sampled identifiers.
+  - Trace the wording of [individual published expert decisions](pilot.md#what-two-expert-publications-establish) and [changes between releases](source-history.md). The two papers checked do not cover the sampled identifiers.
   - Test a shared budget across [four settings](settings.md) and [mental health as a fifth](mental-health.md). See [GP and GPS](coverage.md), [emergency care](emergency.md) and [medicines](medicines.md) for the underlying counts.
   - Check the limits of published aggregates in [community care](community.md), [admitted care](hospital.md), [diagnostic centres](centres.md) and [laboratory lists](laboratories.md). Compare [three additional sources](measurements.md) and [alternative descriptions](alternatives.md) separately from the review pools.
 - [x] **R5 - Provenance register** - [required, tested per concept and per description](standard.md#provenance-register). Evidence and rights still require review.

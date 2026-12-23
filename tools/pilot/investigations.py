@@ -68,12 +68,10 @@ def literal(node: ET.Element, tag: str) -> str:
     return values[0].text
 
 
-def obi_classes(path: Path, *, edited: bool = False) -> dict[str, tuple[str, int, ET.Element]]:
+def native_obi(root: ET.Element) -> Iterator[tuple[str, int, ET.Element]]:
     """Read native top-level classes. Ignore imports, inferred structure and synonyms."""
-    root = ET.parse(path).getroot()
     if root.tag != RDF + "RDF":
         raise ValueError("expected RDF/XML")
-    items = {}
     seen = set()
     for number, node in enumerate(root, 1):
         if node.tag != OWL + "Class":
@@ -86,12 +84,20 @@ def obi_classes(path: Path, *, edited: bool = False) -> dict[str, tuple[str, int
         if not re.fullmatch("[0-9]+", code) or code in seen:
             raise ValueError("invalid or repeated OBI class")
         seen.add(code)
+        yield code, number, node
+
+
+def editor_text(node: ET.Element) -> tuple[str, ...]:
+    return tuple(sorted(e.text for e in node.findall("{" + OBO + "}IAO_0000117") if plain(e) and e.text.strip()))
+
+
+def obi_classes(path: Path, *, edited: bool = False) -> dict[str, tuple[str, int, ET.Element]]:
+    items = {}
+    for code, number, node in native_obi(ET.parse(path).getroot()):
         if node.find(OWL + "deprecated") is not None:
             continue
-        if edited:
-            editors = node.findall("{" + OBO + "}IAO_0000117")
-            if not any(plain(e) and e.text.strip() for e in editors) or node.find("{*}source") is not None:
-                continue
+        if edited and (not editor_text(node) or node.find("{*}source") is not None):
+            continue
         items[code] = literal(node, LABEL), number, node
     if not items:
         raise ValueError("no eligible native OBI classes")
@@ -108,11 +114,9 @@ def obi_records(current: Path, edits: Path) -> dict[str, Record]:
     for code, (name, number, node) in obi_classes(edits, edited=True).items():
         if code not in published or published[code][0] != name or HOLD.search(name):
             continue
-        editors = tuple(sorted(e.text for e in node.findall("{" + OBO + "}IAO_0000117")
-                               if plain(e) and e.text.strip()))
         cited = any((e.text or e.get(RDF + "resource") or "").strip()
                     for e in node.findall("{" + OBO + "}IAO_0000119"))
-        records[code] = Record(name, "editor-file", published[code][1], number, editors, cited)
+        records[code] = Record(name, "editor-file", published[code][1], number, editor_text(node), cited)
     return records
 
 

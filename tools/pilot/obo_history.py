@@ -5,7 +5,7 @@
 import hashlib
 import json
 import re
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from datetime import date
 from itertools import pairwise
 from pathlib import Path
@@ -26,47 +26,69 @@ PREFIXES = {
 }
 
 
-def editor_lines(path: Path, prefix: str, current: Snapshot) -> dict[str, int]:
-    """Check only the simple, line-oriented OWL assertions in these two pinned editor files."""
+@dataclass(frozen=True, slots=True)
+class EditorEntry:
+    name: str
+    name_line: int
+    identifier: str
+    id_line: int
+    creator_line: int | None
+    retired: bool
+
+
+def editor_entries(text: str, prefix: str, *, historical: bool = False) -> dict[str, EditorEntry]:
+    """Project the line-oriented OWL assertions. Preserve discrepancies for historical checks only."""
     subject = f"obo:{prefix}_"
-    classes, ids, labels, retired = {}, {}, {}, {}
+    classes, ids, labels, retired, creators = {}, {}, {}, {}, {}
+    string = r"(?:\^\^xsd:string)?" if historical else ""
+    english = r"(?:\^\^xsd:string|@en)?" if historical else ""
     patterns = (
         ("Declaration(Class(" + subject, re.compile(r"([0-9]+)\)\)"), classes),
-        ("AnnotationAssertion(oboInOwl:id " + subject, re.compile(r'([0-9]+) "' + prefix + r':\1"\)'), ids),
-        ("AnnotationAssertion(rdfs:label " + subject, re.compile(r'([0-9]+) "([^"\\]+)"\)'), labels),
+        ("AnnotationAssertion(oboInOwl:id " + subject,
+         re.compile(r'([0-9]+) "' + prefix + r':([0-9]+)"' + string + r'\)'), ids),
+        ("AnnotationAssertion(rdfs:label " + subject, re.compile(r'([0-9]+) "([^"\\]+)"' + english + r'\)'), labels),
         ("AnnotationAssertion(owl:deprecated " + subject, re.compile(r'([0-9]+) "true"\^\^xsd:boolean\)'), retired),
+        ("AnnotationAssertion(oboInOwl:created_by " + subject, re.compile(r'([0-9]+) "[^"\\]+"' + string + r'\)'),
+         creators),
     )
     headers = {f"Prefix({key}:=": f"Prefix({key}:=<{uri}>)" for key, uri in PREFIXES.items()}
     headers["Ontology("] = f"Ontology(<{PREFIXES['obo']}{prefix.lower()}.owl>"
     headers["Annotation(terms:license "] = f"Annotation(terms:license <{CC0}>)"
     seen = set()
-    with path.open(encoding="utf-8") as stream:
-        for number, raw in enumerate(stream, 1):
-            line = raw.rstrip("\n")
-            if line.startswith(("Prefix(", "Ontology(", "Annotation(terms:license ")):
-                for start, expected in headers.items():
-                    if line.startswith(start):
-                        if start in seen or line != expected:
-                            raise ValueError(f"{path.name}:{number}: unexpected editor header")
-                        seen.add(start)
-            for start, pattern, locations in patterns:
+    markers = tuple(marker + " " + subject for marker in
+                    ("owl:deprecated", "rdfs:label", "oboInOwl:id", "oboInOwl:created_by"))
+    for number, line in enumerate(text.split("\n"), 1):
+        if line.startswith(("Prefix(", "Ontology(", "Annotation(terms:license ")):
+            for start, expected in headers.items():
                 if line.startswith(start):
-                    match = pattern.fullmatch(line[len(start):])
-                    if not match or match[1] in locations:
-                        raise ValueError(f"{path.name}:{number}: unexpected or repeated editor assertion")
-                    if locations is labels and match[1] in current and current[match[1]].name != match[2]:
-                        raise ValueError(f"{path.name}:{number}: editor label differs from release")
-                    locations[match[1]] = number
-                    break
-            else:
-                if line.startswith("Declaration(Class(") or (subject in line and any(
-                    marker + " " + subject in line for marker in ("owl:deprecated", "rdfs:label", "oboInOwl:id")
-                )):
-                    raise ValueError(f"{path.name}:{number}: unsupported editor assertion")
+                    if start in seen or line != expected:
+                        raise ValueError(f"{prefix}:{number}: unexpected editor header")
+                    seen.add(start)
+        if not line.startswith("Declaration(Class(") and not any(marker in line for marker in markers):
+            continue
+        for start, pattern, locations in patterns:
+            if line.startswith(start):
+                match = pattern.fullmatch(line[len(start):])
+                if not match or match[1] in locations:
+                    raise ValueError(f"{prefix}:{number}: unexpected or repeated editor assertion")
+                locations[match[1]] = (number, match[2]) if match.lastindex == 2 else number
+                break
+        else:
+            raise ValueError(f"{prefix}:{number}: unsupported editor assertion")
     if (seen != headers.keys() or not classes or classes.keys() != ids.keys() or classes.keys() != labels.keys()
-            or not retired.keys() <= classes.keys() or classes.keys() - retired.keys() != current.keys()):
+            or not (retired.keys() | creators.keys()) <= classes.keys()
+            or (not historical and any(key != value for key, (_, value) in ids.items()))):
+        raise ValueError(f"{prefix}: check editor declarations, identifiers and licence")
+    return {key: EditorEntry(name, line, ids[key][1], ids[key][0], creators.get(key), key in retired)
+            for key, (line, name) in labels.items()}
+
+
+def editor_lines(path: Path, prefix: str, current: Snapshot) -> dict[str, int]:
+    """Current releases require complete agreement. Do not accept historical discrepancies here."""
+    entries = editor_entries(path.read_text("utf-8"), prefix)
+    if {k: e.name for k, e in entries.items() if not e.retired} != {k: r.name for k, r in current.items()}:
         raise ValueError(f"{path.name}: check namespace, licence and full active membership against release")
-    return {code: labels[code] for code in current}
+    return {code: entries[code].name_line for code in current}
 
 
 def changes(before: Snapshot, after: Snapshot) -> dict:

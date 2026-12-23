@@ -32,6 +32,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 26. [alternatives.md](alternatives.md) - how alternative descriptions affect matching and ambiguity, including case-sensitive units and nine Orphanet languages.
 27. [mental-health.md](mental-health.md) - how the four-setting selection transfers to recorded mental health diagnoses and a new presenting complaint field.
 28. [community.md](community.md) - how often community care activities could carry a coded observation, value and unit together.
+29. [source-history.md](source-history.md) - changes between releases, editor annotations, conflicting identifiers and historical licences in SYMP, DOID and OBI.
 
 ## How this folder relates to the rest of the repo
 

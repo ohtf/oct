@@ -141,12 +141,11 @@ class OboRecord:
     has_reference: bool
 
 
-def obo_records(path: Path, prefix: str) -> dict[str, OboRecord]:
-    """Read plain OBO names. Retain locations of evidence, never aliases or maps."""
-    records = {}
+def obo_entries(text: str, prefix: str, path: str) -> Iterator[tuple[str, int, OboRecord | None]]:
+    """Locate native identifiers. An obsolete stanza has no eligible description."""
     seen = set()
     offset = 0
-    for stanza in re.split(r"(?m)^\[", path.read_text(encoding="utf-8")):
+    for stanza in re.split(r"(?m)^\[", text):
         first = offset + 1
         offset += stanza.count("\n")
         if not stanza.startswith("Term]\n"):
@@ -176,12 +175,20 @@ def obo_records(path: Path, prefix: str) -> dict[str, OboRecord]:
         obsolete = fields.get("is_obsolete", "false")
         if obsolete not in {"true", "false"}:
             raise ValueError(f"{path}: invalid obsolete flag")
-        if obsolete == "false":
-            name = checked_text(fields.get("name", ""))
-            if any(c in name for c in "\\!{}"):
-                raise ValueError(f"{path}: unsupported OBO syntax in name")
-            records[local] = OboRecord(name, locations["name"], locations.get("created_by"),
-                                       locations.get("creation_date"), referenced)
+        if obsolete == "true":
+            yield local, locations["id"], None
+            continue
+        name = checked_text(fields.get("name", ""))
+        if any(c in name for c in "\\!{}"):
+            raise ValueError(f"{path}: unsupported OBO syntax in name")
+        yield local, locations["id"], OboRecord(name, locations["name"], locations.get("created_by"),
+                                                locations.get("creation_date"), referenced)
+
+
+def obo_records(path: Path, prefix: str) -> dict[str, OboRecord]:
+    """Read plain OBO names. Retain locations of evidence, never aliases or maps."""
+    entries = obo_entries(path.read_text(encoding="utf-8"), prefix, path.name)
+    records = {code: item for code, _, item in entries if item is not None}
     if not records:
         raise ValueError(f"{path}: missing native classes")
     return records

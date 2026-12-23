@@ -159,10 +159,23 @@ def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict], route: 
         statuses.append({"draft": key, "state": state})
     if route is not None:
         triage.route(folder, route, ROLES, statuses)
+    states = Counter(r["state"] for r in statuses)
+    minutes = {role: (v["active_seconds"] + v["rework_seconds"]) / 60 for role, v in effort.items()}
+    panel = sum(minutes.get(role, 0) for role in ROLES)
+    # Include withdrawals in writing effort, and time spent on holds and exclusions in panel effort.
+    # Do not describe an incomplete panel as a cheap review.
+    complete = not states["pending"] and not states["needs_adjudication"]
     return {
-        "states": Counter(r["state"] for r in statuses), "disagreements": disputes,
+        "states": states, "disagreements": disputes,
         "reasons_across_assessments": reasons, "effort_by_role": effort,
         "person_hours": sum(v["active_seconds"] + v["rework_seconds"] for v in effort.values()) / 3600,
+        "first_pass": {
+            "withdrawal_percent": 100 * (len(authors) - len(checks)) / len(authors),
+            "writing_minutes_per_slot": minutes["author"] / len(authors),
+            "panel_minutes_per_submission": panel / len(checks) if complete and checks else None,
+            "total_minutes_per_unflagged_proposal": (minutes["author"] + panel) / states["propose"]
+            if complete and states["propose"] else None,
+        },
     }
 
 

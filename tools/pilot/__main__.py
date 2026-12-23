@@ -9,8 +9,8 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, planning,
-    obo_history, providers, reconcile, releases, review, rxnorm_history, settings, sources, study, translations, trends,
+    authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, mix, obo_history,
+    planning, providers, reconcile, releases, review, rxnorm_history, settings, sources, study, translations, trends,
     triage, usage,
 )
 
@@ -73,6 +73,7 @@ def main() -> None:
     commands = parser.add_subparsers(required=True)
     study.register(commands)
     planning.register(commands)
+    mix.register(commands)
     reconcile.register(commands)
     authoring.register(commands)
     download = commands.add_parser("fetch", help="Download and verify a pinned set of public inputs")

@@ -97,6 +97,10 @@ class AuthoringTests(unittest.TestCase):
         self.assertEqual(pending["submitted_by_setting"], {"gp": 4})
         self.assertEqual(pending["submitted_by_domain"], {"other": 4})
         self.assertEqual(pending["person_hours"], 550 / 3600)
+        self.assertEqual(pending["first_pass"], {
+            "withdrawal_percent": 20, "writing_minutes_per_slot": 110 / 60,
+            "panel_minutes_per_submission": None, "total_minutes_per_unflagged_proposal": None,
+        })
         self.snapshot.assert_called_once_with("en-GB")
         manifest = (self.panel / "manifest.json").read_text()
         checks = json.loads(manifest)["checks"]
@@ -111,6 +115,8 @@ class AuthoringTests(unittest.TestCase):
         self.assertEqual(result["states"], {"check_neighbours": 3, "propose": 1})
         self.assertEqual(result["person_hours"], (550 + 8 * 35) / 3600)
         self.assertEqual(result["effort_by_role"]["author"]["wait_seconds"], 4500)
+        self.assertAlmostEqual(result["first_pass"]["panel_minutes_per_submission"], 70 / 60)
+        self.assertAlmostEqual(result["first_pass"]["total_minutes_per_unflagged_proposal"], (550 + 8 * 35) / 60)
         route = self.panel / "first/routing.jsonl"
         statuses = [json.loads(r) for r in route.read_text().splitlines()]
         self.assertEqual(statuses[-1], {"draft": "draft-0005", "state": "propose"})
@@ -132,7 +138,9 @@ class AuthoringTests(unittest.TestCase):
         self.batch("freeze")
         self.vote("reviewer-a")
         self.vote("reviewer-b", decision="exclude", reason="unsuitable")
-        self.assertEqual(self.batch("check")["states"], {"needs_adjudication": 1})
+        pending = self.batch("check")
+        self.assertEqual(pending["states"], {"needs_adjudication": 1})
+        self.assertIsNone(pending["first_pass"]["panel_minutes_per_submission"])
         self.vote("adjudicator", person="user-reviewer-a")
         with self.assertRaisesRegex(ValueError, "different people"):
             self.batch("check")
@@ -141,9 +149,35 @@ class AuthoringTests(unittest.TestCase):
         self.assertEqual(result["states"], {"propose": 1})
         self.assertEqual(result["disagreements"], 1)
         self.assertEqual(result["reasons_across_assessments"], {"distinct": 2, "unsuitable": 1})
+        self.assertEqual(result["first_pass"]["panel_minutes_per_submission"], 105 / 60)
         self.vote("reviewer-b", decision="hold", reason="unsafe")
         with self.assertRaisesRegex(ValueError, "hold"):
             self.batch("check")
+
+    def test_no_submissions_have_writing_cost_but_no_panel_rate(self):
+        self.submit((None, None))
+        self.batch("freeze")
+        result = self.batch("check")
+        self.assertEqual(result["states"], {})
+        self.assertEqual(result["person_hours"], 220 / 3600)
+        self.assertEqual(result["first_pass"], {
+            "withdrawal_percent": 100, "writing_minutes_per_slot": 110 / 60,
+            "panel_minutes_per_submission": None, "total_minutes_per_unflagged_proposal": None,
+        })
+
+    def test_partial_panel_cannot_supply_a_cost_per_proposal(self):
+        self.submit(("Blue", "Green"))
+        self.batch("freeze")
+        for role in authoring.ROLES[:2]:
+            self.vote(role)
+        result = self.batch("check")
+        self.assertEqual(result["states"], {"propose": 1, "pending": 1})
+        self.assertIsNone(result["first_pass"]["total_minutes_per_unflagged_proposal"])
+        for role in authoring.ROLES[:2]:
+            self.vote(role, 1, decision="hold", reason="rights")
+        complete = self.batch("check")
+        self.assertEqual(complete["states"], {"propose": 1, "hold": 1})
+        self.assertAlmostEqual(complete["first_pass"]["total_minutes_per_unflagged_proposal"], 360 / 60)
 
     def test_no_self_review_partial_evidence_or_reordered_form(self):
         self.submit(("Beta", "Gamma"))

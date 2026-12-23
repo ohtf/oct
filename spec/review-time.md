@@ -7,6 +7,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 The central scenario needs **75 person-hours to review 500 candidates**. With four people each working 20 productive hours a week, it takes 6.3 months to reach 5,000 accepted meanings and 16.0 months to reach 20,000, including three months for preparation. A five-hour weekly limit on adjudication extends the latter to **49.4 months**. No OCT clinical review has measured these rates. No target size establishes useful coverage.
 
+These figures assume adoption from existing sources. [Commissioning a quarter of the meanings](#when-clinicians-write-original-descriptions) would require eight people at the same hours per person to keep that pace under the separate-team assumptions below.
+
 ## Test the assumptions
 
 Run from the checkout with Python 3.13. The first three examples need no downloads. Only the last two read [private review forms](pilot.md#record-the-first-500-reviews). These commands write nothing to the namespace.
@@ -59,6 +61,49 @@ python -m tools.pilot plan --supply --rxnorm-history --target 20000 --reserve-pe
 Each row can supply at most one new meaning in this calculation. Divide the target by the row count for the required yield. A value above 100% is impossible. Round the target divided by assumed yield up to a whole row before subtracting the available rows. The selections overlap. Keep the two review samples separate. The calculations use no sample decisions.
 
 The `SCD` and `MIN` exclusions test how dependent the estimate is on composite names. The `en-US` filter removes RxNorm and NCI Thesaurus. The other four sources specify English without a UK suitability guarantee. The original [2019 test](pilot.md#investigations-and-findings) excludes RxNorm. `--rxnorm-history` adds a separate estimate with [6,100 exact RXCUI and name matches](pilot.md#check-19-rxnorm-releases), preserving the original review. None of these tests clears any description for use. Distinct spellings count normalised strings. Synonyms, homonyms, conflicting sources, missing qualifications and clinical scope all affect the number of usable meanings. Measure the time to [commission and review original descriptions](authoring.md) separately.
+
+## When clinicians write original descriptions
+
+What if 5,000 of the 20,000 meanings need [independent human authorship](authoring.md)? The central example then needs **5,370 person-hours**. With seven people the writing takes longest, giving 22.3 months including setup. With eight, the second writer brings this down to 16.0 months. Sharing the original 80 hours a week between eight people at ten hours each would take 29.1 months.
+
+```bash
+python -m tools.pilot plan-mix --people 8
+python -m tools.pilot plan-mix --target 5000 --original-percent 25 --people 8
+python -m tools.pilot plan-mix --original-percent 0 --source-rows 25492 --people 8
+python -m tools.pilot plan-mix --original-percent 25 --people 8 --within-months 12 --adoption-adjudication-hours 5
+```
+
+The [calculation](../tools/pilot/mix.py) uses assumptions only. It reads no private submissions. The three rosters stay separate throughout:
+
+1. **Adoption** uses the existing scenario: two independent assessments and access to a third person for disagreements. At least three people when this route is used.
+2. **Writers** work independently of the sources, reviewers and evaluation. Allow an illustrative 12 minutes per commissioned slot, including time spent on withdrawals and rework. Assume 10% withdrawn. At least one writer for any original work.
+3. **Panel** members independently assess each submitted original twice, at three minutes per reviewer. A third person resolves 20% of submissions at ten minutes each. Assume 75% of submissions eventually yield distinct accepted meanings. At least three people, who may rotate roles between drafts. Keep evaluation staff separate.
+
+| Original share of 20,000 | Total person-hours | Adoption / writers / panel, eight people | Months with eight | Minimum people within 12 months |
+| ---: | ---: | --- | ---: | ---: |
+| 0% | 4,000 | 8 / 0 / 0 | 9.5 | 6 |
+| 25% | 5,370 | 3 / 2 / 3 | 16.0 | 11 |
+| 50% | 6,741 | 3 / 2 / 3 | 22.3 | 11 |
+| 75% | 8,111 | 3 / 2 / 3 | 32.0 | 14 |
+| 100% | 9,481 | 0 / 5 / 3 | 18.5 | 15 |
+
+The jump at 100% occurs because the entire adoption team can then be dropped and three additional writers recruited. The 100% case takes more total work. The model fixes the mix before scheduling. Choose what needs writing from independent clinical evidence. No percentage in the table was measured.
+
+For 25%, divide 5,000 by 0.75 for about 6,667 submissions and again by 0.90 for about 7,407 commissioned slots. Expected effort is 1,481 writer hours, 667 hours across two reviewers and 222 panel adjudication hours. The other 15,000 meanings require 20,000 adoption candidates and 3,000 hours including 667 for adjudication. The model uses fractional expected counts. An actual commissioning plan needs whole slots and contingency. For 5,000 meanings at the same mix, allow 1,343 person-hours, or 6.3 months with eight people.
+
+Set `--original-percent` to the minimum required share, rounded up to a whole meaning. Repeat to compare mixes. If `--source-rows` is supplied, cap the adopted count at the available rows times the assumed yield, rounded down. Fill any remaining shortfall with original work. For example, 25,492 potential rows without RxNorm at 75% yield could supply 19,119 meanings. Even with a zero minimum original share this would leave **881 original meanings**, about 1,305 commissioned slots. Zero available rows forces all work down the original route. Neither a licence nor a count of source rows shows how much of the intended scope is available.
+
+Use `--scenario` to vary adoption assumptions and the panel's reviewer and dispute minutes together. Vary `--minutes-per-slot`, `--withdrawal-percent` and `--original-yield` separately. At 25% original and eight people, six minutes per slot gives 12.8 months and 24 minutes gives 22.3 months. Reserving 20% of capacity with the default 12 minutes gives 19.3 months. Limiting the adoption team's adjudication to five hours a week without a reserve gives 37.8 months, even with enough writers.
+
+### How staffing affects elapsed time
+
+The default is four people, 20 hours per person per week, 46 weeks per year, three months of setup and no reserve. Fewer than seven people cannot staff both routes under this rule. The output gives `null` for unavailable schedules. Increase `--people` or change hours or scope explicitly. It would be possible to design different arrangements with different safeguards. The [independence requirements](authoring.md) need human agreement.
+
+Allocate the minimum team sizes, then each spare person to the team with the most remaining hours per person. To shorten that longest duration, any better allocation must give that team at least one more person. Repeat until all people are allocated. Teams work in parallel, assuming a steady flow of batches and no handover delays. Apply separate weekly adjudication caps (`--adoption-adjudication-hours`, `--panel-adjudication-hours`) inside the two review teams. The longest of the team times and the two required adjudication times determines the schedule. Zero capacity blocks a route with disputes. The [tests](../tests/test_mix.py) compare this calculation with every small staffing split.
+
+For `--within-months`, subtract setup, convert to working weeks and calculate how many people each team needs, rounding up and respecting the role minima. At 25% original, finishing within 12 months would need at least five people for adoption, three writers and three panel members, including about 19.3 and 6.4 weekly adjudication hours in the respective review teams. If an adjudication cap precludes that pace, the minimum staffing result is `null`. More general reviewers alone cannot fix the delay. Recruitment, handover, unresolved rights, cross-team reconciliation beyond the assumed effort and [independent evaluation](#independent-evaluation) can all extend the timetable.
+
+Test the model on the first 30 commissioned slots. Under these assumptions they would need six writing hours and a further 3.6 panel hours for 27 submissions, including disputes. Time that separately from the 75 hours for 500 adoption candidates, 37.5 hours for the separate 250 and any extra work to [reconcile the 53 pairs](pilot.md#check-duplicate-candidates-across-samples). No one has yet measured these rates.
 
 ## Replace assumptions with timed evidence
 

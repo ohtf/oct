@@ -160,7 +160,16 @@ def read_form(path: Path, keys: set[str], checksum: str, known: set[str]) -> dic
     return decisions
 
 
-def resolve(votes: dict[str, Assessment], *, roles: tuple[str, str, str] = ROLES) -> tuple[str, bool]:
+@dataclass(frozen=True)
+class Outcome:
+    """A hold takes effect immediately. Outstanding work is a separate question."""
+
+    state: str
+    disputed: bool
+    awaiting: tuple[str, ...] = ()
+
+
+def resolve(votes: dict[str, Assessment], *, roles: tuple[str, str, str] = ROLES) -> Outcome:
     if len({v.person for v in votes.values()}) != len(votes):
         raise ValueError("the three roles must be filled by different people")
     first, second, third = (votes.get(role) for role in roles)
@@ -169,18 +178,20 @@ def resolve(votes: dict[str, Assessment], *, roles: tuple[str, str, str] = ROLES
     if third and not dispute:
         raise ValueError("adjudication requires two different initial assessments")
     if not paired:
-        return "pending", False
+        outstanding = tuple(role for role in roles[:2] if role not in votes)
+        held = any(v.decision == "hold" for v in votes.values())
+        return Outcome("hold" if held else "pending", False, outstanding)
     if "hold" in {first.decision, second.decision}:
         if third:
             raise ValueError("a hold requires a new evidence review, not an override")
-        return "hold", dispute
+        return Outcome("hold", dispute)
     if dispute and not third:
-        return "needs_adjudication", True
+        return Outcome("needs_adjudication", True, (roles[2],))
     if third and third.decision == "propose" and "propose" not in (first.decision, second.decision):
         raise ValueError("a single positive assessment cannot support a proposal")
     if third and third.decision == "duplicate" and third.disposition not in (first.disposition, second.disposition):
         raise ValueError("a duplicate target requires two matching assessments")
-    return (third or first).decision, dispute
+    return Outcome((third or first).decision, dispute)
 
 
 def projection(population: Counter, sample: Counter, results: dict[str, Counter]) -> dict | None:
@@ -233,15 +244,15 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
     for i, candidate in enumerate(selected, 1):
         votes = by_key[candidate.key]
         try:
-            state, disputed = resolve(votes)
+            outcome = resolve(votes)
         except ValueError as exc:
             raise ValueError(f"candidate {i}: {exc}") from exc
-        dispositions[candidate.key] = state
-        if state == "duplicate":
+        dispositions[candidate.key] = outcome
+        if outcome.state == "duplicate":
             duplicate_targets[candidate.key] = (votes.get("adjudicator") or votes["author"]).related_key
-        if state == "propose":
+        if outcome.state == "propose":
             proposed[triage.spelling(candidate.description)] += 1
-        totals["disagreements"] += int(disputed)
+        totals["disagreements"] += int(outcome.disputed)
         totals["paired"] += int("author" in votes and "reviewer" in votes)
         for role, vote in votes.items():
             reasons[vote.reason] += 1
@@ -252,7 +263,8 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
     states = Counter()
     routing = []
     for candidate in selected:
-        state = dispositions[candidate.key]
+        outcome = dispositions[candidate.key]
+        state = outcome.state
         if state == "propose" and proposed[triage.spelling(candidate.description)] > 1:
             state = "reconcile_spelling"
         if state == "duplicate" and duplicate_targets[candidate.key] in duplicate_targets:
@@ -260,11 +272,7 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
         states[state] += 1
         by_source[candidate.source]["sampled"] += 1
         by_source[candidate.source][state] += 1
-        routing.append({
-            "key": candidate.key, "state": state,
-            "awaiting": [role for role in ROLES[:2] if role not in by_key[candidate.key]]
-                if state == "pending" else (["adjudicator"] if state == "needs_adjudication" else []),
-        })
+        routing.append({"key": candidate.key, "state": state, "awaiting": list(outcome.awaiting)})
     inputs.check()
     if route is not None:
         triage.route(folder, route, inputs, routing)
@@ -279,7 +287,7 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
         "person_hours": sum(c["person_seconds"] for c in by_source.values()) / 3600,
         "effort_by_role": effort,
         "by_source": by_source,
-        "source_weighted_projection": projection(
+        "source_weighted_projection": None if totals["paired"] != len(selected) else projection(
             Counter(row.source for row in pool), Counter(row.source for row in selected), by_source
         ),
     }

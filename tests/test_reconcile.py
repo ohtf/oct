@@ -91,12 +91,13 @@ class PairTests(unittest.TestCase):
             self.vote(role, 0, "different_meanings")
         self.vote("author", 1, "same_meaning")
         self.vote("reviewer", 1, "different_meanings")
-        self.assertEqual(self.run_pairs(check="pairs")["review"]["states"],
-                         {"different_meanings": 1, "needs_adjudication": 1})
+        pending = self.run_pairs(check="pairs")["review"]
+        self.assertEqual(pending["states"], {"different_meanings": 1, "needs_adjudication": 1})
+        self.assertEqual(pending["awaiting"], {"adjudicator": 1})
         self.vote("adjudicator", 1, "same_meaning")
         report = self.run_pairs(check="pairs", route="first")
         self.assertEqual(report["review"], {
-            "states": {"different_meanings": 1, "same_meaning": 1}, "disagreements": 1,
+            "states": {"different_meanings": 1, "same_meaning": 1}, "disagreements": 1, "awaiting": {},
             "person_seconds_by_role": {"author": 84, "reviewer": 84, "adjudicator": 42},
         })
         routing = self.folder / "first/routing.jsonl"
@@ -114,6 +115,24 @@ class PairTests(unittest.TestCase):
         self.vote("reviewer", 1, "hold")
         with self.assertRaisesRegex(ValueError, "hold"):
             self.run_pairs(check="pairs")
+
+    def test_single_pair_hold_preserves_the_other_assessment_outstanding(self):
+        self.run_pairs(queue="pairs")
+        self.vote("reviewer", 0, "hold")
+        report = self.run_pairs(check="pairs", route="stop")["review"]
+        self.assertEqual(report["states"], {"hold": 1, "pending": 1})
+        self.assertEqual(report["awaiting"], {"author": 2, "reviewer": 1})
+        self.assertEqual(report["disagreements"], 0)
+        route = self.folder / "stop/routing.jsonl"
+        self.assertEqual(list(map(json.loads, route.read_text().splitlines())), [
+            {"left": "DOID:1", "right": "OBI:4", "state": "hold", "awaiting": ["author"]},
+            {"left": "NCIT:C3", "right": "ORPHA:2", "state": "pending", "awaiting": ["author", "reviewer"]},
+        ])
+        self.vote("author", 0, "different_meanings")
+        report = self.run_pairs(check="pairs")["review"]
+        self.assertEqual(report["states"], {"hold": 1, "pending": 1})
+        self.assertEqual(report["awaiting"], {"author": 1, "reviewer": 1})
+        self.assertEqual(report["disagreements"], 1)
 
     def test_reject_incomplete_or_stale_work(self):
         self.run_pairs(queue="pairs")

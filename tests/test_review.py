@@ -141,7 +141,10 @@ class ReviewTests(unittest.TestCase):
     def test_disagreements_require_a_different_adjudicator(self):
         self.record("author", 0)
         self.record("reviewer", 0, decision="exclude", reason="out_of_scope")
-        self.assertEqual(self.report()["states"]["needs_adjudication"], 1)
+        result = review.summarise(self.directory, "review", self.rows, route="disputed")
+        self.assertEqual(result["states"]["needs_adjudication"], 1)
+        route = self.folder / "disputed/routing.jsonl"
+        self.assertEqual(json.loads(route.read_text().splitlines()[0])["awaiting"], ["adjudicator"])
         self.record("adjudicator", 0, person="test-author")
         with self.assertRaisesRegex(ValueError, "different people"):
             self.report()
@@ -150,6 +153,15 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(result["disagreements"], 1)
         self.assertEqual(result["states"]["propose"], 1)
         self.assertEqual(result["effort_by_role"]["adjudicator"]["assessments"], 1)
+        self.record("adjudicator", 0, decision="hold", reason="needs_specialist")
+        self.assertEqual(self.report()["states"], {"hold": 1, "pending": 2})
+
+    def test_no_adjudication_when_agreed_or_missing_an_assessment(self):
+        self.record("adjudicator", 0, decision="exclude", reason="obsolete")
+        for role in review.ROLES[:2]:
+            self.record(role, 0)
+            with self.subTest(last_vote=role), self.assertRaisesRegex(ValueError, "different initial"):
+                self.report()
 
     def test_holds_cannot_be_overridden(self):
         self.record("author", 0)
@@ -158,6 +170,33 @@ class ReviewTests(unittest.TestCase):
         self.record("adjudicator", 0)
         with self.assertRaisesRegex(ValueError, "hold"):
             self.report()
+
+    def test_one_hold_requires_escalation_but_cannot_complete_the_sample(self):
+        for role in review.ROLES[:2]:
+            self.record(role, 0)
+        self.record("reviewer", 1, decision="hold", reason="unsafe")
+        self.record("author", 2, decision="hold", reason="rights")
+        result = review.summarise(self.directory, "review", self.rows, route="early")
+        self.assertEqual(result["states"], {"propose": 1, "hold": 2})
+        self.assertEqual(result["paired"], 1)
+        self.assertEqual(result["disagreements"], 0)
+        self.assertEqual(result["reasons_across_assessments"], {"distinct": 2, "unsafe": 1, "rights": 1})
+        self.assertIsNone(result["source_weighted_projection"])
+        path = self.folder / "early/routing.jsonl"
+        self.assertEqual(list(map(json.loads, path.read_text().splitlines())), [
+            {"key": "DOID:1", "state": "propose", "awaiting": []},
+            {"key": "ORPHA:2", "state": "hold", "awaiting": ["author"]},
+            {"key": "SYMP:3", "state": "hold", "awaiting": ["reviewer"]},
+        ])
+        self.record("author", 1)
+        self.assertIsNone(self.report()["source_weighted_projection"])
+        self.record("reviewer", 2, decision="hold", reason="rights")
+        result = self.report()
+        self.assertEqual(result["states"], {"propose": 1, "hold": 2})
+        self.assertEqual(result["paired"], 3)
+        self.assertEqual(result["disagreements"], 1)
+        self.assertEqual(result["source_weighted_projection"]["recommended_rows"], 1)
+        self.assertAlmostEqual(result["source_weighted_projection"]["person_hours"], 720 / 3600)
 
     def test_missing_evidence_invalid_times_and_false_duplicates(self):
         self.record("author", 0)

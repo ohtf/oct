@@ -82,16 +82,20 @@ def assessments(folder: Path, fixed: dict[str, list[dict]]) -> tuple[dict, list[
 
     statuses = []
     disagreements = 0
+    awaiting = Counter()
     for n, group in enumerate(votes):
         try:
-            state, dispute = review.resolve(group)
+            outcome = review.resolve(group)
         except ValueError as exc:
             raise ValueError(f"pair {n + 1}: {exc}") from exc
-        disagreements += int(dispute)
+        disagreements += int(outcome.disputed)
+        awaiting.update(outcome.awaiting)
         entry = fixed["author"][n]
-        statuses.append({"left": entry["left"], "right": entry["right"], "state": state})
+        statuses.append({"left": entry["left"], "right": entry["right"], "state": outcome.state,
+                         **({"awaiting": outcome.awaiting} if outcome.awaiting else {})})
     return {
         "states": Counter(r["state"] for r in statuses),
+        "awaiting": awaiting,
         "disagreements": disagreements,
         "person_seconds_by_role": effort,
     }, statuses

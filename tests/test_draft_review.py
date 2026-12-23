@@ -201,6 +201,19 @@ class OriginalReview(unittest.TestCase):
         self.run_review("prepare", prepared="2025-02-08")
         self.assertEqual(self.run_review(prepared="2025-02-08")["draft_states"], {"incomplete": 1})
 
+    def test_a_hold_alone_cannot_advance_a_submission_past_its_first_panel(self):
+        self.drafts.submit("one", ["Box"])
+        self.drafts.votes("one", "reviewer-a", decision="hold", reason="unsafe")
+        self.pin("one")
+        with self.assertRaisesRegex(ValueError, "finish"):
+            self.run_review("prepare")
+        self.assertFalse(self.folder.exists())
+        self.drafts.votes("one", "reviewer-b")
+        self.pins.clear()
+        self.pin("one")
+        self.run_review("prepare")
+        self.assertEqual(self.run_review()["draft_states"], {"hold": 1})
+
     def test_no_omitted_or_duplicate_batches_different_round_date_or_changed_assessments(self):
         self.batch()
         self.batch("two", ["Tag blue"])
@@ -274,12 +287,18 @@ class OriginalReview(unittest.TestCase):
         self.batch("two", ["BOX"])
         self.run_review("prepare")
         self.vote("reviewer-a", decision="hold", reason="safety")
-        first = self.run_review()
+        first = self.run_review(route="stopped")
         self.assertEqual(first["draft_states"], {"hold": 2})
         self.assertEqual(first["pair_states"], {"hold": 1})
+        self.assertEqual(first["pairs_awaiting"], {"reviewer-b": 1})
+        route = self.folder / "stopped/routing.jsonl"
+        pair, = [r for r in map(json.loads, route.read_text().splitlines()) if r["item"].startswith("pair-")]
+        self.assertEqual(pair, {"item": "pair-00001", "state": "hold", "awaiting": ["reviewer-b"]})
         self.assertEqual(first["reasons"], {"safety": 1})
         self.vote("reviewer-b")
-        self.assertEqual(self.run_review()["pair_states"], {"hold": 1})
+        checked = self.run_review()
+        self.assertEqual(checked["pair_states"], {"hold": 1})
+        self.assertEqual(checked["pairs_awaiting"], {})
         self.vote("adjudicator")
         with self.assertRaisesRegex(ValueError, "hold"):
             self.run_review()
@@ -343,6 +362,7 @@ class OriginalReview(unittest.TestCase):
         replace(path, dr.FIELDS, [blank])
         pending = self.run_review()
         self.assertEqual(pending["pair_states"], {"needs_adjudication": 1})
+        self.assertEqual(pending["pairs_awaiting"], {"adjudicator": 1})
         self.assertEqual(pending["draft_states"], {"incomplete": 2})
 
     def test_exact_assignment_independent_documents_and_validation(self):

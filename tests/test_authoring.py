@@ -140,6 +140,7 @@ class AuthoringTests(unittest.TestCase):
         self.vote("reviewer-b", decision="exclude", reason="unsuitable")
         pending = self.batch("check")
         self.assertEqual(pending["states"], {"needs_adjudication": 1})
+        self.assertEqual(pending["panel_awaiting"], {"adjudicator": 1})
         self.assertIsNone(pending["first_pass"]["panel_minutes_per_submission"])
         self.vote("adjudicator", person="user-reviewer-a")
         with self.assertRaisesRegex(ValueError, "different people"):
@@ -173,10 +174,20 @@ class AuthoringTests(unittest.TestCase):
         result = self.batch("check")
         self.assertEqual(result["states"], {"propose": 1, "pending": 1})
         self.assertIsNone(result["first_pass"]["total_minutes_per_unflagged_proposal"])
-        for role in authoring.ROLES[:2]:
-            self.vote(role, 1, decision="hold", reason="rights")
+        self.assertEqual(result["panel_awaiting"], {"reviewer-a": 1, "reviewer-b": 1})
+        self.vote("reviewer-b", 1, decision="hold", reason="rights")
+        result = self.batch("check", route="suspended")
+        self.assertEqual(result["states"], {"propose": 1, "hold": 1})
+        self.assertEqual(result["panel_awaiting"], {"reviewer-a": 1})
+        self.assertIsNone(result["first_pass"]["panel_minutes_per_submission"])
+        self.assertIsNone(result["first_pass"]["total_minutes_per_unflagged_proposal"])
+        route = self.panel / "suspended/routing.jsonl"
+        self.assertEqual(json.loads(route.read_text().splitlines()[1]),
+                         {"draft": "draft-0002", "state": "hold", "awaiting": ["reviewer-a"]})
+        self.vote("reviewer-a", 1, decision="hold", reason="rights")
         complete = self.batch("check")
         self.assertEqual(complete["states"], {"propose": 1, "hold": 1})
+        self.assertEqual(complete["panel_awaiting"], {})
         self.assertAlmostEqual(complete["first_pass"]["total_minutes_per_unflagged_proposal"], 360 / 60)
 
     def test_do_not_route_when_the_panel_changes_during_review(self):

@@ -175,24 +175,28 @@ def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict]) -> tupl
             reasons[entry.reason] += 1
     statuses = []
     disputes = 0
+    awaiting = Counter()
     for item in checks:
         key = item["draft"]
         try:
-            state, dispute = review.resolve(votes[key], roles=ROLES)
+            outcome = review.resolve(votes[key], roles=ROLES)
         except ValueError as exc:
             raise ValueError(f"{key}: {exc}") from exc
+        state = outcome.state
         if state == "propose" and (item["possible_drafts"] or item["possible_oct"]):
             state = "check_neighbours"
-        disputes += int(dispute)
-        statuses.append({"draft": key, "state": state})
+        disputes += int(outcome.disputed)
+        awaiting.update(outcome.awaiting)
+        statuses.append({"draft": key, "state": state,
+                         **({"awaiting": outcome.awaiting} if outcome.awaiting else {})})
     states = Counter(r["state"] for r in statuses)
     minutes = {role: (v["active_seconds"] + v["rework_seconds"]) / 60 for role, v in effort.items()}
     panel = sum(minutes.get(role, 0) for role in ROLES)
     # Include withdrawals in writing effort, and time spent on holds and exclusions in panel effort.
     # Do not describe an incomplete panel as a cheap review.
-    complete = not states["pending"] and not states["needs_adjudication"]
+    complete = not awaiting
     return {
-        "states": states, "disagreements": disputes,
+        "states": states, "disagreements": disputes, "panel_awaiting": awaiting,
         "reasons_across_assessments": reasons, "effort_by_role": effort,
         "person_hours": sum(v["active_seconds"] + v["rework_seconds"] for v in effort.values()) / 3600,
         "first_pass": {

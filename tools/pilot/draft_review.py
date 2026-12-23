@@ -29,7 +29,7 @@ def read_batches(directory: Path, pins: list[tuple[str, str]], snapshot: dict) -
         forms.check_digest(checksum)
         folder = releases.private_folder(directory, name, create=False)
         batch = authoring.read_batch(folder, snapshot=snapshot, expect=checksum)
-        if any(s["state"] in {"pending", "needs_adjudication"} for s in batch.statuses):
+        if batch.report["panel_awaiting"]:
             raise ValueError("finish both panel reviews and any adjudication before comparing batches")
         batches.append(batch)
     return batches
@@ -113,7 +113,7 @@ def check_response(row: dict, earliest: date, docs: evidence.Archive) -> tuple[d
 
 
 def assess(folder: Path, assignments: dict, batches: list[authoring.Batch], docs: evidence.Archive,
-           earliest: date) -> tuple[dict, dict]:
+           earliest: date) -> tuple[dict, dict, dict]:
     busy = {writer.person for batch in batches for _, writer in batch.authors.values()}
     busy.update(row["person"] for batch in batches for row in batch.responses)
     decisions = defaultdict(dict)
@@ -150,22 +150,22 @@ def assess(folder: Path, assignments: dict, batches: list[authoring.Batch], docs
         states[item] = state
         by_type[item.partition(":")[0]][state] += 1
     pairs = Counter()
+    awaiting = {}
     disputes = 0
     for row in assignments["reviewer-a"]:
         item = row["item"]
-        votes = decisions[item]
-        state, dispute = review.resolve(votes, roles=authoring.ROLES)
-        # Escalate even a single hold while the other assessment is outstanding.
-        if any(v.decision == "hold" for v in votes.values()):
-            state = "hold"
-        states[item] = state
-        pairs[state] += 1
-        disputes += int(dispute)
+        outcome = review.resolve(decisions[item], roles=authoring.ROLES)
+        if outcome.awaiting:
+            awaiting[item] = outcome.awaiting
+        states[item] = outcome.state
+        pairs[outcome.state] += 1
+        disputes += int(outcome.disputed)
     return {
         "records_by_type": dict(by_type), "pair_states": pairs, "pair_disagreements": disputes,
+        "pairs_awaiting": Counter(role for missing in awaiting.values() for role in missing),
         "reasons": reasons, "additional_effort_by_role": dict(effort),
         "additional_person_hours": sum(v["active_seconds"] + v["rework_seconds"] for v in effort.values()) / 3600,
-    }, states
+    }, states, awaiting
 
 
 def routing(batches: list[authoring.Batch], pairs: list[dict], states: dict) -> list[dict]:
@@ -235,7 +235,7 @@ def run(directory: Path, action: str, name: str, pins: list[tuple[str, str]], ar
         if inputs.checksums["manifest.json"] != checksum:
             raise ValueError("original batches, sources or review manifest changed")
         docs.used.update(inputs.checksums.values())
-        result, states = assess(folder, assignments, batches, docs, start)
+        result, states, awaiting = assess(folder, assignments, batches, docs, start)
         statuses = routing(batches, pairs, states)
         summary.update(result, inputs_sha256=inputs.sha256, draft_states=Counter(s["state"] for s in statuses))
 
@@ -253,7 +253,8 @@ def run(directory: Path, action: str, name: str, pins: list[tuple[str, str]], ar
         inputs.check()
         if route is not None:
             triage.route(folder, route, inputs, [
-                *({"item": k, "state": v} for k, v in states.items() if not k.startswith("draft:")),
+                *({"item": k, "state": v, **({"awaiting": awaiting[k]} if k in awaiting else {})}
+                  for k, v in states.items() if not k.startswith("draft:")),
                 *({**row, "evidence": states[row["item"]]} for row in statuses),
             ])
     return summary

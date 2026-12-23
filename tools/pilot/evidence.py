@@ -19,6 +19,7 @@ PURPOSES = ("authorship", "rights")
 HOLDS = {"authorship", "rights", "third_party", "exceptions", "uncertain"}
 LIMIT = 4 * 1024 * 1024
 MAX_ROWS = 1_000
+MAX_RECORD = 64 * 1024
 SCOPE = "Private evidence inventory only. No verification of authority, clinical judgement, adoption or assignment."
 
 
@@ -31,7 +32,10 @@ def digest(data: bytes) -> str:
 
 
 def day(value: str) -> date:
-    result = date.fromisoformat(value)
+    try:
+        result = date.fromisoformat(value)
+    except ValueError:
+        raise ValueError("use an actual date in YYYY-MM-DD format") from None
     if value != result.isoformat() or result > date.today():
         raise ValueError("use an actual date in YYYY-MM-DD format")
     return result
@@ -85,24 +89,54 @@ def scopes(directory: Path, original: Path, selected: list[sources.Candidate]) -
 
 
 class Archive:
-    """Read only the digest-named bytes requested by the custodian. Never parse a document or follow a URL."""
+    """Read digest-named files only. Check structured declarations without interpreting supporting notes."""
 
     def __init__(self, root: Path | None, reserved: set[str]):
         self.root = root
         self.used = set(reserved)
+        self.documents = {}
 
-    def check(self, value: str) -> Path:
-        forms.check_digest(value)
-        if value in self.used:
-            raise ValueError("use distinct original documents for statements and signed reviews")
+    def _verified(self, value: str, limit: int | None) -> Path:
         if self.root is None or self.root.is_symlink() or not self.root.is_dir():
             raise ValueError("provide the independent evidence directory with --archive")
         path = self.root / value
-        if (path.is_symlink() or not path.is_file() or not path.stat().st_size
-                or releases.digest(path) != value):
+        if path.is_symlink() or not path.is_file() or not path.stat().st_size:
             raise ValueError("missing, empty or changed evidence document")
-        self.used.add(value)
+        if limit is not None and path.stat().st_size > limit:
+            raise ValueError("oversized review record")
+        if releases.digest(path) != value:
+            raise ValueError("missing, empty or changed evidence document")
         return path
+
+    def check(self, value: str, *, limit: int | None = None) -> Path:
+        forms.check_digest(value)
+        if value in self.used:
+            raise ValueError("use distinct original documents for statements and signed reviews")
+        path = self._verified(value, limit)
+        self.used.add(value)
+        self.documents[value] = limit
+        return path
+
+    def record(self, value: str, fields: tuple[str, ...], *, dated: bool = False) -> date | None:
+        """Require a literal tab-separated header, LF, then private non-blank supporting notes."""
+        path = self.check(value, limit=MAX_RECORD)
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_RECORD + 1)
+        if len(raw) > MAX_RECORD or digest(raw) != value:
+            raise ValueError("oversized or changed review record")
+        header, _, notes = raw.decode("utf-8").partition("\n")
+        when = None
+        if dated:
+            header, _, stamp = header.rpartition("\t")
+            when = day(stamp)
+        if (header != "\t".join(fields) or "\x00" in notes
+                or not any(c.isprintable() and not c.isspace() for c in notes)):
+            raise ValueError("review record needs the exact assignment, decision and supporting notes")
+        return when
+
+    def recheck(self) -> None:
+        for value, limit in self.documents.items():
+            self._verified(value, limit)
 
 
 def statements(folder: Path, packets: dict, archive: Archive) -> dict:
@@ -236,6 +270,7 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
                     proposals["different_references"] += 1
                 else:
                     proposals["same_references"] += 1
+    docs.recheck()
     if fingerprint != forms.fingerprint(directory, inputs):
         raise ValueError("inputs changed during the check")
     review.verified_trace(original, selected)

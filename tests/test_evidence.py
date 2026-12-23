@@ -252,6 +252,19 @@ class EvidenceTests(unittest.TestCase):
             self.assertFalse((self.root / "bad").exists())
             trace.write_bytes(b"")
 
+    def test_recheck_evidence_after_processing_responses(self):
+        save(self.statements, ev.STATEMENT, [self.record])
+        self.fill()
+        read = ev.check_row
+
+        def change(*args):
+            value = read(*args)
+            (self.archive / self.record["statement_sha256"]).write_bytes(b"changed")
+            return value
+
+        with patch.object(ev, "check_row", side_effect=change), self.assertRaisesRegex(ValueError, "changed evidence"):
+            self.check()
+
     def test_earlier_exact_external_annotation_requires_individual_evidence(self):
         path = self.root / "current"
         path.write_bytes(b"test release")

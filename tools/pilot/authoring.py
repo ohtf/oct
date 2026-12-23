@@ -6,10 +6,11 @@ import argparse
 import hashlib
 import json
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from . import forms, gaps, releases, review, sources, study, triage
+from . import evidence, forms, gaps, releases, review, sources, study, triage
 
 BRIEF = ("slots", "language", "brief_sha256")
 TIME = ("active_seconds", "rework_seconds", "wait_seconds")
@@ -20,11 +21,37 @@ ROLES = ("reviewer-a", "reviewer-b", "adjudicator")
 REASONS = {"propose": review.REASONS["propose"], "exclude": review.REASONS["exclude"],
            "hold": review.REASONS["hold"] | {"possible_duplicate"}}
 LIMIT = 512 * 1024
+MAX_SLOTS = 500
 SCOPE = "Private original drafts only. No rights clearance, clinical approval or assignment."
 
 
+@dataclass
+class Batch:
+    """Private originals and their panel. Only the aggregate report may go to stdout."""
+
+    name: str
+    brief: str
+    snapshot_sha256: str
+    authors: dict[str, tuple[dict, review.Assessment]]
+    descriptions: dict[str, str]
+    responses: list[dict]
+    statuses: list[dict]
+    inputs: forms.Frozen
+    report: dict
+
+    def check(self) -> None:
+        expected = {r["draft"] + ".txt" for r, _ in self.authors.values()}
+        folder = self.inputs.folder
+        releases.private_folder(folder.parent, self.name, create=False)
+        releases.private_folder(folder, "panel", create=False)
+        text = releases.private_folder(folder, "text", create=False)
+        if {p.name for p in text.iterdir()} != expected:
+            raise ValueError("missing or unexpected draft files")
+        self.inputs.check()
+
+
 def slots(n: int) -> list[dict]:
-    if not 1 <= n <= 500:
+    if not 1 <= n <= MAX_SLOTS:
         raise ValueError("commission between 1 and 500 drafts in a batch")
     return [{"draft": f"draft-{i:04}"} for i in range(1, n + 1)]
 
@@ -63,7 +90,8 @@ def description(path: Path, row: dict) -> str | None:
     return sources.checked_text(lines[0])
 
 
-def intake(folder: Path) -> tuple[dict, dict, list[Path]]:
+def intake(folder: Path) -> tuple[str, dict, dict, forms.Frozen]:
+    original = releases.digest(releases.regular(folder / "brief.tsv"))
     brief, = forms.read(folder / "brief.tsv", BRIEF)
     forms.check_digest(brief["brief_sha256"])
     if brief["language"] != "en-GB" or not brief["slots"].isascii() or not brief["slots"].isdigit():
@@ -73,6 +101,9 @@ def intake(folder: Path) -> tuple[dict, dict, list[Path]]:
     paths = [text / (r["draft"] + ".txt") for r in expected]
     if set(text.iterdir()) != set(paths):
         raise ValueError("missing or unexpected draft files")
+    inputs = forms.Frozen(folder, [folder / "brief.tsv", folder / "authors.tsv", *paths])
+    if inputs.checksums["brief.tsv"] != original:
+        raise ValueError("brief changed during intake")
     authors, descriptions = {}, {}
     rows = forms.matched(folder / "authors.tsv", AUTHOR, expected, limit=LIMIT)
     for n, (row, path) in enumerate(zip(rows, paths, strict=True), 2):
@@ -81,12 +112,7 @@ def intake(folder: Path) -> tuple[dict, dict, list[Path]]:
                     or row["domain"] not in {"observation", "procedure", "finding", "other"}
                     or row["nation"] not in {"England", "Scotland", "Wales", "NI"}):
                 raise ValueError("invalid setting, domain or nation")
-            try:
-                day = date.fromisoformat(row["date"])
-            except ValueError:
-                raise ValueError("expected the actual date in YYYY-MM-DD format") from None
-            if day > date.today() or day.isoformat() != row["date"]:
-                raise ValueError("expected the actual date in YYYY-MM-DD format")
+            evidence.day(row["date"])
             key = row["draft"]
             authors[key] = (row, review.timed(row, row["status"]))
             value = description(path, row)
@@ -94,10 +120,10 @@ def intake(folder: Path) -> tuple[dict, dict, list[Path]]:
                 descriptions[key] = value
         except ValueError as exc:
             raise ValueError(f"authors.tsv:{n}: {exc}") from exc
-    return authors, descriptions, [folder / "brief.tsv", folder / "authors.tsv", *paths]
+    return brief["brief_sha256"], authors, descriptions, inputs
 
 
-def manifest(folder: Path, descriptions: dict, inputs: list[Path], snapshot: dict) -> dict:
+def manifest(folder: Path, descriptions: dict, inputs: forms.Frozen, snapshot: dict) -> dict:
     index = gaps.Index(snapshot, "en-GB")
     groups = defaultdict(list)
     for key, text in descriptions.items():
@@ -111,16 +137,16 @@ def manifest(folder: Path, descriptions: dict, inputs: list[Path], snapshot: dic
         })
     return {
         "schema": 1, "scope": SCOPE, "batch": folder.name, "language": "en-GB",
-        "inputs_sha256": forms.fingerprint(folder, inputs), "snapshot_sha256": gaps.snapshot_digest(snapshot),
+        "inputs_sha256": inputs.sha256, "snapshot_sha256": gaps.snapshot_digest(snapshot),
         "checks": checks,
     }
 
 
-def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict], route: str | None) -> dict:
-    inputs = forms.Frozen(folder, [folder / "manifest.json", *(folder / f"{r}.tsv" for r in ROLES)])
+def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict]) -> tuple[dict, list[dict], list[dict]]:
     people = {author.person for _, author in authors.values()}
-    evidence = {key: {row["draft_sha256"], row["evidence_sha256"]} for key, (row, _) in authors.items()}
+    references = {key: {row["draft_sha256"], row["evidence_sha256"]} for key, (row, _) in authors.items()}
     votes = defaultdict(dict)
+    responses = []
     effort = defaultdict(Counter)
     reasons = Counter()
 
@@ -138,12 +164,13 @@ def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict], route: 
             if row["person"] in people or row["reason"] not in REASONS.get(row["decision"], set()):
                 raise ValueError(f"{path.name}:{i}: author conflict or invalid decision and reason")
             forms.check_digest(row["evidence_sha256"])
-            used = evidence[row["draft"]]
+            used = references[row["draft"]]
             if row["evidence_sha256"] in used:
                 raise ValueError(f"{path.name}:{i}: each reviewer needs a separate signed record")
             used.add(row["evidence_sha256"])
             entry = review.timed(row, row["decision"], row["reason"])
             votes[row["draft"]][role] = entry
+            responses.append(row)
             record(role, entry)
             reasons[entry.reason] += 1
     statuses = []
@@ -158,9 +185,6 @@ def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict], route: 
             state = "check_neighbours"
         disputes += int(dispute)
         statuses.append({"draft": key, "state": state})
-    inputs.check()
-    if route is not None:
-        triage.route(folder, route, inputs, statuses)
     states = Counter(r["state"] for r in statuses)
     minutes = {role: (v["active_seconds"] + v["rework_seconds"]) / 60 for role, v in effort.items()}
     panel = sum(minutes.get(role, 0) for role in ROLES)
@@ -178,29 +202,30 @@ def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict], route: 
             "total_minutes_per_unflagged_proposal": (minutes["author"] + panel) / states["propose"]
             if complete and states["propose"] else None,
         },
-    }
+    }, responses, statuses
 
 
-def run(directory: Path, action: str, name: str, *, count: int | None = None, route: str | None = None) -> dict:
-    if action == "init" and count is not None and route is None:
-        return initialise(directory, name, count)
-    if action not in {"freeze", "check"} or count is not None or (route is not None and action != "check"):
-        raise ValueError("use --count with init only and --route with check only")
-    folder = releases.private_folder(directory, name, create=False)
-    authors, descriptions, inputs = intake(folder)
-    doc = manifest(folder, descriptions, inputs, gaps.load_snapshot("en-GB"))
+def read_batch(folder: Path, *, freeze: bool = False, snapshot: dict | None = None, expect: str | None = None) -> Batch:
+    brief, authors, descriptions, originals = intake(folder)
+    doc = manifest(folder, descriptions, originals, gaps.load_snapshot("en-GB") if snapshot is None else snapshot)
     data = (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode()
     checksum = hashlib.sha256(data).hexdigest()
     fixed = {role: [{"draft": key, "role": role, "manifest_sha256": checksum}
                     for key in descriptions] for role in ROLES}
-    panel = releases.private_folder(folder, "panel", create=action == "freeze")
-    if action == "freeze":
+    originals.check()
+    panel = releases.private_folder(folder, "panel", create=freeze)
+    if freeze:
         (panel / "manifest.json").write_bytes(data)
         for role, expected in fixed.items():
             forms.write(panel / f"{role}.tsv", FIXED + RESPONSE, expected)
-    elif releases.digest(releases.regular(panel / "manifest.json")) != checksum:
+    paths = [folder / f for f in originals.checksums]
+    paths.extend([panel / "manifest.json", *(panel / f"{r}.tsv" for r in ROLES)])
+    inputs = forms.Frozen(folder, paths, expect)
+    if (inputs.checksums["panel/manifest.json"] != checksum
+            or not originals.checksums.items() <= inputs.checksums.items()):
         raise ValueError("frozen inputs, OCT snapshot or review manifest changed")
-    return {
+    result, responses, statuses = assess(panel, fixed, authors, doc["checks"])
+    report = {
         "scope": SCOPE, "commissioned": len(authors), "submitted": len(descriptions),
         "withdrawn": len(authors) - len(descriptions),
         "submitted_by_domain": Counter(authors[key][0]["domain"] for key in descriptions),
@@ -208,8 +233,82 @@ def run(directory: Path, action: str, name: str, *, count: int | None = None, ro
         "submitted_by_nation": Counter(authors[key][0]["nation"] for key in descriptions),
         "with_possible_oct": sum(bool(item["possible_oct"]) for item in doc["checks"]),
         "with_possible_drafts": sum(bool(item["possible_drafts"]) for item in doc["checks"]),
-        **assess(panel, fixed, authors, doc["checks"], route),
+        **result,
     }
+    return Batch(folder.name, brief, doc["snapshot_sha256"], authors, descriptions, responses, statuses, inputs, report)
+
+
+def archived(batches: list[Batch], archive: Path) -> tuple[evidence.Archive, date]:
+    """Verify the brief and each declaration in the custodian's archive. No signature checks."""
+    writers = {person.person for batch in batches for _, person in batch.authors.values()}
+    if any(row["person"] in writers for batch in batches for row in batch.responses):
+        raise ValueError("use separate writers and panel members across all batches")
+    reserved = {v for batch in batches for v in batch.inputs.checksums.values()}
+    reserved.update(evidence.digest(text.encode()) for batch in batches for text in batch.descriptions.values())
+    reserved.update(a.sha256 for assets in releases.GROUPS.values() for a in assets)
+    docs = evidence.Archive(archive, reserved)
+    briefs = {}
+    latest = date.min
+    for batch in batches:
+        if batch.brief not in briefs:
+            briefs[batch.brief] = docs.record(batch.brief, ("brief", "en-GB"), dated=True)
+        written = date.min
+        for key, (row, _) in batch.authors.items():
+            stamp = evidence.day(row["date"])
+            if stamp < briefs[batch.brief]:
+                raise ValueError("work predates its original brief")
+            written = max(written, stamp)
+            if key in batch.descriptions:
+                docs.record(row["evidence_sha256"], (
+                    "original", batch.name, batch.brief, key, "en-GB", row["person"], row["date"],
+                    row["setting"], row["domain"], row["nation"], row["draft_sha256"], "CC-BY-4.0",
+                ))
+        latest = max(latest, written)
+        # assess() returns the two reviewer files before the adjudicator file.
+        first_reviews = {}
+        for answer in batch.responses:
+            key = answer["draft"]
+            when = docs.record(answer["evidence_sha256"], (
+                "panel", answer["manifest_sha256"], key, answer["role"], answer["person"],
+                answer["decision"], answer["reason"],
+            ), dated=True)
+            if when < written or (answer["role"] == "adjudicator" and when < first_reviews[key]):
+                raise ValueError("panel record predates the batch or the assessments in dispute")
+            first_reviews[key] = max(first_reviews.get(key, written), when)
+            latest = max(latest, when)
+    return docs, latest
+
+
+def recheck(batches: list[Batch], docs: evidence.Archive | None) -> None:
+    if docs is not None:
+        current = gaps.snapshot_digest(gaps.load_snapshot("en-GB"))
+        if any(batch.snapshot_sha256 != current for batch in batches):
+            raise ValueError("OCT snapshot changed during archive check")
+        docs.recheck()
+    for batch in batches:
+        batch.check()
+
+
+def run(directory: Path, action: str, name: str, *, count: int | None = None, route: str | None = None,
+        archive: Path | None = None, expect: str | None = None) -> dict:
+    if (action != "check" and any(v is not None for v in (route, archive, expect))) or (
+            expect is not None and archive is None):
+        raise ValueError("use --route or --archive with check only; --expect requires --archive")
+    if action == "init" and count is not None:
+        return initialise(directory, name, count)
+    if action not in {"freeze", "check"} or count is not None:
+        raise ValueError("use --count with init only")
+    folder = releases.private_folder(directory, name, create=False)
+    batch = read_batch(folder, freeze=action == "freeze", expect=expect)
+    report = batch.report
+    docs = None
+    if archive is not None:
+        docs, _ = archived([batch], archive)
+        report = {**report, "inputs_sha256": batch.inputs.sha256, "archived_documents": len(docs.documents)}
+    recheck([batch], docs)
+    if route is not None:
+        triage.route(folder / "panel", route, batch.inputs, batch.statuses)
+    return report
 
 
 def register(commands) -> None:
@@ -218,8 +317,11 @@ def register(commands) -> None:
     cmd.add_argument("name", help="Private batch directory name")
     cmd.add_argument("--count", type=int, help="Blank slots to create at init, 1 to 500")
     cmd.add_argument("--route", help="New private subdirectory under panel for individual statuses")
+    cmd.add_argument("--archive", type=Path, help="Check the dated brief, writer and panel records in a private archive")
+    cmd.add_argument("--expect", help="Independently retained inputs_sha256 from a previous archive check")
     cmd.set_defaults(run=dispatch)
 
 
 def dispatch(args: argparse.Namespace) -> dict:
-    return run(releases.workspace(), args.action, args.name, count=args.count, route=args.route)
+    return run(releases.workspace(), args.action, args.name, count=args.count, route=args.route,
+               archive=args.archive.expanduser() if args.archive else None, expect=args.expect)

@@ -26,6 +26,8 @@ All entries are open. Initial and residual severity, likelihood and risk remain 
 
 For OCT-H2 and OCT-H3 preserve the [exact sample and returned forms](spec/pilot.md#record-the-first-500-reviews) and the [separate pair review](spec/pilot.md#check-duplicate-candidates-across-samples). Stop if the selected evidence changes, even if the candidate descriptions still agree.
 
+For OCT-H1 and OCT-H2 check [which original draft and decision each record covers](spec/authoring.md#check-the-original-records). [Tests](tests/test_draft_evidence.py) detect missing, reused, mistimed and changed records. A custodian must authenticate the evidence and confirm independence.
+
 For a suspected error stop affected distribution and testing, preserve the version and non-identifiable evidence and assess downstream impact. Escalate to the project lead and relevant safety leads. Record the decision, affected versions, correction, notification and retest. Never erase the identifier. Review hazards on each relevant change and before any release.
 
 ## Medical-device and NHS applicability

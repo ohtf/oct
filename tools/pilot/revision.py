@@ -23,7 +23,6 @@ SCOPE = "Private revision review only. No authorisation to publish, merge, assig
 MAX_FILES = 250_000
 MAX_BYTES = 256 * 1024 * 1024
 MAX_REVIEWS = 10_000
-MAX_RECORD = 64 * 1024
 
 
 def git(repo: Path, *args: str, data: bytes = b"") -> bytes:
@@ -193,18 +192,6 @@ def assignments(doc: dict, checksum: str) -> dict[str, list[dict]]:
     }
 
 
-def check_record(row: dict, archive: evidence.Archive) -> None:
-    """Match the original declaration to this assignment. Authentication is a human check."""
-    path = archive.check(row["review_sha256"])
-    with path.open("rb") as stream:
-        raw = stream.read(MAX_RECORD + 1)
-    if len(raw) > MAX_RECORD or evidence.digest(raw) != row["review_sha256"]:
-        raise ValueError("oversized or changed review record")
-    header, _, notes = raw.decode("utf-8").partition("\n")
-    if header != "\t".join(row[k] for k in FIXED + DECISION) or not notes.strip():
-        raise ValueError("review record needs the exact assignment, decision and supporting notes")
-
-
 def assess(folder: Path, expected: dict, doc: dict, archive: evidence.Archive) -> dict:
     busy = set(doc["contributors"])
     earliest = date.fromisoformat(doc["commits"]["committed_utc"])
@@ -232,7 +219,7 @@ def assess(folder: Path, expected: dict, doc: dict, archive: evidence.Archive) -
                     raise ValueError("use YYYY-MM-DD, from the integrated commit date to today in UTC")
                 if row["reference"] or (role == "rights" and decision == "recorded"):
                     review.evidence(row["reference"])
-                check_record(row, archive)
+                archive.record(row["review_sha256"], tuple(row[k] for k in FIXED + DECISION))
             except ValueError as exc:
                 raise ValueError(f"{path.name}:{i}: {exc}") from exc
             counts[decision] += 1
@@ -283,7 +270,9 @@ def run(directory: Path, repo: Path, action: str, name: str, base: str, result: 
     if releases.digest(path) != checksum or (expect is not None and expect != fingerprint):
         raise ValueError("revision, contributors, manifest or frozen review changed")
     reserved.update(releases.digest(p) for p in inputs)
-    assessments = assess(folder, tasks, doc, evidence.Archive(archive, reserved))
+    originals = evidence.Archive(archive, reserved)
+    assessments = assess(folder, tasks, doc, originals)
+    originals.recheck()
     if fingerprint != forms.fingerprint(folder, inputs) or refs != commits(repo, base, result):
         raise ValueError("inputs changed during review")
     return {**summary, "inputs_sha256": fingerprint, **assessments}

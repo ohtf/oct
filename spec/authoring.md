@@ -19,7 +19,7 @@ python -m tools.pilot authoring init authoring-2026 --count 30
 
 Use a new directory for each batch of 1 to 500 slots. A first trial could allocate five slots in each of six settings. This is a check on the process and the time needed, with no claim about the representativeness of 30 drafts. `draft-0001` is a local slot number. It has no meaning outside that batch.
 
-1. Agree the work, author independence, intended scope, review criteria, evidence, risks and stopping rules. Retain the dated brief separately. Enter its SHA-256 in `brief.tsv`. Use lower-case hexadecimal digests of the exact files, including line endings. For example, `sha256sum` prints the digest first. Keep all headers, slot numbers and row order.
+1. Agree the work, author independence, intended scope, review criteria, evidence, risks and stopping rules. Retain the [dated brief and declarations](#check-the-original-records) separately. Enter the brief's SHA-256 in `brief.tsv`. Use lower-case hexadecimal digests of the exact files, including line endings. For example, `sha256sum` prints the digest first. Keep all headers, slot numbers and row order.
 2. Give each author only their blank slots, the brief and their own rows. Each `text/draft-NNNN.txt` holds **two lines**. The first is one original preferred description in UK English. The second is the author's private note on the intended meaning, including necessary qualifiers, exclusions and distinctions. This note stays outside the namespace. Use UTF-8, no byte order mark, LF or CRLF, no surrounding whitespace or control characters, at most 16 KiB per file. A final line ending is optional.
 3. Require a separate signed, dated record of authorship of the meaning and wording. Identify the brief, author and exact draft hashes. Confirm independence, no patient material, employer permission where necessary and authority to offer original work under CC BY 4.0. Keep the record and alias register in separate approved custody. The [R12 process](contributions.md) still needs agreement. Nobody should sign a contribution on behalf of a clinician.
 4. Assemble `authors.tsv`. Include time spent even where an author withdrew the draft. Keep an incomplete batch open until all slots are accounted for. Never paste names, signatures or clinical text into the TSVs.
@@ -53,3 +53,24 @@ python -m tools.pilot authoring check authoring-2026 --route round-1
 `first_pass` reports the withdrawal percentage and writing minutes per commissioned slot. It counts active time and rework, including withdrawals. Waiting time stays separate. Until both reviews and any required adjudication have finished, the two panel-dependent rates stay `null`. Then divide panel effort including disputes by submissions, and the entire batch's effort by unflagged `propose` outcomes. Include time spent on holds, exclusions and possible duplicates. A zero denominator gives `null`.
 
 Use these measurements to test the assumptions in the [staffing calculation](review-time.md#when-clinicians-write-original-descriptions). The two independent clinical assessments here are additional to writing. Compare the effort per distinct meaning that eventually passes human review with the adoption route. Never pool these results with the two source samples or use a proposal rate as an acceptance rate. The [R12 hold](contributions.md#current-enforcement) remains in force. The tool cannot publish, allocate or write to `terms/`.
+
+## Check the original records
+
+Before starting, agree how an independent custodian will authenticate the dated originals, detached signatures, authority, conflicts and aliases. The proposed archive format lets the custodian check the bytes and the exact decision each record covers. A file can have the correct digest and contain a false assertion. Neither the form checks above nor a successful archive check establishes human authorship.
+
+Keep the records together in a controlled archive separate from the working files. Use each record's exact SHA-256 as its filename without an extension. Use regular files, no symlinks, UTF-8 without a byte order mark and at most 64 KiB each. Write one header line with literal tabs between fields and LF at the end. Follow it with the supporting notes and rationale, including any exceptions or risks. Retain the signatures separately. In the table, bold values are literals. Use the exact values in the forms for the other fields.
+
+| Record | Header fields in order |
+| --- | --- |
+| Brief | **brief**, **en-GB**, date issued |
+| Each submitted draft | **original**, batch directory name, `brief_sha256`, `draft`, **en-GB**, `person`, `date`, `setting`, `domain`, `nation`, `draft_sha256`, **CC-BY-4.0** |
+| Each panel decision, including holds and adjudication | **panel**, `manifest_sha256`, `draft`, `role`, `person`, `decision`, `reason`, date reviewed |
+
+Use actual dates in `YYYY-MM-DD` form. All work, including withdrawals, must be on or after the date of the brief. Panel decisions must be on or after the last slot was accounted for. Adjudication must follow both assessments. Dates can coincide. Verify the order within a day independently.
+
+```bash
+python -m tools.pilot authoring check authoring-2026 --archive /path/to/archive
+python -m tools.pilot authoring check authoring-2026 --archive /path/to/archive --expect "$SAVED_SHA256"
+```
+
+`--archive` checks the brief even if every slot was withdrawn. It requires distinct records for each submission and returned assessment. The [tests](../tests/test_draft_evidence.py) use disposable non-clinical examples. `archived_documents` counts the records read. `inputs_sha256` covers `brief.tsv`, `authors.tsv`, each draft file in slot order, `panel/manifest.json`, then the forms in `panel/` in reviewer A, reviewer B and adjudicator order. It hashes the concatenated UTF-8 lines `relative-path:sha256` with LF, using paths from the batch directory. Those inputs contain the document digests. The check rereads the documents, batch and OCT snapshot before reporting. Keep the fingerprint independently and use `--expect` with the archive to replay that exact round, including timing and blank responses. Preserve every earlier hold and the evidence used to resolve it.

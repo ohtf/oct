@@ -290,6 +290,19 @@ class RevisionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed evidence"):
             self.checked()
 
+    def test_recheck_signed_records_before_reporting(self):
+        self.start()
+        checksum = self.fill("rights")
+        read = revision.assess
+
+        def change(*args):
+            value = read(*args)
+            (self.archive / checksum).write_bytes(b"changed")
+            return value
+
+        with patch.object(revision, "assess", side_effect=change), self.assertRaisesRegex(ValueError, "changed evidence"):
+            self.checked()
+
     def test_manifest_forms_and_ancestors_must_match(self):
         self.start()
         for opts in ({"authors": ("writer",)}, {"authors": ("writer", "writer")}, {"authors": ()},

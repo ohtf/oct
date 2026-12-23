@@ -46,6 +46,35 @@
       "credits":[{"language":"en-GB","position":1,"sha256":"a8ab3d5805c9214bc66b794f599cbccd5a5958dc5a6a322ee81e3a68344c6db7"}]
     }},
     {"name":"resolve all-digit identifier with leading zeroes as text","args":["resolve","000000"],"error":"unknown concept identifier"},
+    {"name":"resolve leading zeroes without number conversion","args":["resolve","000001"],"replace":{
+      "terms":"2026-01-01T00:00:00+00:00 bbbbbb\n2026-01-02T00:00:00Z aaaaaa\n2026-01-03T00:00:00Z 000001\n",
+      "en/000001.oct":"Alpha",
+      "provenance/000001.json":{"active":true,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/text"},"credits":[
+        {"language":"en","position":1,"sha256":"b1a96dd646bccaa24cef7a3db22a6f995f05658f4f1c3272913e258c03e6fb24"}
+      ]}
+    },"expected":{
+      "identifier":"000001","created":"2026-01-03T00:00:00Z","descriptions":{"en":["Alpha"]},"active":true,
+      "origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/text"},
+      "credits":[{"language":"en","position":1,"sha256":"b1a96dd646bccaa24cef7a3db22a6f995f05658f4f1c3272913e258c03e6fb24"}]
+    }},
+    {"name":"scientific notation and its decimal value are separate identities","args":["resolve","1234e2"],"replace":{
+      "terms":"2026-01-01T00:00:00+00:00 bbbbbb\n2026-01-02T00:00:00Z aaaaaa\n2026-01-03T00:00:00Z 1234e2\n2026-01-03T00:00:00Z 123400\n",
+      "en/1234e2.oct":"Alpha",
+      "en/123400.oct":"Beta",
+      "provenance/1234e2.json":{"active":true,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/text"},"credits":[
+        {"language":"en","position":1,"sha256":"b1a96dd646bccaa24cef7a3db22a6f995f05658f4f1c3272913e258c03e6fb24"}
+      ]},
+      "provenance/123400.json":{"active":true,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/text"},"credits":[
+        {"language":"en","position":1,"sha256":"703390318bd55aef50b7823d2b90a846debff99e6e3d401a24a921b733912a6d"}
+      ]}
+    },"expected":{
+      "identifier":"1234e2","created":"2026-01-03T00:00:00Z","descriptions":{"en":["Alpha"]},"active":true,
+      "origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/text"},
+      "credits":[{"language":"en","position":1,"sha256":"b1a96dd646bccaa24cef7a3db22a6f995f05658f4f1c3272913e258c03e6fb24"}]
+    }},
+    {"name":"resolve rejects exported display values","args":["resolve","1.23E+05"],"error":"invalid concept identifier"},
+    {"name":"resolve rejects lost leading zeroes","args":["resolve","1"],"error":"invalid concept identifier"},
+    {"name":"resolve rejects mixed namespace syntax","args":["resolve","oct:aaaaaa"],"error":"invalid concept identifier"},
     {"name":"resolve rejects aliases","args":["resolve","aaaaao"],"error":"invalid concept identifier"},
     {"name":"resolve rejects capital letters","args":["resolve","BBBBBB"],"error":"invalid concept identifier"},
     {"name":"resolve rejects short input","args":["resolve","aaaaa"],"error":"invalid concept identifier"},

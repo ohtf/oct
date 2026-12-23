@@ -33,6 +33,8 @@ Use `--terms PATH` to select a different namespace, then `OCT_TERMS` if no flag 
 
 `--format json` gives structured data on stdout. The default is `--format text`. Failures write a diagnostic to stderr. The executable exits 0 on success (including no hits), 1 on an operation failure and 2 on invalid arguments. `search` and `similar` default to `en-GB` and accept `--lang` or `--directory`. Both fail on unreadable input. Similarity ignores unrelated files. Unlike the former Python implementation, the tool rejects invalid language tags and unparseable or duplicate assignments before writing.
 
+Use `build --format json` for interchange. Keep identifiers as strings. The text view is for terminal inspection. In spreadsheets disable formula evaluation, set columns to text before importing and check the export against the original. [Number detection can silently change an identifier](../spec/namespace-decisions.md#spreadsheet-interchange), even in a quoted field.
+
 ## Working with a draft
 
 Reserve an identifier only after human review and permission to proceed. Never use a patient record or an unreviewed candidate as input. To experiment, use `--terms` with a separate empty directory outside the public checkout. Tests use disposable namespaces.

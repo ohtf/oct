@@ -54,3 +54,21 @@ Before opening content contributions, designate one authoritative allocator. Ext
 **Q-ID-3.** Count inactive assignments towards capacity. Proposed triggers: start migration planning at 1% occupancy (10,737,419 identifiers) or earlier if observed allocation failures or projected growth require it. At 10% (107,374,183), stop issuing six-character strings. These are conservative policy choices. At 10% a draw takes 1.111 attempts on average, far from mathematical exhaustion. Repeated failures much earlier should prompt an integrity check. Never switch lengths on a failed draw.
 
 If approved, first version the format and test every reader, exporter, index, codelist and client with coexisting six- and seven-character strings. Require exact full-string identity. Do not trim, pad, recalculate or reinterpret old identifiers. Test all-numeric and prefix-related examples in both lengths and verify old snapshots. Upgrade readers and keep a read-only rollback path before switching the allocator to seven characters. Old readers must reject the unsupported profile. Stop new allocations if readers are unready, the active space is exhausted or integrity cannot be established. Keep every existing identifier resolvable indefinitely (NS003), including if the independent namespace stops growing.
+
+### Spreadsheet interchange
+
+Treat every identifier as text. In a CSV round trip with automatic number detection, LibreOffice Calc converted `000001` to `1`. It read `1234e2` as a number and exported either `1.23E+05` or `123400`, depending on whether it saved the displayed text or the underlying value. **`123400` is another valid six-character string.** Even successful exact lookup cannot detect this error if both are assigned. The [shared cases](../tests/conformance/cases.json) resolve these synthetic examples independently of any real assignment.
+
+There are 100,000 all-digit strings starting with zero and 400,000 strings of the form digits, `e`, digits (four positions for `e`, five digits). Uniform assignment without replacement would give an expected 9.31 of these 500,000 strings in a namespace of 20,000, with a 99.991% chance of at least one. For `m` affected strings that probability is `1 - product(1 - m/(32^6 - k))` for `k = 0…19,999`. This measures exposure to two patterns. It cannot predict how often a user will import, convert or misidentify one.
+
+On 23 December 2026 the [interchange test](../tools/check_interchange.py) sent all 500,000 through LibreOffice 26.8.3.1 on Linux, each as a bare value, a CSV-quoted value and an `oct:` qualified reference. No other patterns were tested in this run.
+
+| Import and export | Bare changed | Quoted changed | Qualified changed | Bare changed to another valid string |
+| --- | ---: | ---: | ---: | ---: |
+| Detect numbers, export displayed text | 500,000 | 500,000 | 0 | 0 |
+| Detect numbers, export underlying value | 500,000 | 500,000 | 0 | 11,106 |
+| Import columns explicitly as text, export underlying value | 0 | 0 | 0 | 0 |
+
+Reproduce the calculation with `python3.13 -m tools.check_interchange`. Add `--libreoffice` to run Calc on disposable files under an isolated profile. The [CSV filter](https://help.libreoffice.org/latest/en-US/text/shared/guide/csv_params.html) uses US English (1033), special-number detection on, quoted-as-text off and standard columns or explicit text (`1/2/2/2/3/2`). Software, locale and settings can change the results.
+
+Use `build --format json` and validate the strings against the original export. Keep release and namespace with every reference. For spreadsheets explicitly import identifier columns as text, disable formula evaluation and check every value after export. Quoting alone can lose information. Keep qualified references intact in mixed lists. Recover changed values from a verified original. Never guess missing zeroes or reverse a numeric conversion.

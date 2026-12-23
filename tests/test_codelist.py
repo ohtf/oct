@@ -61,6 +61,12 @@ class CodelistTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     oct.codelist(self.file)
 
+    def test_qualified_identifiers_do_not_undergo_numeric_conversion(self):
+        extra = ["oct:000001", "oct:1234e2", "oct:123400"]
+        self.file.write_text(self.original + "".join(f"\n{ref}  Fixture" for ref in extra), "utf-8")
+        members = oct.codelist(self.file)["members"]
+        self.assertEqual([row["reference"] for row in members[-3:]], extra)
+
     def test_incompatible_releases_pending_and_ordered_merge(self):
         other = self.root / "other.codelist"
         other.write_text(self.original.replace("id: qualified", "id: other")

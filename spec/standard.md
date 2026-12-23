@@ -28,6 +28,8 @@ The current implementation mints **6-character** identifiers, giving 32^6 ~= 1.0
 
 `resolve` requires exactly six lower-case alphabet characters, including leading zeroes. It returns the full record of a known concept, active or inactive, and fails on any other input. `find` does a broader text search. The [proposed allocation and migration rules](namespace-decisions.md) await decisions on length, checksums and exhaustion in [queries.md](queries.md) (`Q-ID-*`).
 
+Store and exchange identifiers as exact strings. [Spreadsheet conversion](namespace-decisions.md#spreadsheet-interchange) can turn one identifier into another valid string. Check the original text before relying on a round trip.
+
 ## 2. Namespace/hierarchy separation `RFC`
 
 Trying to hold both a permanent namespace **and** a comprehensive evolving hierarchy in one artefact has proven intractable for existing terminologies. `oct` separates them:

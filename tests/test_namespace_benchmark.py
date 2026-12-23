@@ -7,10 +7,27 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import oct_terminology
+from tools.check_interchange import compare, examples, exposure
 from tools.namespace_benchmark import LANGUAGES, check_snapshot, populate, redraws
 
 
 class NamespaceBenchmarkTests(unittest.TestCase):
+    def test_identifier_exposure_and_conversion(self):
+        # Two marked strings out of four, choose two without replacement.
+        self.assertAlmostEqual(exposure(2, 2, 4)["probability_at_least_one"], 5 / 6)
+        self.assertEqual(exposure(2, 2, 4)["expected"], 1)
+        self.assertEqual(exposure(3, 2, 4)["probability_at_least_one"], 1)
+        self.assertEqual(exposure(0, 4, 4)["probability_at_least_one"], 0)
+        self.assertEqual(next(examples()), "000000")
+        changes = compare(["000001", "1234e2", "123400"], [
+            ["1", "1", "oct:000001"], ["123400", "1.23E+05", "oct:1234e2"],
+            ["123400", "123400", "oct:123400"],
+        ])
+        self.assertEqual(changes, {"rows": 3, "bare_changed": 2, "quoted_changed": 2,
+                                   "qualified_changed": 0, "bare_became_other_valid_identifier": 1})
+        with self.assertRaises(ValueError):
+            compare(["1234e2"], [])
+
     def test_known_small_space(self):
         # There are 4*3*2 successful sequences without repetition out of 4**3 draws.
         model = redraws(4, 3)

@@ -11,7 +11,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 5. [queries.md](queries.md) - open questions awaiting a human decision (the RFCs).
 6. [snomed-convergence.md](snomed-convergence.md) - strategic notes on the SNOMED GPS release and a possible SNOMED-official namespace + codelists + registry effort, and what `oct` should build that holds value on either path.
 7. [registry.md](registry.md) - design notes for the Clinical Knowledge Artefact registry and package manager (roadmap `R14`).
-8. [coverage.md](coverage.md) - a reproducible English primary care benchmark and the limits of frequency as a measure of clinical coverage.
+8. [coverage.md](coverage.md) - English primary care frequency, exact lookup in GPS and the limits of each as a measure of clinical coverage.
 9. [pilot.md](pilot.md) - the open-source harvest, provenance, review queue and aggregate comparisons with GP recording and dispensing.
 10. [contributions.md](contributions.md) - OHTF sign-off, the proposed review process and the temporary R12 hold. See also [clinical safety](../SAFETY.md).
 11. [namespace-decisions.md](namespace-decisions.md) - R9 and R10 proposals, storage measurements, redraw costs and a migration plan.

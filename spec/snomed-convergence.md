@@ -7,25 +7,28 @@ SPDX-License-Identifier: CC-BY-4.0
 
 > Status: strategic notes, not normative. Records the implications for `oct` of (a) the release of the SNOMED Global Patient Set (GPS) and (b) a 2026-09 conversation between Marcus Baw, Rory Davidson (SNOMED CT CTO), and Ed Cheetham (NHS England) about a simpler, SNOMED-compatible terminology built from a namespace + codelists + a package registry. Open decisions arising from this are tracked in [queries.md](queries.md) (`Q-GOV-3`, `Q-GOV-4`).
 
-## What changed
+## What GPS provides
 
-Two developments since `oct` was started:
+Keep building the independent namespace while testing `sct` and `oct` together at the codelist layer. The [expanded Global Patient Set](https://forums.snomed.org/t/2026-snomed-ct-global-patient-set-gps-production-release/1064) is useful for opaque identifier lookup. A UK deployment would still need UK content. In the [English GP test](coverage.md#exact-identifier-lookup-in-gps), 85.64% of distinct identifiers were present, but they accounted for only 46.05% of recorded additions.
 
-1. **SNOMED GPS exists.** The Global Patient Set publishes every active SNOMED CT concept identifier with its FSN and US English preferred term, under **CC BY-ND 4.0**. Format shifting is explicitly permitted under ND (per the Creative Commons FAQ), but derivatives - including adding new concepts or descriptions - are not. So the GPS is a freely redistributable *namespace* with no hierarchy, synonyms, refsets, or translations. Detailed analysis: <https://pacharanero.github.io/sct/gps-ips/>.
-2. **SNOMED International is receptive**, at CTO level, to the idea of a simpler "new thing" built *within* SNOMED: GPS-style namespace + curated codelists + a package manager and registry (a "PyPI for codelists", e.g. `packages.snomed.org`). Working within SNOMED would remove the ND barrier, because SNOMED can make derivatives of its own content - including minting new concepts into the namespace.
+The [content guide](https://docs.snomed.org/implementation-guides/gps-implementation-guide/global-patient-set-content) and the `Readme.txt` shipped with `SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.zip` describe the January 2026 **International Edition**. The package supplies the identifier, status, fully specified name and US English preferred term for all active concepts and those inactivated since the January 2012 transition. It does not supply the UK extensions, complete synonyms, translations, relationships, logical definitions or historical associations. Some identifiers that originated in extensions are now in the International Edition. Check the actual file.
+
+The [download portal](https://www.snomed.org/gps), the package notice checked on 23 December 2026 and the [current technical guide](https://docs.snomed.org/implementation-guides/gps-implementation-guide/technical-application) specify **CC BY-ND 4.0**. An [earlier guide labelled 2026](https://conf.spaces.snomed.org/wiki/spaces/RMT/pages/1140229294/SNOMED+International+Global+Patient+Set+GPS+package+Implementation+Guide+-+2026) refers to CC BY. Do not rely on that for this file. Recheck the supplied terms for each release.
+
+[CC BY-ND 4.0, sections 2 to 4](https://creativecommons.org/licenses/by-nd/4.0/legalcode.en) allows sharing unchanged material with the required credits and notices. Necessary technical format changes alone do not create an adaptation. The licence permits making adaptations privately and withholds permission to share them. Database rights and partner material also require attention. Preserve the package and its notices unchanged. Do not infer permission to distribute an extended namespace, a translation or an annotated subset.
 
 ## Why this matters to `oct`
 
-The proposal discussed with SNOMED is structurally **the `oct` architecture** (`standard.md` §2): a permanent, stable namespace decoupled from the part that must be free to change, with hierarchy demoted from a single canonical DAG to a plurality of curated, versioned lists. "What is a DAG if not a list of lists of lists?" This is independent convergent validation of the namespace/hierarchy separation, from inside the incumbent.
+The September conversation explored a stable namespace with separately curated lists, as in [the OCT standard](standard.md#2-namespacehierarchy-separation-rfc). It was exploratory. Neither an institutional commitment nor permission to publish content follows from that conversation.
 
-It also validates the simplification stance: postcoordination is replaced by "mint a new precoordinated term" (exactly `oct`'s model), and ECL by published deterministic codelists (an ECL expression can silently change membership across SNOMED editions; a versioned codelist cannot). The heuristic from the conversation - *anything you can't explain to a normal clinician in under half an hour is out* - is a good candidate design principle for `oct` itself.
+For a known cohort, a fixed list can reproduce membership if the terminology editions and every dependency are also fixed. A mutable child list changes the result. A list alone cannot supply logical definitions, postcoordination or reasoning. Test independently whether lists meet the needs of each use case.
 
 ## The strategic fork
 
 The GPS development creates two possible futures for `oct`, and they differ mainly in **who owns the namespace**:
 
 - **Independent path** (status quo): `oct` mints its own identifiers (`standard.md` §1) and remains a fully open, CC-BY namespace with no dependency on SNOMED International's permission or governance.
-- **Convergence path**: an official SNOMED project uses GPS as the namespace. `oct`'s own identifier scheme becomes redundant *for that project*, but everything else `oct` is building - the codelist/ontology-layer model, registry design, provenance discipline, tooling - is exactly what such a project needs.
+- **Convergence path**: a sanctioned project could use SNOMED CT identifiers and separately licensed national content. Obtain written terms for creating concepts, turnaround, extensions, translation, distribution across jurisdictions, offline use, successor organisations and continued resolution of existing OCT identifiers before changing course.
 
 ### Governance context: why SNOMED moves slowly
 
@@ -37,15 +40,15 @@ The most encouraging analogy: **FHIR emerged from within HL7** as a new lightwei
 
 Cautions on the convergence path, so enthusiasm doesn't obscure them:
 
-- **GPS is CC BY-ND, not CC BY-NC** (this is occasionally misremembered). ND means the community cannot extend the namespace independently; every new concept requires SNOMED International (or an officially sanctioned project) to mint it. That is a governance dependency `oct`'s independent namespace deliberately avoids.
-- An official SNOMED project is subject to SNOMED governance, priorities, and institutional pace. The GPS/IPS history (see the openwashing analysis in the linked page) suggests internal tension between openness and licensing revenue; a convergence project could stall or be constrained by that tension.
-- GPS is US English only, with one term per concept. `oct`'s multilingual descriptions remain a differentiator on either path.
+- A GPS download gives the recipient no authority to issue new SNOMED CT identifiers. An authorised extension has its own arrangements.
+- An official project would depend on SNOMED governance and priorities. The earlier [GPS and IPS analysis](https://pacharanero.github.io/sct/gps-ips/) gives background. Check current package terms before relying on any earlier account.
+- GPS supplies two English text fields per concept. Test UK usage and bilingual review independently.
 
 ## The hedge: invest in the namespace-agnostic parts
 
 The correct response to the fork is not to pick a side now but to notice which `oct` work retains full value in **both** futures:
 
-1. **The codelist format** - a specified, versioned, nestable codelist artefact (codelists that contain codelists) that references identifiers from *any* stable namespace (`oct` ids, SCTIDs via GPS, or both). A `.codelist` spec already exists in embryonic form in the `sct` project; `oct` should converge on one format rather than fork two.
+1. **The [codelist format](codelists.md)** - an offline subset shared with `sct` and a proposed extension for qualified references. Publishing any particular list needs a separate rights check.
 2. **The registry and package-manager model** - publisher accounts, versioned releases, declarative resolvable dependency manifests, and crowdsourced quality signals (downloads, citations, maintainer count, last-updated). This is the genuinely novel piece from the conversation and is entirely namespace-agnostic.
 3. **Provenance discipline** (`R5`, `populating-the-initial-release.md`) - required per-artefact provenance applies identically to codelists as to concepts, and is what makes a registry trustworthy rather than merely popular.
 4. **Tooling** (`R2`, `R11`) - validate/build/find over concepts and codelists, regardless of whose identifiers appear inside.
@@ -54,5 +57,6 @@ Work that is namespace-*specific* (identifier length/checksum decisions, `Q-ID-*
 
 ## What `oct` must not do
 
-- Do not ingest GPS content into `oct`'s own terms: CC BY-ND prohibits derivatives, and `populating-the-initial-release.md` already excludes SNOMED CT as an adoption source. Mapping *to* SCTIDs, or building codelists that *reference* SCTIDs, is different from copying content and is fine.
+- Keep SNOMED CT and GPS out of [authoring](populating-the-initial-release.md), including prompts, candidate selection and gap lists. The GPS technical guide supports identifier exchange, lookup and display. It directs users to the full licensed release for semantic analysis, hierarchy-based selection and reasoning.
+- Do not assume that an identifier-only map or list may be published. The [Affiliate Licence, Appendix A and sections 2 to 4](https://www.nlm.nih.gov/research/umls/knowledge_sources/metathesaurus/release/license_agreement_snomed.html) addresses cross-maps, subsets and extensions. Check [UK National Release terms](https://isd.digital.nhs.uk/trud/users/guest/filters/0/categories/26/items/101/licences), both endpoints, intended use and territories. Obtain written clearance before distributing a bridge. Keep any authorised map separate, with versions, direction, uncertainty and review history.
 - Do not present `oct` to SNOMED as a competitor. The framing that worked in the conversation is the Mike Mulligan/Mary Anne one: reverent of the existing technology, taking it with us, not "move fast and break stuff".

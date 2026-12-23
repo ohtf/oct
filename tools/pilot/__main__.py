@@ -8,7 +8,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from . import dispensing, gaps, releases, review, sources, translations, triage, usage
+from . import dispensing, gaps, gps, releases, review, sources, translations, triage, usage
 
 
 def fetch(args: argparse.Namespace) -> dict:
@@ -91,6 +91,9 @@ def main() -> None:
     compare.add_argument("target", type=Path)
     compare.add_argument("--cut", type=int, default=20000)
     compare.set_defaults(run=gp)
+    lookup = commands.add_parser("gps", help="Count exact GP identifiers present in the January 2026 GPS")
+    lookup.add_argument("file", type=Path, help="Unchanged GPS text file obtained separately")
+    lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))
     screen = commands.add_parser("overlap", help="Measure aggregate GP wording overlap")
     screen.set_defaults(run=overlap)
     drugs = commands.add_parser("dispensing", help="Measure aggregate NHSBSA catalogue links")

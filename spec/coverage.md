@@ -45,6 +45,32 @@ Compare the reported SHA-256 values before comparing counts. The inputs on 22 De
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). See [NHS England terms, section 8](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions). Third-party rights remain separate.
 
+## Exact identifier lookup in GPS
+
+Can the free [Global Patient Set](https://www.snomed.org/gps) display the identifiers in the GP files? The January 2026 release contained 378,553 active and 51,121 inactive identifiers. An exact lookup found 149,798 of 174,909 distinct 2025-26 GP identifiers (85.64%). Together they accounted for **46.045% of estimated additions** (46.040% to 46.051% under the same suppression and rounding assumptions). The previous year's figure against this same snapshot was 46.168%.
+
+| Status in January 2026 GPS | Distinct GP identifiers, 2025-26 | Estimated additions | Share |
+| --- | ---: | ---: | ---: |
+| Active | 138,338 | 2,756,080,650 | 42.088% |
+| Inactive | 11,460 | 259,145,437.5 | 3.957% |
+| Absent | 25,111 | 3,533,179,797.5 | 53.955% |
+
+The two editions and dates differ. GPS activity is the state in that file, irrespective of activity in the UK at the time of use. Absence says nothing about the availability of a differently coded equivalent meaning. Among GP additions with the indicated suffix, the shares with any GPS entry were 97.261% for `disorder`, 74.732% for `finding`, 43.094% for `procedure` and 30.280% for `observable entity`. These are exact lookups using the groups already in the NHS file. No relationships were inferred.
+
+Of the 25,111 missing identifiers, 24,788 had [partition `10`](https://docs.snomed.org/snomed-ct-specifications/snomed-ct-release-file-specification/snomed-ct-identifiers/6.5-partition-identifier), indicating extension origin. They accounted for 99.99% of the missing volume. A further 9,153 extension-origin identifiers **were** present. Use file membership for the comparison. The partition alone cannot identify the issuing country, current edition or activity.
+
+### Reproduce with a separately obtained package
+
+Read the [licensing and scope notes](snomed-convergence.md). Obtain the [production package](https://forums.snomed.org/t/2026-snomed-ct-global-patient-set-gps-production-release/1064) directly from SNOMED International. Keep its contents and notices outside the checkout. With the GP files above, pass the original, extracted tab-separated file:
+
+```bash
+python -m tools.pilot gps /path/to/SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.txt
+```
+
+The command checks SHA-256 `1455ba7d8ca93fd3df15d58cee225dd1a262cd358ac70c7d322e56b195aae909`, requires one row per identifier and retains only identifier and status for comparison. It never downloads GPS. It returns only aggregates. Never direct unmatched identifiers or comparator descriptions into the authoring queue.
+
+Global Patient Set © 2026 International Health Terminology Standards Development Organisation (SNOMED International), [CC BY-ND 4.0](https://creativecommons.org/licenses/by-nd/4.0/). SNOMED CT® was originally created by the College of American Pathologists. This comparison used the unmodified January 2026 file and does not distribute the data.
+
 ## Test of clinical usefulness
 
 Build a separate set of fictional tasks written by clinicians independently of both vocabularies. Agree required distinctions, allowable structured fields, acceptable abstentions and severity before testing. Hold out authors, sites, task families and time periods. Include uncommon, safety-critical work even if it has little weight in recording statistics.

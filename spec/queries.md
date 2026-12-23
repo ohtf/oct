@@ -17,7 +17,7 @@ The [R10 recommendation](namespace-decisions.md#r10-six-characters-and-a-mandato
 
 ## Concept representation (`Q-REPR-*`)
 
-The [experimental profile](standard.md#3-concept-representation) tests separate language files, a shared provenance record and a permanent log. Review homonyms, language tags, evidence for translations and the [20,000-concept scale test](namespace-decisions.md#scale-test) before adopting the profile.
+The [experimental profile](standard.md#3-concept-representation) tests separate language files, a shared provenance record and a permanent log. Review homonyms, language tags, evidence for translations, the [20,000-concept scale test](namespace-decisions.md#scale-test) and the [storage and merge comparison](namespace-decisions.md#one-file-or-several) before adopting the profile.
 
 - **Q-REPR-1** - One file per locale (current: `terms/<locale>/<id>.oct`) or one file per concept holding all locales? The current layout implies the same identifier is duplicated across locale directories; reconcile with NS001/NS003.
 - **Q-REPR-2** - What is the internal `.oct` file format? Fields for descriptions, active/inactive status, and provenance.

@@ -15,7 +15,7 @@ Recommendation for R9 and R10: keep [experimental profile 1](standard.md#3-conce
 | Q-REPR-2 | Keep first-line preference, ordered alternatives and one activity flag in the shared JSON record. | A changed line or order needs matching credits. A claimed synonym, changed preferred description, withdrawal or new translation needs human review. Never infer equivalence from the duplicate check. |
 | Q-REPR-3 | Keep the append-only log as the assignment record. Use the register for provenance and version control for changes. | Validate the previous log as a prefix on integration. Keep inactive records addressable. Archive every published snapshot with its log and evidence. Restore missing history before assigning anything. |
 
-A single file for all languages reduces file count but makes each language edit touch the same document. Check the cost of this alternative again before a large multilingual expansion. Discuss legitimate homonyms, case-sensitive units, language registration, changes to authorship evidence and whether independent review needs its own record before adopting a permanent format.
+Keep the current layout for the pilot so reviewers can inspect one language as plain text with the existing tools. Use indented JSON for human edits to the shared register. Revisit the file count and ask translators to compare both workflows before a multilingual expansion. Discuss legitimate homonyms, case-sensitive units, language registration and whether independent review needs its own record before adopting a permanent format.
 
 ### Scale test
 
@@ -32,6 +32,44 @@ This supports batch checks at pilot scale. For repeated queries use one validate
 s/build --release
 python3.13 -m tools.namespace_benchmark --binary ./target/release/oct
 ```
+
+### One file or several?
+
+At nine languages a single JSON file per concept cut the file count by 90% and the Git pack by 30%. **Both layouts had the same 15 conflicts in 65 pairs of edits.** Formatting the JSON as one line caused a conflict in every pair. This experiment supports keeping human-edited JSON readable. It gives no evidence that separate language files alone prevent conflicts.
+
+The [experiment](../tools/compare_layouts.py) used a new fixture with 20,000 identifiers. Each language had a preferred and alternative description, with a separate origin for the alternative. The examples include a decomposed accent, internal non-breaking spaces, a joiner, non-Latin scripts, reversed credit order and 1,539 inactive concepts. The alternative layout puts `descriptions`, `active`, `origin` and `credits` in `concepts/<identifier>.json`. Both keep the same creation log. Only profile 1 is supported by the reference tool.
+
+| Languages | Layout | Files | Payload bytes | Git index bytes | Git pack bytes |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 1 | Separate | 40,001 | 13,419,317 | 3,360,214 | 5,009,330 |
+| 1 | Joined | 20,001 | 14,679,317 | 1,760,178 | 4,316,735 |
+| 9 | Separate | 200,001 | 88,421,557 | 16,320,479 | 29,565,317 |
+| 9 | Joined | 20,001 | 95,741,557 | 1,760,178 | 20,827,116 |
+
+Each fixture uses two-space indents in JSON. With nine languages the joined layout adds 8.28% to the uncompressed payload. Git 2.56.1 on Linux packed one tree per layout at compression 6, window 10, depth 50, one thread. The index is the checkout index, version 2. The figures exclude history, filesystem overhead and the pack index. Actual text, source evidence, file paths, Git versions and packing settings will affect these results.
+
+The tool restores both joined fixtures to profile 1 and checks every restored file against the original. The creation log uses CRLF with no final newline. The description files use LF with a final newline. The restored log and full JSON builds were byte-identical in each comparison. This does not promise preservation of arbitrary line endings or JSON formatting in other inputs. The reference tool rejected the joined layout with no partial output.
+
+**Parallel edits.** Start with five languages on one concept and four possible additions. Change one thing on each side, including the credit hash for any changed text. Use `git merge-file` on files changed on both sides. Different additions at the same path conflict. Compare each clean result byte for byte with the intended combination of the two changes. A separate `git merge-tree` check on disposable commits reproduced all 260 results.
+
+| Edit pair | Pairs | Conflicts per indented layout |
+| --- | ---: | ---: |
+| Different languages: both change preferred, both append or both edit a credit | 30 | 0 |
+| Two different new languages | 6 | 1 |
+| Adjacent preferred and alternative in the same language | 5 | 5 |
+| Preferred wording and withdrawal or a change to the shared origin | 10 | 0 |
+| Alternative wording and the evidence for that same position | 5 | 0 |
+| Incompatible changes to the same line or two versions of the same new language | 9 | 9 |
+
+The 50 clean results per indented layout all matched the expected bytes. The five simultaneous changes to an alternative and its evidence could silently attribute a new description to a source that supplied different wording. The [test](../tests/test_layouts.py) confirms that the combined credit hash validates and [revision comparison](../tools/README.md#reviewing-a-revision) flags both changes. Require review of the integrated revision, including translations, origin and activity. Conflict counts from this fixed set cannot predict real editing rates.
+
+```bash
+python3.13 -m tools.compare_layouts
+s/build --release
+python3.13 -m tools.compare_layouts --binary ./target/release/oct --git-storage
+```
+
+The first command runs just the edit comparison. The second experiment makes temporary trees and Git indexes. Allow space for over 420,000 files plus loose Git objects, or try `--count 20`. The tool takes no existing namespace as input and makes no assignments.
 
 ## R10: six characters and a mandatory uniqueness check
 

@@ -29,6 +29,12 @@ def redraws(capacity: int, count: int) -> dict:
     }
 
 
+def synthetic_id(number: int) -> str:
+    # Odd stride permutes the power-of-two space so file order differs from log order.
+    value = number * 1_000_003
+    return "".join(ALPHABET[value >> shift & 31] for shift in range(25, -1, -5))
+
+
 def populate(root: Path, count: int, languages: tuple[str, ...]) -> int:
     """Make fixture files only in a new directory. Count payload bytes before filesystem overhead."""
     root.mkdir()
@@ -38,9 +44,7 @@ def populate(root: Path, count: int, languages: tuple[str, ...]) -> int:
     payload = 0
     with (root / "terms").open("xb") as log:
         for number in range(count):
-            # Odd stride permutes the power-of-two space so file order differs from log order.
-            value = number * 1_000_003
-            key = "".join(ALPHABET[value >> shift & 31] for shift in range(25, -1, -5))
+            key = synthetic_id(number)
             payload += log.write(f"2026-01-01T00:00:00Z {key}\n".encode())
             credits = []
             for language in languages:

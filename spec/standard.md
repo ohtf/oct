@@ -45,7 +45,7 @@ This keeps the guarantee `oct` most needs to make (permanent, stable identifiers
 
 ### Identity and descriptions
 
-One assignment in the creation log defines one concept. Each description file refers to that assignment by its filename. Translations share the identifier and the provenance record. Keeping text in separate directories lets translators work without changing other languages. Storing the activity flag once prevents conflicting states between languages. A single-file alternative would simplify whole-concept edits but put translations, credits and activity in one merge conflict. The JSON build supplies that joined view for testing.
+One assignment in the creation log defines one concept. Each description file refers to that assignment by its filename. Translations share the identifier and the provenance record. Keeping text in separate directories lets translators work without changing other languages. Storing the activity flag once prevents conflicting states between languages. The JSON build supplies a joined view for testing. In the [file layout experiment](namespace-decisions.md#one-file-or-several), both layouts gave the same number of merge conflicts. Review the final integrated wording and credits even after a clean merge.
 
 ```text
 terms/

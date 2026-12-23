@@ -59,6 +59,48 @@ class ContributionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "R12"):
                 check(self.path, "HEAD^", "HEAD", "HEAD")
 
+    def test_a_later_deletion_does_not_remove_an_incoming_contribution(self):
+        path = "terms/en-GB/aaaaaa.oct"
+        self.change(path, "synthetic", "-s", "-m", "temporary")
+        git(self.path, "rm", "-q", path)
+        git(self.path, "commit", "-q", "-s", "-m", "remove")
+        self.assertEqual(git(self.path, "diff", "main", "HEAD"), "")
+        with self.assertRaisesRegex(ValueError, "R12"):
+            check(self.path, "main", "HEAD", "HEAD")
+
+    def test_original_evidence_must_survive_unchanged(self):
+        path = "terms/provenance/aaaaaa.json"
+        self.change(path, "first", "-s", "-m", "evidence")
+        self.change(path, "revised", "-s", "-m", "replace")
+        with self.assertRaisesRegex(ValueError, "R12"):
+            check(self.path, "main", "HEAD", "HEAD")
+        with self.assertRaisesRegex(ValueError, "R12"):
+            check(self.path, "main", "HEAD^", "HEAD")
+        with self.assertRaisesRegex(ValueError, "R12"):
+            check(self.path, "main", "HEAD^", "main")
+
+    def test_a_merged_side_branch_keeps_its_history(self):
+        git(self.path, "checkout", "-q", "-b", "side")
+        self.change("terms/terms", "temporary", "-s", "-m", "temporary")
+        self.change("terms/terms", "baseline", "-s", "-m", "restore")
+        git(self.path, "checkout", "-q", "proposal")
+        self.change("README.md", "outside", "-s", "-m", "code")
+        git(self.path, "merge", "-q", "--no-ff", "-s", "ort", "--signoff", "-m", "merge", "side")
+        with self.assertRaisesRegex(ValueError, "R12"):
+            check(self.path, "main", "HEAD", "HEAD")
+
+    def test_only_ordinary_files_in_the_register(self):
+        link = self.path / "terms/provenance/aaaaaa.json"
+        link.parent.mkdir()
+        link.symlink_to("../terms")
+        git(self.path, "add", "terms")
+        git(self.path, "commit", "-q", "-s", "-m", "link")
+        with self.assertRaisesRegex(ValueError, "R12"):
+            check(self.path, "main", "HEAD", "HEAD")
+        self.change("terms/provenance/nested/aaaaaa.json", "{}", "-s", "-m", "nested")
+        with self.assertRaisesRegex(ValueError, "R12"):
+            check(self.path, "HEAD^", "HEAD", "HEAD")
+
     def test_valid_language_files_are_visible_to_git(self):
         (self.path / ".gitignore").write_bytes((Path(__file__).parents[1] / ".gitignore").read_bytes())
         tags = ("lib", "env", "var", "en", "en-GB")

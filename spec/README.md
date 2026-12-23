@@ -35,6 +35,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 29. [source-history.md](source-history.md) - changes between releases, editor annotations, conflicting identifiers and historical licences in SYMP, DOID and OBI.
 30. [mesh.md](mesh.md) - what ten English MeSH editions add to the spelling comparisons and which frequent matches lose uniqueness.
 31. [publication.md](publication.md) - how to check permissions, notices, denominators and what a reader could infer from several reports together.
+32. [clean-room.md](clean-room.md) - how to document independent selection, isolate each writer's commission and reconcile signed returns before review.
 
 ## How this folder relates to the rest of the repo
 

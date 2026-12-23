@@ -8,7 +8,7 @@ from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from . import authoring, evidence, forms, gaps, releases, review, sources, triage
+from . import authoring, clean_room, evidence, forms, gaps, releases, review, sources, triage
 
 MAX_BATCHES = 100
 MAX_PAIRS = 10_000
@@ -21,14 +21,15 @@ HOLDS = {"authorship", "rights", "independence", "scope", "meaning", "safety", "
 SCOPE = "Private checks of completed original work. No approval, equivalence map, adoption or assignment."
 
 
-def read_batches(directory: Path, pins: list[tuple[str, str]], snapshot: dict) -> list[authoring.Batch]:
+def read_batches(directory: Path, pins: list[tuple[str, str]], snapshot: dict,
+                 receipts: dict[str, authoring.Receipt]) -> list[authoring.Batch]:
     if not 1 <= len(pins) <= MAX_BATCHES or len({name for name, _ in pins}) != len(pins):
         raise ValueError("use 1 to 100 distinct batches with independently retained fingerprints")
     batches = []
     for name, checksum in sorted(pins):
         forms.check_digest(checksum)
         folder = releases.private_folder(directory, name, create=False)
-        batch = authoring.read_batch(folder, snapshot=snapshot, expect=checksum)
+        batch = authoring.read_batch(folder, snapshot=snapshot, expect=checksum, receipt=receipts.get(name))
         if batch.report["panel_awaiting"]:
             raise ValueError("finish both panel reviews and any adjudication before comparing batches")
         batches.append(batch)
@@ -113,8 +114,9 @@ def check_response(row: dict, earliest: date, docs: evidence.Archive) -> tuple[d
 
 
 def assess(folder: Path, assignments: dict, batches: list[authoring.Batch], docs: evidence.Archive,
-           earliest: date) -> tuple[dict, dict, dict]:
+           earliest: date, unavailable: set[str]) -> tuple[dict, dict, dict]:
     busy = {writer.person for batch in batches for _, writer in batch.authors.values()}
+    busy.update(unavailable)
     busy.update(row["person"] for batch in batches for row in batch.responses)
     decisions = defaultdict(dict)
     latest = {}
@@ -197,15 +199,27 @@ def routing(batches: list[authoring.Batch], pairs: list[dict], states: dict) -> 
 
 
 def run(directory: Path, action: str, name: str, pins: list[tuple[str, str]], archive: Path, prepared: str, *,
-        include_pools: bool = False, route: str | None = None, expect: str | None = None) -> dict:
+        include_pools: bool = False, route: str | None = None, expect: str | None = None,
+        rooms: list[tuple[str, str, str, str]] | None = None, round_sha256: str | None = None) -> dict:
     if action not in {"prepare", "check"} or (action == "prepare" and (route is not None or expect is not None)):
         raise ValueError("use --route and --expect only with check")
     start = evidence.day(prepared)
     if include_pools and any(start < evidence.day(sources.release_date(s)) for s in sources.ALL_SOURCES):
         raise ValueError("review predates a candidate release")
+    names = [n for n, _ in pins]
+    records = clean_room.replay(directory, archive, rooms, names) if rooms is not None else []
+    joint = clean_room.round_manifest(rooms, names) if records else None
+    if len(records) > 1 and round_sha256 is None:
+        raise ValueError("supply --round from clean-room ready for a joint review")
+    if round_sha256 is not None and (not joint or evidence.digest(evidence.encode(joint)) != round_sha256):
+        raise ValueError("commission round differs from the retained fingerprint")
+    unavailable = {p for record in records for p in record.issue.plan.people}
+    receipts = {n: record.receipt(n) for record in records for n in record.batches}
     snapshot = gaps.load_snapshot("en-GB")
-    batches = read_batches(directory, pins, snapshot)
+    batches = read_batches(directory, pins, snapshot, receipts)
     docs, latest = authoring.archived(batches, archive)
+    for record in records:
+        docs.used.update(record.issue.plan.docs.used)
     if start < latest:
         raise ValueError("review predates the completed batches")
     source_info, rows = catalogue(directory) if include_pools else (None, [])
@@ -217,6 +231,8 @@ def run(directory: Path, action: str, name: str, pins: list[tuple[str, str]], ar
         "batches": [{"name": b.name, "inputs_sha256": b.inputs.sha256, "brief_sha256": b.brief} for b in batches],
         "candidate_pools": source_info, "latest_record": latest.isoformat(), "evidence": work, "pairs": pairs,
     }
+    if joint:
+        doc["commissions"] = joint["commissions"]
     raw = evidence.encode(doc)
     checksum = evidence.digest(raw)
     pair_keys = [p["item"] for p in pairs]
@@ -224,18 +240,21 @@ def run(directory: Path, action: str, name: str, pins: list[tuple[str, str]], ar
                           for item in (work if role == "evidence" else pair_keys)] for role in ROLES}
     summary = {
         "scope": SCOPE, "batches": len(batches), "commissioned": sum(len(b.authors) for b in batches),
+        "commissions_checked": len(records),
         "submitted": sum(len(b.descriptions) for b in batches), "original_documents": len(docs.documents),
         "evidence_checks": Counter(k.partition(":")[0] for k in work),
         "candidate_rows_compared": len(rows), "pairs": len(pairs),
         "pairs_by_kind": Counter(p["kind"] for p in pairs), "pairs_by_match": Counter(p["match"] for p in pairs),
     }
+    if records:
+        summary["commission_person_hours"] = sum(r.report["additional_person_hours"] for r in records)
     if action == "check":
         folder = releases.private_folder(directory, name, create=False)
         inputs = forms.Frozen(folder, [folder / "manifest.json", *(folder / (r + ".tsv") for r in ROLES)], expect)
         if inputs.checksums["manifest.json"] != checksum:
             raise ValueError("original batches, sources or review manifest changed")
         docs.used.update(inputs.checksums.values())
-        result, states, awaiting = assess(folder, assignments, batches, docs, start)
+        result, states, awaiting = assess(folder, assignments, batches, docs, start, unavailable)
         statuses = routing(batches, pairs, states)
         summary.update(result, inputs_sha256=inputs.sha256, draft_states=Counter(s["state"] for s in statuses))
 
@@ -243,6 +262,8 @@ def run(directory: Path, action: str, name: str, pins: list[tuple[str, str]], ar
     if include_pools:
         for asset in (*releases.CANDIDATES, *releases.INVESTIGATIONS):
             asset.checked(directory)
+    for record in records:
+        record.check()
     if action == "prepare":
         folder = releases.private_folder(directory, name, create=True)
         with (folder / "manifest.json").open("xb") as stream:
@@ -267,10 +288,15 @@ def register(commands) -> None:
     cmd.add_argument("--batch", nargs=2, action="append", required=True, metavar=("BATCH", "SHA256"),
                      help="Original authoring batch and retained archive-check fingerprint; repeat for each batch")
     cmd.add_argument("--archive", type=Path, required=True, help="Private directory of digest-named records")
+    mode = cmd.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--room", nargs=4, action="append", metavar=("ROOM", "ISSUE", "INPUTS", "AUDIT"),
+                       help="Replay a signed commission, repeating to cover all batches exactly once")
+    mode.add_argument("--unregistered-fixture", action="store_true", help="Rehearse the legacy standalone forms")
+    cmd.add_argument("--round", help="Retained round_sha256 from clean-room ready, required for multiple commissions")
     cmd.add_argument("--prepared", required=True, help="Actual preparation date of this round, YYYY-MM-DD")
     cmd.add_argument("--include-pools", action="store_true", help="Also compare both complete open candidate pools")
     cmd.add_argument("--route", help="Save private statuses in a new directory under this review")
     cmd.add_argument("--expect", help="Independently retained inputs_sha256 from a previous check")
     cmd.set_defaults(run=lambda args: run(releases.workspace(), args.action, args.name, args.batch,
                                           args.archive.expanduser(), args.prepared, include_pools=args.include_pools,
-                                          route=args.route, expect=args.expect))
+                                           route=args.route, expect=args.expect, rooms=args.room, round_sha256=args.round))

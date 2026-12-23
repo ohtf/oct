@@ -9,6 +9,8 @@ Use this private R1 pilot to measure how long clinicians need to write and revie
 
 **No patient data, generated clinical content, comparator material or copied descriptions.** Keep authors separate from the adopted-content reviews and the [clinical evaluation](clinical-pilot.md). Do not give them ranked lists, missing entries, study tasks or outputs from either system. Commission original work from professional knowledge of the intended setting. If a contribution relies on another work, stop and assess it separately under the [adoption rules](populating-the-initial-release.md).
 
+Use the [clean-room rehearsal](clean-room.md) for evidence about independent selection and writing. Register the blank batches before filling them. The standalone commands below illustrate the forms with `--unregistered-fixture`. They cannot reconstruct an earlier commission. For registered batches every `freeze`, `check` and `draft-review` requires [the archive and retained commission references](clean-room.md#freeze-before-comparisons) instead. Use only disposable non-clinical material while the process awaits agreement.
+
 ## Prepare a batch
 
 The [tool](../tools/pilot/authoring.py) creates blank forms and files under `.private/pilot/`. The custodian needs the [installed bindings](../tools/README.md#python-313) to freeze and check a batch. No other source downloads are needed. Use a controlled workspace with agreed access, retention and escalation arrangements. Git exclusions do not provide that protection.
@@ -37,10 +39,10 @@ Use a new directory for each batch of 1 to 500 slots. A first trial could alloca
 ## Check independent reviews
 
 ```bash
-python -m tools.pilot authoring freeze authoring-2026
+python -m tools.pilot authoring freeze authoring-2026 --unregistered-fixture
 # After collecting reviews:
-python -m tools.pilot authoring check authoring-2026
-python -m tools.pilot authoring check authoring-2026 --route round-1
+python -m tools.pilot authoring check authoring-2026 --unregistered-fixture
+python -m tools.pilot authoring check authoring-2026 --unregistered-fixture --route round-1
 ```
 
 `freeze` verifies the draft hashes and records checksums of the complete input and the validated OCT snapshot. `panel/manifest.json` includes each first line's digest and possible matches by spelling or reordered words in this batch and in OCT `en-GB`, including inactive concepts. The comparisons start after writing. No adopted-content pool, task file or comparator is consulted. Keep the manifest private. A hash cannot anonymise a short description.
@@ -69,11 +71,13 @@ Keep the records together in a controlled archive separate from the working file
 Use actual dates in `YYYY-MM-DD` form. All work, including withdrawals, must be on or after the date of the brief. Panel decisions must be on or after the last slot was accounted for. Adjudication must follow both assessments. Dates can coincide. Verify the order within a day independently.
 
 ```bash
-python -m tools.pilot authoring check authoring-2026 --archive /path/to/archive
-python -m tools.pilot authoring check authoring-2026 --archive /path/to/archive --expect "$SAVED_SHA256"
+python -m tools.pilot authoring check authoring-2026 --unregistered-fixture --archive /path/to/archive
+python -m tools.pilot authoring check authoring-2026 --unregistered-fixture --archive /path/to/archive --expect "$SAVED_SHA256"
 ```
 
 `--archive` checks the brief even if every slot was withdrawn. It requires distinct records for each submission and returned assessment. The [tests](../tests/test_draft_evidence.py) use disposable non-clinical examples. `archived_documents` counts the records read. `inputs_sha256` covers `brief.tsv`, `authors.tsv`, each draft file in slot order, `panel/manifest.json`, then the forms in `panel/` in reviewer A, reviewer B and adjudicator order. It hashes the concatenated UTF-8 lines `relative-path:sha256` with LF, using paths from the batch directory. Those inputs contain the document digests. The check rereads the documents, batch and OCT snapshot before reporting. Keep the fingerprint independently and use `--expect` with the archive to replay that exact round, including timing and blank responses. Preserve every earlier hold and the evidence used to resolve it.
+
+For a registered batch the fingerprint also includes `commission.json` after the draft files. The panel manifest binds the audit digest to that original work. `commission_checked` indicates whether the tool replayed the issue, returns and audit. Count the additional commissioning hours separately. A hold on a commission stops the subsequent checks too.
 
 ## Compare completed batches
 
@@ -81,9 +85,9 @@ An unflagged proposal in one batch can duplicate a draft in another. Once **all 
 
 ```bash
 prepared=$(date +%F)
-python -m tools.pilot draft-review prepare round-1 --archive /path/to/archive --prepared "$prepared" \
+python -m tools.pilot draft-review prepare round-1 --unregistered-fixture --archive /path/to/archive --prepared "$prepared" \
   --batch first "$FIRST_SHA256" --batch second "$SECOND_SHA256"
-python -m tools.pilot draft-review check round-1 --archive /path/to/archive --prepared "$prepared" \
+python -m tools.pilot draft-review check round-1 --unregistered-fixture --archive /path/to/archive --prepared "$prepared" \
   --batch first "$FIRST_SHA256" --batch second "$SECOND_SHA256" --route status-1
 ```
 

@@ -29,6 +29,7 @@ The [experimental profile](standard.md#3-concept-representation) tests separate 
 - **Q-POP-2** - The reference tool requires and tests adopted or crowdsourced provenance for every concept (R5). Should the final standard adopt these fields and licence checks? What evidence suffices for [attestations covering whole releases](pilot.md#check-authorship-and-rights-against-the-sample)?
 - **Q-POP-3** - Where CTV3 is adopted, is that acknowledged as an "adopt" path distinct from the clean-room crowdsourced content, so the clean-room claim remains precise?
 - **Q-POP-4** - Should the [provenance register](standard.md#provenance-register) admit documented public-domain material such as the [NLM-created RxNorm names](https://www.nlm.nih.gov/research/umls/rxnorm/docs/termsofservice.html)? Agree what to record for the jurisdiction, rights basis, attribution, currency and upstream exceptions. The provisional list excludes this case. Human authorship and clinical suitability need separate evidence.
+- **Q-POP-5** - Will OHTF require the [proposed clean-room record](clean-room.md) for original work? Agree the boundary, prior exposure and recusal criteria, independent roles, signatures, storage, access monitoring, retention and response to a suspected breach. Define what claim the evidence can support.
 
 ## Licensing and governance (`Q-GOV-*`)
 

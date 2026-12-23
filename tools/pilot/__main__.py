@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    alternatives, authoring, centres, check_time, community, dispensing, draft_review, emergency, emergency_wording,
+    alternatives, authoring, centres, check_time, clean_room, community, dispensing, draft_review, emergency, emergency_wording,
     etos, evidence, gaps, gps,
     history, history_supply, hospital, investigations_history, laboratories, maintenance, measurements, medicines,
     mental, mesh_wording, mix, obo_history, planning,
@@ -96,6 +96,7 @@ def main() -> None:
     source_history.register(commands)
     reconcile.register(commands)
     authoring.register(commands)
+    clean_room.register(commands)
     draft_review.register(commands)
     download = commands.add_parser("fetch", help="Verify separately obtained Orphanet packs, fetch other pinned inputs")
     download.add_argument("group", choices=releases.GROUPS)

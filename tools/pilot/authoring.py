@@ -26,6 +26,16 @@ SCOPE = "Private original drafts only. No rights clearance, clinical approval or
 
 
 @dataclass
+class Receipt:
+    """One batch within an independently pinned and audited commission."""
+
+    inputs: forms.Frozen
+    audit_sha256: str
+    reviewed: date
+    unavailable: set[str]
+
+
+@dataclass
 class Batch:
     """Private originals and their panel. Only the aggregate report may go to stdout."""
 
@@ -38,6 +48,7 @@ class Batch:
     statuses: list[dict]
     inputs: forms.Frozen
     report: dict
+    receipt: Receipt | None
 
     def check(self) -> None:
         expected = {r["draft"] + ".txt" for r, _ in self.authors.values()}
@@ -47,6 +58,7 @@ class Batch:
         text = releases.private_folder(folder, "text", create=False)
         if {p.name for p in text.iterdir()} != expected:
             raise ValueError("missing or unexpected draft files")
+        check_registration(folder, self.receipt)
         self.inputs.check()
 
 
@@ -90,6 +102,12 @@ def description(path: Path, row: dict) -> str | None:
     return sources.checked_text(lines[0])
 
 
+def check_registration(folder: Path, receipt: Receipt | None) -> None:
+    marker = folder / "commission.json"
+    if (marker.exists() or marker.is_symlink()) != (receipt is not None):
+        raise ValueError("registered batches require the audited commission with --room and --archive")
+
+
 def intake(folder: Path) -> tuple[str, dict, dict, forms.Frozen]:
     original = releases.digest(releases.regular(folder / "brief.tsv"))
     brief, = forms.read(folder / "brief.tsv", BRIEF)
@@ -101,7 +119,11 @@ def intake(folder: Path) -> tuple[str, dict, dict, forms.Frozen]:
     paths = [text / (r["draft"] + ".txt") for r in expected]
     if set(text.iterdir()) != set(paths):
         raise ValueError("missing or unexpected draft files")
-    inputs = forms.Frozen(folder, [folder / "brief.tsv", folder / "authors.tsv", *paths])
+    files = [folder / "brief.tsv", folder / "authors.tsv", *paths]
+    marker = folder / "commission.json"
+    if marker.exists() or marker.is_symlink():
+        files.append(marker)
+    inputs = forms.Frozen(folder, files)
     if inputs.checksums["brief.tsv"] != original:
         raise ValueError("brief changed during intake")
     authors, descriptions = {}, {}
@@ -209,9 +231,15 @@ def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict]) -> tupl
     }, responses, statuses
 
 
-def read_batch(folder: Path, *, freeze: bool = False, snapshot: dict | None = None, expect: str | None = None) -> Batch:
+def read_batch(folder: Path, *, freeze: bool = False, snapshot: dict | None = None, expect: str | None = None,
+               receipt: Receipt | None = None) -> Batch:
+    check_registration(folder, receipt)
     brief, authors, descriptions, originals = intake(folder)
+    if receipt and (receipt.inputs.folder != folder or receipt.inputs.checksums != originals.checksums):
+        raise ValueError("panel work differs from the audited return")
     doc = manifest(folder, descriptions, originals, gaps.load_snapshot("en-GB") if snapshot is None else snapshot)
+    if receipt:
+        doc["audit_sha256"] = receipt.audit_sha256
     data = (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode()
     checksum = hashlib.sha256(data).hexdigest()
     fixed = {role: [{"draft": key, "role": role, "manifest_sha256": checksum}
@@ -231,6 +259,7 @@ def read_batch(folder: Path, *, freeze: bool = False, snapshot: dict | None = No
     result, responses, statuses = assess(panel, fixed, authors, doc["checks"])
     report = {
         "scope": SCOPE, "commissioned": len(authors), "submitted": len(descriptions),
+        "commission_checked": receipt is not None,
         "withdrawn": len(authors) - len(descriptions),
         "submitted_by_domain": Counter(authors[key][0]["domain"] for key in descriptions),
         "submitted_by_setting": Counter(authors[key][0]["setting"] for key in descriptions),
@@ -239,7 +268,15 @@ def read_batch(folder: Path, *, freeze: bool = False, snapshot: dict | None = No
         "with_possible_drafts": sum(bool(item["possible_drafts"]) for item in doc["checks"]),
         **result,
     }
-    return Batch(folder.name, brief, doc["snapshot_sha256"], authors, descriptions, responses, statuses, inputs, report)
+    return Batch(folder.name, brief, doc["snapshot_sha256"], authors, descriptions, responses, statuses,
+                 inputs, report, receipt)
+
+
+def original_record(docs: evidence.Archive, name: str, brief: str, row: dict) -> None:
+    docs.record(row["evidence_sha256"], (
+        "original", name, brief, row["draft"], "en-GB", row["person"], row["date"],
+        row["setting"], row["domain"], row["nation"], row["draft_sha256"], "CC-BY-4.0",
+    ))
 
 
 def archived(batches: list[Batch], archive: Path) -> tuple[evidence.Archive, date]:
@@ -247,12 +284,17 @@ def archived(batches: list[Batch], archive: Path) -> tuple[evidence.Archive, dat
     writers = {person.person for batch in batches for _, person in batch.authors.values()}
     if any(row["person"] in writers for batch in batches for row in batch.responses):
         raise ValueError("use separate writers and panel members across all batches")
+    receipts = [b.receipt for b in batches if b.receipt]
+    unavailable = {p for receipt in receipts for p in receipt.unavailable}
+    if any(row["person"] in unavailable for batch in batches for row in batch.responses):
+        raise ValueError("keep the original panel separate from commissioning and outside teams")
+    panel_after = max((r.reviewed for r in receipts), default=date.min)
     reserved = {v for batch in batches for v in batch.inputs.checksums.values()}
     reserved.update(evidence.digest(text.encode()) for batch in batches for text in batch.descriptions.values())
     reserved.update(a.sha256 for assets in releases.GROUPS.values() for a in assets)
     docs = evidence.Archive(archive, reserved)
     briefs = {}
-    latest = date.min
+    latest = panel_after
     for batch in batches:
         if batch.brief not in briefs:
             briefs[batch.brief] = docs.record(batch.brief, ("brief", "en-GB"), dated=True)
@@ -263,10 +305,7 @@ def archived(batches: list[Batch], archive: Path) -> tuple[evidence.Archive, dat
                 raise ValueError("work predates its original brief")
             written = max(written, stamp)
             if key in batch.descriptions:
-                docs.record(row["evidence_sha256"], (
-                    "original", batch.name, batch.brief, key, "en-GB", row["person"], row["date"],
-                    row["setting"], row["domain"], row["nation"], row["draft_sha256"], "CC-BY-4.0",
-                ))
+                original_record(docs, batch.name, batch.brief, row)
         latest = max(latest, written)
         # assess() returns the two reviewer files before the adjudicator file.
         first_reviews = {}
@@ -276,7 +315,7 @@ def archived(batches: list[Batch], archive: Path) -> tuple[evidence.Archive, dat
                 "panel", answer["manifest_sha256"], key, answer["role"], answer["person"],
                 answer["decision"], answer["reason"],
             ), dated=True)
-            if when < written or (answer["role"] == "adjudicator" and when < first_reviews[key]):
+            if when < max(written, panel_after) or (answer["role"] == "adjudicator" and when < first_reviews[key]):
                 raise ValueError("panel record predates the batch or the assessments in dispute")
             first_reviews[key] = max(first_reviews.get(key, written), when)
             latest = max(latest, when)
@@ -294,22 +333,34 @@ def recheck(batches: list[Batch], docs: evidence.Archive | None) -> None:
 
 
 def run(directory: Path, action: str, name: str, *, count: int | None = None, route: str | None = None,
-        archive: Path | None = None, expect: str | None = None) -> dict:
-    if (action != "check" and any(v is not None for v in (route, archive, expect))) or (
-            expect is not None and archive is None):
-        raise ValueError("use --route or --archive with check only; --expect requires --archive")
+        archive: Path | None = None, expect: str | None = None, room: tuple[str, str, str, str] | None = None) -> dict:
+    if action != "check" and (route is not None or expect is not None):
+        raise ValueError("use --route or --expect with check only")
+    if expect is not None and archive is None:
+        raise ValueError("use --expect with check only and supply --archive")
+    if room is not None and archive is None:
+        raise ValueError("--room requires --archive")
+    if archive is not None and not (action == "check" or (action == "freeze" and room is not None)):
+        raise ValueError("use --archive with check only unless freezing with --room")
     if action == "init" and count is not None:
         return initialise(directory, name, count)
     if action not in {"freeze", "check"} or count is not None:
         raise ValueError("use --count with init only")
     folder = releases.private_folder(directory, name, create=False)
-    batch = read_batch(folder, freeze=action == "freeze", expect=expect)
+    record = None
+    if room is not None:
+        from . import clean_room
+        record = clean_room.audited(directory, archive, room)
+    batch = read_batch(folder, freeze=action == "freeze", expect=expect,
+                       receipt=record.receipt(name) if record else None)
     report = batch.report
     docs = None
     if archive is not None:
         docs, _ = archived([batch], archive)
         report = {**report, "inputs_sha256": batch.inputs.sha256, "archived_documents": len(docs.documents)}
     recheck([batch], docs)
+    if record:
+        record.check()
     if route is not None:
         triage.route(folder / "panel", route, batch.inputs, batch.statuses)
     return report
@@ -322,10 +373,18 @@ def register(commands) -> None:
     cmd.add_argument("--count", type=int, help="Blank slots to create at init, 1 to 500")
     cmd.add_argument("--route", help="New private subdirectory under panel for individual statuses")
     cmd.add_argument("--archive", type=Path, help="Check the dated brief, writer and panel records in a private archive")
+    cmd.add_argument("--room", nargs=4, metavar=("ROOM", "ISSUE", "INPUTS", "AUDIT"),
+                      help="Required with --archive to freeze and check a registered commission")
+    cmd.add_argument("--unregistered-fixture", action="store_true",
+                     help="Explicitly rehearse the legacy forms without a commissioned batch")
     cmd.add_argument("--expect", help="Independently retained inputs_sha256 from a previous archive check")
     cmd.set_defaults(run=dispatch)
 
 
 def dispatch(args: argparse.Namespace) -> dict:
+    if args.unregistered_fixture and (args.action == "init" or args.room):
+        raise ValueError("--unregistered-fixture is only for standalone freeze and check without --room")
+    if args.action != "init" and not args.room and not args.unregistered_fixture:
+        raise ValueError("supply --room and --archive or explicitly select --unregistered-fixture")
     return run(releases.workspace(), args.action, args.name, count=args.count, route=args.route,
-               archive=args.archive.expanduser() if args.archive else None, expect=args.expect)
+               archive=args.archive.expanduser() if args.archive else None, expect=args.expect, room=args.room)

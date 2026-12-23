@@ -3,10 +3,12 @@
 """Capacity scenarios for R1. Keep observed recommendations separate from assumed acceptance."""
 
 import argparse
+from collections import Counter
 from dataclasses import asdict, dataclass
+from math import sqrt
 from pathlib import Path
 
-from . import history, releases, review, sources, study, trends
+from . import history, releases, review, sources, study, trends, triage
 
 
 @dataclass(frozen=True)
@@ -65,6 +67,9 @@ class Scenario:
     @property
     def arbitration_minutes(self) -> float:
         return self.dispute_percent * self.extra_minutes_per_dispute / 100
+
+    def required_rows(self, target: int) -> int:
+        return (target * 100 + self.acceptance_percent - 1) // self.acceptance_percent
 
     def workload(self, candidates: float) -> dict[str, float]:
         return {
@@ -136,6 +141,62 @@ def measured(team: Team, report: dict) -> dict:
     }
 
 
+def sampling(population: Counter, sample: Counter) -> dict:
+    """Sensitivity of a source-weighted projection. The actual queue is deterministic."""
+    if not population or sample.keys() - population.keys() or any(
+            total < 1 or not 0 <= sample[source] <= total for source, total in population.items()):
+        raise ValueError("expected a sample from each known population or zero for an omitted source")
+    size = population.total()
+
+    def max_variance(total: int, n: int) -> float:
+        # Binary outcome, simple random sampling without replacement within one source.
+        if total == n:
+            return 0.0
+        half = total // 2
+        return half * (total - half) * (total - n) / (size ** 2 * n * (total - 1))
+
+    return {
+        "scope": "Fixed queue. Hypothetical independent random samples by source only, no confidence interval.",
+        "unsampled_rows": size - sample.total(),
+        "by_source": {
+            source: {
+                "pool_rows": total, "sampled": sample[source],
+                "projected_rows_per_changed_recommendation": total / sample[source] if sample[source] else None,
+            } for source, total in sorted(population.items())
+        },
+        "hypothetical_max_standard_error_percentage_points": 100 * sqrt(sum(
+            max_variance(total, sample[source]) for source, total in population.items()
+        )) if all(sample[s] for s in population) else None,
+    }
+
+
+def supply(rows: list[sources.Candidate], targets: list[int]) -> dict:
+    """Count possible inputs under alternative exclusions. No use of sample decisions or comparator ranks."""
+    def describe(selected: list[sources.Candidate]) -> dict:
+        total = len(selected)
+        return {
+            "rows": total,
+            "distinct_normalised_spellings": len({triage.spelling(r.description) for r in selected}),
+            "targets": {
+                str(n): {
+                    "required_percent_of_rows": 100 * n / total if total else None,
+                    "additional_rows_at_assumed_yield": {
+                        name: max(0, scenario.required_rows(n) - total) for name, scenario in SCENARIOS.items()
+                    },
+                } for n in targets
+            },
+        }
+
+    return {
+        "scope": "Overlapping alternatives. At most one new meaning per row. No evidence or rights decisions.",
+        "all": describe(rows),
+        "without_rxnorm": describe([r for r in rows if r.source != "RXNORM"]),
+        "without_us_english": describe([r for r in rows if sources.ALL_SOURCES[r.source].language != "en-US"]),
+        "same_key_and_wording_in_2019": describe([r for r in rows if r.same_in_2019]),
+        "cc0_only": describe([r for r in rows if sources.ALL_SOURCES[r.source].licence == "CC0-1.0"]),
+    }
+
+
 def maintenance(directory: Path, team: Team) -> dict:
     """Apply a sensitivity grid to observed counts without linking or adding the two series."""
     changes = history.analyse(directory, None, None, None)["changes_from_previous"]
@@ -162,14 +223,23 @@ def maintenance(directory: Path, team: Team) -> dict:
 def run(args: argparse.Namespace) -> dict:
     team = Team(args.people, args.hours_per_week, args.weeks_per_year, args.setup_months,
                 args.reserve_percent, args.adjudication_hours)
-    result = scenarios(team, args.target or [1000, 5000, 20000, 50000])
+    targets = args.target or [1000, 5000, 20000, 50000]
+    result = scenarios(team, targets)
     if args.pool and not args.queue:
         raise ValueError("--pool requires a review queue")
-    if args.queue is not None:
+    pool = args.pool or "initial"
+    pools = {}
+    if args.supply or args.queue is not None:
         directory = releases.workspace()
-        pool = args.pool or "initial"
-        report = review.summarise(directory, args.queue, sources.harvest(directory, pool))
-        result["review"] = {"pool": pool, **measured(team, report)}
+        for name in sources.POOLS if args.supply else [pool]:
+            pools[name] = sources.harvest(directory, name)
+    if args.supply:
+        result["supply"] = supply([row for rows in pools.values() for row in rows], targets)
+    if args.queue is not None:
+        report = review.summarise(directory, args.queue, pools[pool])
+        population = Counter(r.source for r in pools[pool])
+        sample = Counter({key: counts["sampled"] for key, counts in report["by_source"].items()})
+        result["review"] = {"pool": pool, **measured(team, report), "sampling": sampling(population, sample)}
     if args.history:
         result["maintenance"] = maintenance(releases.workspace(), team)
     return result
@@ -187,4 +257,5 @@ def register(commands) -> None:
     plan.add_argument("--reserve-percent", type=int, default=Team.reserve_percent, help="Set aside for maintenance")
     plan.add_argument("--adjudication-hours", type=int, help="Weekly cap within remaining team hours")
     plan.add_argument("--history", action="store_true", help="Use pinned annual GP and Orphanet counts")
+    plan.add_argument("--supply", action="store_true", help="Check target sizes against both pinned candidate pools")
     plan.set_defaults(run=run)

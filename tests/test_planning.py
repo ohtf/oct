@@ -2,14 +2,20 @@
 # SPDX-License-Identifier: Apache-2.0
 """Planning arithmetic uses assumptions. Completed reviews predict recommendations only."""
 
+import argparse
 import json
 import subprocess
 import sys
 import unittest
+from collections import Counter
+from datetime import date
+from itertools import combinations, product
 from pathlib import Path
+from statistics import pstdev
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from tools.pilot import planning
+from tools.pilot import planning, review, sources, triage
 
 
 class PlanningTests(unittest.TestCase):
@@ -80,6 +86,72 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual(done["person_hours"], 100)
         self.assertNotIn("accept", json.dumps(done))
 
+    def test_sensitivity_against_exhaustive_random_sampling(self):
+        # Enumerate every binary population and draw size two independently in both sources.
+        def draws(total, positive):
+            labels = [1] * positive + [0] * (total - positive)
+            return [total * sum(v) / 2 for v in combinations(labels, 2)]
+
+        worst = max(pstdev(100 * (a + b) / 9 for a, b in product(draws(5, x), draws(4, y)))
+                    for x in range(6) for y in range(5))
+        population = Counter(large=5, small=4)
+        key = "hypothetical_max_standard_error_percentage_points"
+        result = planning.sampling(population, Counter(large=2, small=2))
+        self.assertAlmostEqual(result[key], worst)
+        self.assertEqual(result["unsampled_rows"], 5)
+        self.assertEqual(result["by_source"]["large"]["projected_rows_per_changed_recommendation"], 2.5)
+        self.assertIsNone(planning.sampling(population, Counter(large=5))[key])
+        self.assertEqual(planning.sampling(population, population)[key], 0)
+        self.assertEqual(planning.sampling(Counter(one=1), Counter(one=1))[key], 0)
+        for sample in (Counter(large=6), Counter(unknown=1), Counter(small=-1)):
+            with self.assertRaises(ValueError):
+                planning.sampling(population, sample)
+
+    def test_source_constraints_count_rows_not_distinct_spellings(self):
+        rows = [
+            sources.Candidate("DOID", "1", "Alpha", True),
+            sources.Candidate("RXNORM", "2", "ALPHA", None),
+            sources.Candidate("NCIT", "C3", "Beta", True),
+            sources.Candidate("OBI", "4", "Gamma", False),
+        ]
+        supply = planning.supply(rows, [3, 4, 5])
+        self.assertEqual(supply["all"]["rows"], 4)
+        self.assertEqual(supply["all"]["distinct_normalised_spellings"], 3)
+        self.assertEqual(supply["same_key_and_wording_in_2019"]["rows"], 2)
+        self.assertEqual(supply["without_us_english"]["rows"], 2)
+        self.assertEqual(supply["without_rxnorm"]["rows"], 3)
+        self.assertEqual(supply["cc0_only"]["rows"], 1)
+        self.assertEqual(supply["all"]["targets"]["5"]["required_percent_of_rows"], 125)
+        extra = "additional_rows_at_assumed_yield"
+        self.assertEqual(supply["all"]["targets"]["3"][extra]["central"], 0)
+        self.assertEqual(supply["all"]["targets"]["4"][extra]["central"], 2)
+        self.assertEqual(supply["without_rxnorm"]["targets"]["3"][extra],
+                         {"clear_evidence": 1, "central": 1, "specialist": 2})
+        self.assertNotIn("Alpha", json.dumps(supply))
+        empty = planning.supply(rows[1:], [3])["cc0_only"]["targets"]["3"]
+        self.assertIsNone(empty["required_percent_of_rows"])
+        self.assertEqual(empty[extra]["central"], 4)
+
+    def test_verify_queue_before_reporting_sensitivity_and_read_each_pool_once(self):
+        initial = [sources.Candidate("DOID", "1", "Test", True), sources.Candidate("SYMP", "2", "Other", True)]
+        other = [sources.Candidate("OBI", "3", "More", False)]
+        args = argparse.Namespace(**vars(self.team), target=[3], queue="review", pool=None, supply=True, history=False)
+        with TemporaryDirectory() as tmp, patch.object(planning.releases, "workspace", return_value=Path(tmp)), \
+                patch.object(sources, "harvest", side_effect=[initial, other]) as harvest:
+            folder = triage.write_queue(Path(tmp), "review", date(2025, 1, 1), initial[:1], triage.Index(initial))
+            review.prepare(folder, initial[:1])
+            plan = planning.run(args)
+            self.assertEqual(harvest.call_count, 2)
+            self.assertEqual(plan["supply"]["all"]["rows"], 3)
+            self.assertEqual(plan["review"]["sampling"]["unsampled_rows"], 1)
+            self.assertIsNone(plan["review"]["sampling"]["hypothetical_max_standard_error_percentage_points"])
+            self.assertIsNone(plan["review"]["projected_full_pool"])
+            (folder / "candidates.jsonl").write_text("")
+            args.supply = False
+            harvest.side_effect = [initial]
+            with self.assertRaisesRegex(ValueError, "stale"):
+                planning.run(args)
+
     def test_separate_workloads_count_exits_and_type_changes_without_double_counting(self):
         changes = {2026: {"entered_selection": 3, "left_selection": 2, "retained_renamed": 1,
                           "retained_type_only": 6, "all_renamed": 400, "all_new_keys": 50}}
@@ -99,7 +171,7 @@ class PlanningTests(unittest.TestCase):
         result = subprocess.run(command, text=True, capture_output=True, check=True)
         parsed = json.loads(result.stdout)
         self.assertEqual(set(parsed["scenarios"]["central"]["targets"]), {"250", "500"})
-        self.assertFalse({"review", "maintenance"} & parsed.keys())
+        self.assertFalse({"review", "maintenance", "supply"} & parsed.keys())
         for bad in (["--pool", "investigations"], ["--reserve-percent", "100"], ["--target", "250"]):
             error = subprocess.run(command + bad, text=True, capture_output=True)
             self.assertEqual(error.returncode, 2)

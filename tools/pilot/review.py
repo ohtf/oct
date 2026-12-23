@@ -232,6 +232,7 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
         if state == "duplicate" and duplicate_targets[candidate.key] in duplicate_targets:
             state = "reconcile_chain"
         states[state] += 1
+        by_source[candidate.source]["sampled"] += 1
         by_source[candidate.source][state] += 1
         routing.append({
             "key": candidate.key, "state": state,

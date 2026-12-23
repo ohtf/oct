@@ -33,11 +33,41 @@ The model assumes a cross-trained team, parallel work at full utilisation and th
 
 Adjudication comes from the available hours. `--adjudication-hours` caps the team's weekly contribution to that role after reserve. The schedule uses the longer of total hours divided by team capacity and adjudication hours divided by that cap. Zero capacity gives `null` when disputes require work. Without a cap the central 20,000 case needs about 1,778 author hours, 1,333 review hours and 889 adjudication hours, including **17.8 hours of adjudication per working week** to keep pace. The estimate ignores handover delays, specialist queues and rework beyond the assumed minutes.
 
+## Can the sources supply 20,000 meanings?
+
+At a 75% yield, the central case needs at least **26,667 input rows**. RxNorm accounts for 21,093 of the 46,585 rows and its US public-domain status is outside the [provisional licence list](standard.md#provenance-register). Without it the other five sources would fall 1,175 candidates short at that yield. Even accepting every row that retained its identifier and wording at the 2019 endpoint would leave 386 places unfilled.
+
+```bash
+python -m tools.pilot fetch candidates
+python -m tools.pilot fetch investigations
+python -m tools.pilot plan --supply --target 20000
+```
+
+| Alternative selection | Rows | Distinct spellings | Yield required for 20,000 | Extra rows at 75% yield |
+| --- | ---: | ---: | ---: | ---: |
+| All six sources | 46,585 | 45,294 | 42.93% | 0 |
+| Exclude RxNorm | 25,492 | 24,203 | 78.46% | 1,175 |
+| Exclude both US English sources | 20,771 | 19,546 | 96.29% | 5,896 |
+| Same identifier and wording in 2019 | 19,614 | 18,642 | Impossible | 7,053 |
+| CC0 sources only | 13,363 | 13,308 | Impossible | 13,304 |
+
+Each row can supply at most one new meaning in this calculation. Divide the target by the row count for the required yield. A value above 100% is impossible. Round the target divided by assumed yield up to a whole row before subtracting the available rows. The selections overlap. Keep the two review samples separate. The calculations use no sample decisions.
+
+The `en-US` filter removes RxNorm and NCI Thesaurus. The other four sources specify English without a UK suitability guarantee. The [2019 test](pilot.md#investigations-and-findings) omits RxNorm, which has no historical comparison here. None of these tests clears any description for use. Distinct spellings count normalised strings. Synonyms, homonyms, conflicting sources, missing qualifications and the intended clinical scope all affect the number of usable meanings. Measure the time to commission and review original descriptions separately.
+
 ## Replace assumptions with timed evidence
 
 The two [samples](pilot.md) deliberately oversample small sources. Check `review` for missing assessments, holds, unresolved disputes, active time, rework and delay. `plan QUEUE` rechecks the original source files, queue and returned forms. `review.projected_full_pool` in its output stays `null` until every source is sampled and all rows have a disposition. The first 500 and the separate 250 were still pending on 23 December 2026.
 
 For a completed review the projection multiplies each source's mean time per sampled row in each role by that source's full population. It includes rework and rejected or held rows. Apply the same capacity limits to one pass over that pool, including the sample. Waiting time is recorded separately, since different people can wait concurrently. The projected recommendations still need human approval. Keep commissioned work and each source pool separate. Never use a forecast as permission to issue identifiers.
+
+### How sensitive is a projection to the sample?
+
+The first queue leaves 40,272 rows unsampled. Holding all other decisions fixed, changing one recommendation would move the projected count by 168.744 rows for RxNorm, 99.744 for Disease Ontology, 50.528 for Orphanet and 7.16 for Symptom Ontology. The separate investigations queue leaves 5,563 rows unsampled. Its weights are 37.768 for NCI and 8.736 for OBI. These are the source sizes divided by the 125 places per source.
+
+`review.sampling` also answers a design question: how variable could a source-weighted percentage be **if** the same numbers were drawn by independent simple random sampling without replacement within each source, with one fixed binary outcome per row? For source size `N`, sample size `n`, total pool size `T` and `h = floor(N/2)`, the maximum contribution to variance is `h × (N − h) × (N − n) / (T² × n × (N − 1))`. A census contributes zero. If any source is absent from the sample, report `null`. Otherwise sum the contributions, take the square root and multiply by 100.
+
+That hypothetical maximum standard error is 2.77 percentage points for the 500 and 3.67 for the 250. The actual queues use fixed hash order. Decisions can depend on [neighbouring candidates](pilot.md#check-duplicate-candidates-across-samples), and a rights issue can affect an entire source. The calculation gives no confidence interval for these queues, acceptance, safety or clinical coverage. Pre-register fresh probability samples and the handling of dependencies before making statistical claims.
 
 ## Maintenance
 

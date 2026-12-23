@@ -6,7 +6,8 @@ Run `./oct --help` in a [working checkout](../developers/tooling.md). The [track
 | --- | --- | --- |
 | Check the namespace | `./oct validate` | Checks assignments, descriptions and provenance, including inactive entries. |
 | Build a research snapshot | `./oct build --format json` | Validates and prints all concepts with credits in identifier order. |
-| [Look up a concept](commands/search.md) | `./oct find --lang en-GB r9j3jq` | Uses one language. Add `--include-inactive` for historical lookup. |
+| [Resolve an identifier](commands/search.md) | `./oct resolve r9j3jq` | Returns the exact record in JSON, including inactive entries. |
+| Search concepts | `./oct find --lang en-GB r9j3jq` | Uses one language. Add `--include-inactive` for historical lookup. |
 | Find missing translations | `./oct missing --lang fr` | Lists active identifiers without that language. |
 | [Preview an assignment](commands/term.md) | `./oct new --dry-run` | Leaves the log and files unchanged. |
 | Inspect evidence requirements | `./oct provenance --schema` | Prints the JSON Schema. `provenance r9j3jq` prints a template with description hashes. |

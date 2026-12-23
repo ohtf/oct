@@ -1,8 +1,11 @@
 # Find and search
 
-Use `find` for validated concepts. It matches part of the identifier or any description in the requested language and returns at most one hit per concept. An exact language tag is required. There is no automatic fallback to another language.
+Use `resolve` for an exact identifier. It returns the concept with all descriptions and evidence, even if inactive. Check `active` before interpreting the result. An unknown or incorrectly written identifier is an error.
+
+Use `find` for search. It matches part of the identifier or any description in the requested language and returns at most one hit per concept. An exact language tag is required. There is no automatic fallback to another language.
 
 ```bash
+./oct resolve r9j3jq
 ./oct find --lang en-GB r9j3jq
 ./oct find --lang en-GB --include-inactive r9j3jq
 ./oct missing --lang fr

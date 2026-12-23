@@ -138,6 +138,8 @@ enum Command {
         #[arg(long, visible_alias = "print-schema", conflicts_with_all = ["identifier", "adopted"])]
         schema: bool,
     },
+    /// Resolve one exact identifier, including inactive concepts and all languages.
+    Resolve { identifier: String },
     /// Search draft files recursively without validating the namespace.
     Search {
         #[command(flatten)]
@@ -271,6 +273,14 @@ impl Cli {
                 match self.format {
                     Format::Text => Ok(serde_json::to_string_pretty(&value)?),
                     Format::Json => Ok(serde_json::to_string(&value)?),
+                }
+            }
+            Command::Resolve { identifier } => {
+                let snapshot = Snapshot::load(root, None)?;
+                let concept = snapshot.resolve(identifier)?;
+                match self.format {
+                    Format::Text => Ok(serde_json::to_string_pretty(concept)?),
+                    Format::Json => Ok(serde_json::to_string(concept)?),
                 }
             }
             Command::Search { drafts, query } => {

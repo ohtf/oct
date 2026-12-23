@@ -41,7 +41,11 @@ pub fn parse(log: &str) -> Result<BTreeMap<String, String>> {
         );
         let created = OffsetDateTime::parse(timestamp, &Rfc3339)
             .with_context(|| format!("invalid creation timestamp at line {number}"))?;
-        ensure!(created.offset().is_utc(), "expected UTC at line {number}");
+        ensure!(
+            created.offset().is_utc()
+                && (timestamp.ends_with('Z') || timestamp.ends_with("+00:00")),
+            "expected UTC (Z or +00:00) at line {number}"
+        );
         ensure!(
             assignments
                 .insert(id.to_owned(), timestamp.to_owned())
@@ -115,21 +119,18 @@ fn allocate(
     require_plain(&log)?;
     let previous = match fs::read_to_string(&log) {
         Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            for entry in fs::read_dir(root)? {
-                ensure!(
-                    entry?.file_name() == ".mint.lock",
-                    "missing creation log in non-empty namespace; recover its history before minting"
-                );
-            }
-            String::new()
-        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e).context("cannot read creation log as UTF-8"),
     };
     let assigned = parse(&previous)?;
     let mut locales = Vec::new();
     for entry in fs::read_dir(root)? {
         let entry = entry?;
+        ensure!(
+            !previous.is_empty()
+                || matches!(entry.file_name().to_str(), Some(".mint.lock" | "terms")),
+            "missing or empty creation log in non-empty namespace; recover its history before minting"
+        );
         let kind = entry.file_type()?;
         ensure!(
             !kind.is_symlink(),
@@ -179,12 +180,9 @@ fn allocate(
     for _ in 0..ATTEMPTS {
         let id = generate()?;
         let name = format!("{id}.oct");
-        if assigned.contains_key(&id)
-            || root
-                .join("provenance")
-                .join(format!("{id}.json"))
-                .try_exists()?
-        {
+        let evidence = root.join("provenance").join(format!("{id}.json"));
+        require_plain(&evidence)?;
+        if assigned.contains_key(&id) || evidence.try_exists()? {
             continue;
         }
         let mut taken = false;
@@ -296,6 +294,10 @@ mod tests {
         fs::create_dir(root.path().join("en-GB"))?;
         assert!(mint(root.path(), &root.path().join("ja-JP")).is_err());
         assert!(!root.path().join("terms").exists());
+        fs::write(root.path().join("terms"), "")?;
+        assert!(mint(root.path(), &root.path().join("ja-JP")).is_err());
+        assert!(!root.path().join("ja-JP").exists());
+        assert_eq!(fs::read_to_string(root.path().join("terms"))?, "");
         fs::write(root.path().join("terms"), "2026-01-01T00:00:00Z aaaaaa\n")?;
         for name in ["", "provenance", "en-GB/subdir", "EN", "terms"] {
             assert!(

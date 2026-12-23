@@ -58,3 +58,14 @@ class ContributionTests(unittest.TestCase):
             self.change(path, "synthetic", "-s", "-m", "content")
             with self.assertRaisesRegex(ValueError, "R12"):
                 check(self.path, "HEAD^", "HEAD", "HEAD")
+
+    def test_valid_language_files_are_visible_to_git(self):
+        (self.path / ".gitignore").write_bytes((Path(__file__).parents[1] / ".gitignore").read_bytes())
+        tags = ("lib", "env", "var", "en", "en-GB")
+        for tag in tags:
+            folder = self.path / "terms" / tag
+            folder.mkdir()
+            (folder / "aaaaaa.oct").touch()
+        (self.path / "terms/.mint.lock").touch()
+        paths = git(self.path, "ls-files", "--others", "--exclude-standard", "--", "terms").splitlines()
+        self.assertEqual(set(paths), {f"terms/{tag}/aaaaaa.oct" for tag in tags})

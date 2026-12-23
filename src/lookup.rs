@@ -21,6 +21,20 @@ pub struct Hit<'a> {
 }
 
 impl Snapshot {
+    /// Resolve by exact identity even if inactive or missing a particular language.
+    pub fn resolve(&self, identifier: &str) -> Result<&crate::namespace::Concept> {
+        ensure!(
+            crate::assignments::valid_id(identifier),
+            "invalid concept identifier"
+        );
+        let index = self
+            .concepts
+            .binary_search_by(|concept| concept.identifier.as_str().cmp(identifier))
+            .ok()
+            .context("unknown concept identifier")?;
+        Ok(&self.concepts[index])
+    }
+
     pub fn find<'a>(
         &'a self,
         language: &'a str,

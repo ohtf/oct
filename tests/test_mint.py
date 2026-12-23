@@ -54,6 +54,8 @@ class BindingTests(unittest.TestCase):
         write_fixture(self.root, self.suite["files"])
         self.assertEqual(oct.validate(self.root, baseline_log=self.log)["active"], 1)
         self.assertEqual(oct.build(self.root)["concepts"][1]["active"], False)
+        for concept in oct.build(self.root)["concepts"]:
+            self.assertEqual(oct.resolve(self.root, concept["identifier"]), concept)
         self.assertEqual(oct.find(self.root, "Beta")[0]["preferred"], "Alpha")
         self.assertEqual(oct.find(self.root, "Gamma", include_inactive=True)[0]["identifier"], "bbbbbb")
         self.assertEqual(oct.find(self.root, "赤", lang="ja-JP")[0]["matched"], "赤")

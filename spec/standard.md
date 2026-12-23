@@ -22,11 +22,11 @@ One core function of `oct` is to provide a namespace of concept identifiers. Eac
 
 ### 1.1 Identifier format
 
-Identifiers use the **Crockford Base32** alphabet in lowercase (`0123456789abcdefghjkmnpqrstvwxyz`), which excludes `i`, `l`, `o`, and `u` to avoid visual and spoken confusion. This satisfies NS005 and NS006 directly.
+Identifiers use the [Crockford Base32](https://www.crockford.com/base32.html) alphabet in lowercase (`0123456789abcdefghjkmnpqrstvwxyz`). Omitting `i`, `l` and `o` reduces visual confusion with digits. The alphabet also omits `u`. These characters work in URLs and filenames. Speech and recognition (NS005 and NS008) still need testing.
 
 The current implementation mints **6-character** identifiers, giving 32^6 ~= 1.07 billion values. Identifiers are generated randomly (not sequentially) so they carry no ordering or issuance information, reinforcing NS002.
 
-Open questions on length, checksums, and exhaustion behaviour are tracked in [queries.md](queries.md) (`Q-ID-*`).
+`resolve` requires exactly six lower-case alphabet characters, including leading zeroes. It returns the full record of a known concept, active or inactive, and fails on any other input. `find` does a broader text search. The [proposed allocation and migration rules](namespace-decisions.md) await decisions on length, checksums and exhaustion in [queries.md](queries.md) (`Q-ID-*`).
 
 ## 2. Namespace/hierarchy separation `RFC`
 

@@ -24,6 +24,7 @@ Use `--terms PATH` to select a different namespace, then `OCT_TERMS` if no flag 
 | `oct missing --lang es-419` | List identifiers of active concepts without that language. No text is generated. |
 | `oct new --lang en-GB` | Permanently reserve an identifier and create an empty draft. `--directory PATH` changes the draft destination only. See the precautions below. |
 | `oct provenance [IDENTIFIER]` | Print a blank JSON record. An identifier supplies line hashes from the language files. Use `--adopted` for upstream fields or `--schema` for the JSON Schema. No file is changed. |
+| `oct resolve IDENTIFIER` | Validate, then return exactly one concept as JSON, including activity, all languages and full provenance. Requires an exact canonical identifier. Unknown identifiers are errors. Use `find` for search. |
 | `oct search QUERY` | Search identifiers and UTF-8 `.oct` draft text recursively without validating the namespace. |
 | `oct similar QUERY --threshold 0.2` | Rank `.oct` drafts directly in the chosen directory by TF-IDF cosine similarity. The query contributes to the fitted corpus. Use at least one word of two or more characters. Scores run from 0 to 1 and measure wording only. |
 | `oct validate` | Check [the experimental profile](../spec/standard.md#3-concept-representation), including inactive concepts, orphans, duplicate descriptions, UTF-8, source evidence and description hashes. `--baseline-log PATH` requires all previous assignments in their original order. |
@@ -54,7 +55,7 @@ python -m pip install --no-build-isolation --no-deps ./tools
 python -c 'import oct_terminology as oct; print(oct.validate("terms"))'
 ```
 
-`s/test-python` builds and tests a temporary wheel, independent of any installed copy. Reinstall after Rust changes with `--force-reinstall`. `oct_terminology` calls the Rust library in process. `validate`, `build`, `find`, `missing`, `new`, `search` and `similar` take the namespace path first. `run("--terms", path, "provenance", "--schema")` exposes the full command surface. The functions return Python values and raise `ValueError` for rejected calls. The [conformance suite](../tests/conformance/README.md) exercises the binary and the bindings.
+`s/test-python` builds and tests a temporary wheel, independent of any installed copy. Reinstall after Rust changes with `--force-reinstall`. `oct_terminology` calls the Rust library in process. `validate`, `build`, `find`, `missing`, `new`, `resolve`, `search` and `similar` take the namespace path first. `run("--terms", path, "provenance", "--schema")` exposes the full command surface. The functions return Python values and raise `ValueError` for rejected calls. The [conformance suite](../tests/conformance/README.md) exercises the binary and the bindings.
 
 The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command also needs the installed bindings. It has no automatic route into the namespace.
 

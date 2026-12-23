@@ -68,6 +68,7 @@ nosetests.xml
 coverage.xml
 *.cover
 *.py,cover
+
 .hypothesis/
 .pytest_cache/
 
@@ -152,3 +153,7 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
+
+# A three-letter language tag can also be a Python build directory name.
+!/terms/[a-z][a-z][a-z]/
+!/terms/*/*.oct

@@ -14,6 +14,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 8. [coverage.md](coverage.md) - a reproducible English primary care benchmark and the limits of frequency as a measure of clinical coverage.
 9. [pilot.md](pilot.md) - the open-source harvest, provenance, review queue and aggregate comparisons with GP recording and dispensing.
 10. [contributions.md](contributions.md) - OHTF sign-off, the proposed review process and the temporary R12 hold. See also [clinical safety](../SAFETY.md).
+11. [namespace-decisions.md](namespace-decisions.md) - R9 and R10 proposals, storage measurements, redraw costs and a migration plan.
 
 ## How this folder relates to the rest of the repo
 

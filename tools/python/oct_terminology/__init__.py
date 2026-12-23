@@ -44,6 +44,11 @@ def new(terms, *, lang="en-GB", directory=None, dry_run=False):
     return run("--terms", terms, "new", "--lang", lang, *options)
 
 
+def resolve(terms, identifier):
+    """Resolve an exact canonical identifier, including inactive entries and all credits."""
+    return run("--terms", terms, "resolve", "--", identifier)
+
+
 def search(terms, query, *, lang="en-GB"):
     """Search UTF-8 .oct drafts recursively."""
     return run("--terms", terms, "search", "--lang", lang, "--", query)

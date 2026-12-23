@@ -3,7 +3,6 @@
 """Allocate fictional tasks and collect blinded judgements. No clinical text or codes."""
 
 import argparse
-import csv
 import hashlib
 import re
 import secrets
@@ -11,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 
 from . import outcomes, releases, review
+from .forms import alias, check_digest, fingerprint, matched, read, write
 
 SETTINGS = ("gp", "emergency", "discharge", "community-mental-health", "laboratory", "medicines")
 DESIGN = ("mode", "protocol_sha256", "oct_sha256", "comparator_sha256", "permission_sha256")
@@ -20,37 +20,6 @@ ATTEMPT = ("attempt", "task", "system", "action", "seconds", "answer_sha256")
 GRADE = ("token", "person", "judgement", "severity", "unblinded", "seconds")
 EXPERT = ("token", "person", "search", "seconds")
 LOCK = ("inputs_sha256", "seed")
-
-
-def write(path: Path, fields: tuple, rows) -> None:
-    with path.open("x", encoding="utf-8", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, delimiter="\t", lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
-
-
-def read(path: Path, fields: tuple) -> list[dict]:
-    if releases.regular(path).stat().st_size > 128 * 1024:
-        raise ValueError(f"{path.name}: oversized form")
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.DictReader(stream, delimiter="\t", strict=True)
-        if reader.fieldnames != list(fields):
-            raise ValueError(f"{path.name}: unexpected columns")
-        rows = list(reader)
-    if any(None in row or None in row.values() for row in rows):
-        raise ValueError(f"{path.name}: incomplete or extra columns")
-    return rows
-
-
-def alias(value: str) -> str:
-    if not re.fullmatch("[a-z][a-z0-9-]{1,31}", value):
-        raise ValueError("use a stable alias, starting with a letter")
-    return value
-
-
-def check_digest(value: str) -> None:
-    if not re.fullmatch("[0-9a-f]{64}", value):
-        raise ValueError("missing or invalid SHA-256")
 
 
 def initialise(directory: Path, name: str, paired: bool) -> dict:
@@ -114,11 +83,6 @@ def token(seed: str, purpose: str, key: str) -> str:
     return "x" + hashlib.sha256(f"{seed}:{purpose}:{key}".encode()).hexdigest()[:32]
 
 
-def fingerprint(folder: Path, inputs: list[Path]) -> str:
-    hashes = "".join(f"{path.relative_to(folder)}:{releases.digest(releases.regular(path))}\n" for path in inputs)
-    return hashlib.sha256(hashes.encode()).hexdigest()
-
-
 def stage(folder: Path, name: str, inputs: list[Path], create: bool) -> tuple[Path, str]:
     digest = fingerprint(folder, inputs)
     dest = releases.private_folder(folder, name, create=create)
@@ -148,16 +112,6 @@ def allocation(seed: str, paired: bool, tasks: dict) -> dict[str, list[dict]]:
         for filename in files:
             result[filename].sort(key=lambda row: row["attempt"])
     return result
-
-
-def matched(path: Path, fields: tuple, expected: list[dict]):
-    rows = read(path, fields)
-    if len(rows) != len(expected):
-        raise ValueError(f"{path.name}: wrong number of rows")
-    for i, (row, fixed) in enumerate(zip(rows, expected, strict=True), 2):
-        if any(row[k] != v for k, v in fixed.items()):
-            raise ValueError(f"{path.name}:{i}: changed or reordered assignment")
-        yield row
 
 
 def attempts(folder: Path, assigned: dict[str, list[dict]]) -> dict:

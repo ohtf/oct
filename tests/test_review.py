@@ -151,6 +151,15 @@ class ReviewTests(unittest.TestCase):
                 self.record(role, pos, decision="duplicate", reason="same_meaning", related_key=other)
         self.assertEqual(self.report()["states"], {"reconcile_chain": 2, "pending": 1})
 
+    def test_adjudication_cannot_introduce_a_new_duplicate_target(self):
+        self.record("author", 0, decision="duplicate", reason="same_meaning", related_key="SYMP:3")
+        self.record("reviewer", 0)
+        self.record("adjudicator", 0, decision="duplicate", reason="same_meaning", related_key="ORPHA:2")
+        with self.assertRaisesRegex(ValueError, "two matching"):
+            self.report()
+        self.record("adjudicator", 0, decision="duplicate", reason="same_meaning", related_key="SYMP:3")
+        self.assertEqual(self.report()["states"], {"duplicate": 1, "pending": 2})
+
     def test_reject_missing_repeated_and_modified_rows_and_links(self):
         path = self.folder / "author.tsv"
         original = path.read_bytes()

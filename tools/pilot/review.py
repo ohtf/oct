@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from . import releases, sources, triage
+from .forms import alias, write
 
 ROLES = ("author", "reviewer", "adjudicator")
 FIELDS = (
@@ -36,11 +37,9 @@ def prepare(folder: Path, rows: list[sources.Candidate]) -> None:
     """Never put externally supplied descriptions into spreadsheet cells."""
     checksum = releases.digest(releases.regular(folder / "manifest.json"))
     for role in ROLES:
-        with (folder / f"{role}.tsv").open("x", encoding="utf-8", newline="") as stream:
-            writer = csv.DictWriter(stream, fieldnames=FIELDS, delimiter="\t", lineterminator="\n")
-            writer.writeheader()
-            for row in rows:
-                writer.writerow({"key": row.key, "manifest_sha256": checksum, "role": role})
+        write(folder / f"{role}.tsv", FIELDS, (
+            {"key": row.key, "manifest_sha256": checksum, "role": role} for row in rows
+        ))
     with (folder / "trace-first.txt").open("x", encoding="utf-8") as stream:
         for key in trace_keys(rows):
             stream.write(key + "\n")
@@ -95,11 +94,15 @@ class Assessment:
         return self.decision, self.reason, self.related_key
 
 
+def timed(row: dict, decision: str, reason: str = "", related_key: str = "") -> Assessment:
+    return Assessment(alias(row["person"]), decision, reason, related_key,
+                      seconds(row["active_seconds"], positive=True),
+                      seconds(row["rework_seconds"]), seconds(row["wait_seconds"]))
+
+
 def assessment(row: dict, known: set[str]) -> Assessment | None:
     if not any(row[f] for f in FIELDS[3:]):
         return None
-    if not re.fullmatch("[a-z][a-z0-9-]{1,31}", row["person"]):
-        raise ValueError("use a stable lower-case reviewer alias")
     decision, reason, other = row["decision"], row["reason"], row["related_key"]
     if reason not in REASONS.get(decision, set()):
         raise ValueError("invalid or missing decision and reason")
@@ -111,9 +114,7 @@ def assessment(row: dict, known: set[str]) -> Assessment | None:
     for field in ("authorship_url", "rights_url", "meaning_url"):
         if decision == "propose" or row[field]:
             evidence(row[field])
-    return Assessment(row["person"], decision, reason, other,
-                      seconds(row["active_seconds"], positive=True),
-                      seconds(row["rework_seconds"]), seconds(row["wait_seconds"]))
+    return timed(row, decision, reason, other)
 
 
 def read_form(path: Path, keys: set[str], checksum: str, known: set[str]) -> dict[str, Assessment]:
@@ -158,6 +159,8 @@ def resolve(votes: dict[str, Assessment]) -> tuple[str, bool]:
         return "needs_adjudication", True
     if third and third.decision == "propose" and "propose" not in (first.decision, second.decision):
         raise ValueError("a single positive assessment cannot support a proposal")
+    if third and third.decision == "duplicate" and third.disposition not in (first.disposition, second.disposition):
+        raise ValueError("a duplicate target requires two matching assessments")
     return (third or first).decision, dispute
 
 

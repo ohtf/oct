@@ -87,7 +87,7 @@ Test all 32,768 possible three-character endings for each fixed prefix. Compare 
 
 Spelling words use [the NATO alphabet](https://www.nato.int/en/about-us/nato-history/history-by-theme/symbols-of-nato/nato-phonetic-alphabet) for letters and ordinary English names for digits. Both spaced characters and spelling words produced distinct readings within each set. A difference in a phonetic string can be inaudible to a listener. These tests say nothing about confusion across prefixes, human error rates or other screen readers.
 
-**Proposed user test.** Commission an independent team to compare copying, spoken read-back and screen reader use on synthetic references. Randomise order and reserve different strings for each method. Include leading zeroes, all-digit values, repeated symbols, adjacent swaps, visually or phonetically similar symbols, mixed lengths and wrong namespaces. Compare a separate check with no check. Keep deliberate errors separate from unprompted errors. Record correct first entries, abstentions, unresolved references, wrong valid references and time to detect and correct each error. Report accessibility and language results separately. Test human speakers and listeners in the intended conditions before judging NS005 or NS008.
+**Proposed user test.** The [offline exercise](read-back.md) randomises 48 first entries and 96 separate comparisons across copying, spoken read-back and screen reader use. It records wrong valid references, abstentions, error detection and correction times with and without a separate check. Commission independent tests with intended users. Report accessibility and language results separately. Recognising the namespace from a bare string (NS008) needs separate investigation.
 
 ### Mixed length rehearsal
 

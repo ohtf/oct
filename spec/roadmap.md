@@ -24,7 +24,7 @@ Legend: `[x]` done, `[~]` in progress / partial, `[ ]` not started.
 ## Standard
 
 - [~] **R9 - Finalise concept representation** - [experimental profile 1](standard.md#3-concept-representation) implements one assignment with separate language files and shared provenance. `Q-REPR-*` requires human agreement before adoption.
-- [~] **R10 - Specify identifier length/checksum/exhaustion behaviour** - [proposal and measurements](namespace-decisions.md), exact resolution, retry tests, [transcription checks](namespace-decisions.md#transcription-and-read-back) and a migration rehearsal in place. Human read-back tests and decisions on `Q-ID-*` remain open.
+- [~] **R10 - Specify identifier length/checksum/exhaustion behaviour** - [proposal and measurements](namespace-decisions.md), exact resolution, retry tests, [transcription checks](namespace-decisions.md#transcription-and-read-back) and a migration rehearsal in place. The [read-back exercise](read-back.md) has run with simulated responses only. Human testing and decisions on `Q-ID-*` remain open.
 
 ## Tooling
 

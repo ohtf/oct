@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import (
     authoring, centres, dispensing, emergency, etos, gaps, gps, history, hospital, laboratories, medicines, mix, obo_history,
-    planning, providers, reconcile, releases, review, rxnorm_history, settings, sources, study, transfer, translations,
+    planning, providers, readback, reconcile, releases, review, rxnorm_history, settings, sources, study, transfer, translations,
     trends, triage, usage, wording,
 )
 
@@ -76,6 +76,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
     study.register(commands)
+    readback.register(commands)
     planning.register(commands)
     mix.register(commands)
     reconcile.register(commands)

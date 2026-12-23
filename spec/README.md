@@ -27,6 +27,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 21. [settings.md](settings.md) - how many identifiers can serve four settings at once, and what changes when products are renumbered.
 22. [providers.md](providers.md) - how national selections transfer to individual A&E providers, what changes when each provider is left out and bounds on two fields matching in one attendance.
 23. [etos.md](etos.md) - what a published specification adds to earlier recording frequency for three A&E fields.
+24. [read-back.md](read-back.md) - a proposed human test of synthetic references, including wrong identifiers that still resolve.
 
 ## How this folder relates to the rest of the repo
 

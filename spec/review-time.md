@@ -5,9 +5,11 @@ SPDX-License-Identifier: CC-BY-4.0
 
 # How long would review take?
 
-The central scenario needs **75 person-hours to review 500 candidates**. With four people each working 20 productive hours a week, it takes 6.3 months to reach 5,000 accepted meanings and 16.0 months to reach 20,000, including three months for preparation. A five-hour weekly limit on adjudication extends the latter to **49.4 months**. No OCT clinical review has measured these rates. No target size establishes useful coverage.
+Allow **about 168 person-hours for the first exercise**: 75 for the first 500 candidates, 37.5 for the separate 250, 46.1 for evidence and possible duplicates, and 9.6 for 30 independent writing slots and their review. No clinician has measured these rates for OCT. The forecast assumes that evidence covering whole fields is available. First establish whether any publisher can provide it.
 
-These figures assume adoption from existing sources. [Commissioning a quarter of the meanings](#when-clinicians-write-original-descriptions) would require eight people at the same hours per person to keep that pace under the separate-team assumptions below. Budget separately for [testing what clinicians can record](#independent-evaluation). A 120-task study would take about 81 person-hours on OCT alone or 108 across two systems under the assumptions below.
+For 20,000 accepted meanings, the central adoption scenario needs four people at 20 productive hours a week for 16.0 months including setup. Budget another **9.2 to 26.5 months** for [evidence, reconciliation and integrated review](#additional-checks) in the two staffing examples. A five-hour weekly limit on adjudication alone extends production to 49.4 months. No target size establishes useful coverage.
+
+[Commissioning a quarter of the meanings](#when-clinicians-write-original-descriptions) would require eight people to keep the 16-month production pace. Budget separately for [testing what clinicians can record](#independent-evaluation). A 120-task study would take about 81 person-hours on OCT alone or 108 across two systems.
 
 ## Test the assumptions
 
@@ -159,6 +161,73 @@ For `--within-months`, subtract setup, convert to working weeks and calculate ho
 
 Test the model on the first 30 commissioned slots. Under these assumptions they would need six writing hours and a further 3.6 panel hours for 27 submissions, including disputes. Time that separately from the 75 hours for 500 adoption candidates, 37.5 hours for the separate 250 and any extra work to [reconcile the 53 pairs](pilot.md#check-duplicate-candidates-across-samples). No one has yet measured these rates.
 
+## Additional checks
+
+The [R1 and R12 calculation](../tools/pilot/check_time.py) budgets work outside the production estimates. Keep the hours separate when timing actual reviews. Count work on a rejected or held row. Exclude waiting, negotiation, remediation and repeat assessments unless explicitly budgeted. A forecast cannot lift the [content hold](contributions.md#current-enforcement).
+
+```bash
+python -m tools.pilot plan-checks --evidence 500 4 4 0 --evidence 250 2 2 1 --pairs 53
+python -m tools.pilot plan-checks --evidence 20854 4 70 0 --evidence 5813 2 10 9 --pairs 1307 --revision 20000 1 1
+```
+
+These commands need no downloads. Supply `--evidence ROWS FIELDS SCOPES EXCEPTIONS` once per disjoint pool. Count a field once per source release, field and language, then count its appearances across review batches as scopes. Count rows requiring individual evidence once each, including where several earlier releases flag the same wording. `--pairs` counts distinct unordered pairs across both pools.
+
+| Additional job | Assumed minutes | How often |
+| --- | ---: | --- |
+| Obtain and check authorship and rights statements | 120 | Each distinct field |
+| Confirm their scope against a batch | 15 | Each field in each batch |
+| Check and record applicability | 2 | Every candidate |
+| Obtain individual evidence | 30 | Each exception, on top of the row check |
+| Compare a possible duplicate independently | 3 per person | Two people per pair |
+| Resolve a disagreement | 10 | A third person on 20% of pairs |
+| Prepare the integrated revision | 15 | Each integrated commit |
+| Review rights and credits | 2 | Every affected concept per commit |
+| Review the integrated wording | 3 | Every affected language of every affected concept per commit |
+
+For `--revision CONCEPTS LANGUAGES ROUNDS`, group concepts with the same number of affected languages and rounds. Repeat the argument for a different group. Include languages removed or omitted during integration. A [revision](contributions.md#rehearse-review-of-the-integrated-revision) takes at most 10,000 checks, so a batch can include at most `floor(10000 / (1 + LANGUAGES))` concepts. Use `--batch-concepts` to impose a smaller limit. Count the first commit as one round. A changed commit needs a fresh round for the entire affected batch. The model assumes each batch fits the file and byte limits too. Check those separately.
+
+### Recount from the original samples
+
+With the [two samples](pilot.md#reproduce-the-harvest) and [investigations history](pilot.md#trace-the-investigations-sample) available locally, repeat the examples without supplying the counts. The second uses the expanded roster below.
+
+```bash
+python -m tools.pilot plan-checks --queues first-review investigations-2026
+python -m tools.pilot plan-checks --queues first-review investigations-2026 --rows 20854 5813 --revision 20000 1 1 \
+  --evidence-people 4 --pair-panels 2 --rights-people 2 --clinicians 3
+```
+
+`--queues` rechecks the source selections, manifests, candidates and trace lists. `original_queues_sha256` covers the six original files, including relative paths. Save the arguments and tool revision alongside it. The command reads no clinical responses, creates no additional queue and uses no comparator information. Omit `--rows` for the original samples alone. Supply **cumulative totals** to extend each draw in memory, continuing the rotation across sources in SHA-256 order within each source. Keep the original batches intact. Allow at most 1,000 further rows per [evidence batch](pilot.md#check-authorship-and-rights-against-the-sample).
+
+The table uses the six English fields, with four in the first pool and two in investigations. Count [all pairs in every group touched](pilot.md#check-duplicate-candidates-across-samples) across both complete pools, including unsampled neighbours. Recount from scratch at each size. Do not scale up the 53 sampled pairs or add the rows of the table together.
+
+| Scenario | Initial / investigations rows | Batches | Field appearances | Individual checks | Pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original samples | 500 / 250 | 1 / 1 | 4 / 2 | 1 | 53 |
+| 5,000 adopted | 5,000 / 1,667 | 6 / 3 | 23 / 6 | 2 | 443 |
+| 15,000 adopted plus 5,000 original | 15,000 / 5,000 | 16 / 6 | 53 / 9 | 9 | 1,124 |
+| 20,000 adopted | 20,854 / 5,813 | 22 / 7 | 70 / 10 | 9 | 1,307 |
+| All candidates inspected | 40,772 / 5,813 | 42 / 7 | 101 / 10 | 9 | 1,311 |
+
+The splits are examples at 75% assumed yield, except the last row which tests the cost of inspecting everything. They do not estimate a combined yield. The 26,667-row example includes 6,821 RxNorm rows despite the [open rights question](queries.md#population-and-provenance-q-pop-). The only individual cases counted here are earlier NCI annotations for the exact wording. No field-wide attestation has been verified. If every candidate needed the extra 30 minutes, the 26,667-row example would take **16,096 additional person-hours** instead of 2,767. Failure to obtain evidence could stop adoption altogether.
+
+### How many independent reviewers?
+
+The default reserves one evidence reviewer, one panel of two pair reviewers and an adjudicator, a custodian, one rights reviewer and one clinician for the integrated revision. The expanded example reserves four evidence reviewers, two panels, one custodian, two rights reviewers and three clinicians. These are seven and 16 additional people respectively across the programme, or four and ten without a revision. Keep these roles separate from production and evaluation. Check each person's language and subject expertise.
+
+Budget the four evidence jobs in order, then pair reviews in parallel followed by adjudication. For each integrated commit, allow preparation followed by parallel rights and clinical reviews. Divide whole jobs evenly within each roster and apply the expected dispute rate to each panel's allocation. Keep an adjudicator available even at zero expected disputes. At each stage take the longer of the busiest person's hours divided by 20 and the total hours divided by 80. Sum the working weeks. `pooled_weeks_at_total_cap` ignores the individual limits. Use `--help` to vary rates and capacity. See [checks against the revision forms and synthetic draws](../tests/test_check_time.py).
+
+| Scenario | Evidence hours | Pair hours | Integrated review hours | All extra hours | Default weeks | Expanded weeks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original samples only | 39.0 | 7.1 | 0 | 46.1 | 2.17 | 0.68 |
+| 5,000 adopted | 242.5 | 59.1 | 416.9 | 718.5 | 26.48 | 9.25 |
+| 15,000 adopted plus 5,000 original | 698.7 | 149.9 | 1,667.7 | 2,516.2 | 89.67 | 32.03 |
+| 20,000 adopted | 925.4 | 174.3 | 1,667.7 | 2,767.3 | 101.77 | 35.25 |
+| All candidates inspected, 20,000 integrated | 1,597.1 | 174.8 | 1,667.7 | 3,439.6 | 135.37 | 43.65 |
+
+Totals use unrounded hours. Assume one language, one round and the maximum batch size. The mixed example covers final review of all 20,000. It excludes extra checking of original contributions before integration and duplicates involving original drafts. The screen cannot detect all duplicate meanings. Cost any further work separately.
+
+For 20,000 adopted meanings in four batches, a second round throughout raises additional work to 4,435 hours. Two languages with one round give 3,768 hours, nine give 10,771, before any translation work. Limiting single-language batches to 100 concepts gives 2,816 hours. Doubling the per-row evidence time alone gives 3,656 hours.
+
 ## Replace assumptions with timed evidence
 
 The two [samples](pilot.md) deliberately oversample small sources. Check `review` for missing assessments, holds, unresolved disputes, active time, rework and delay. `plan QUEUE` rechecks the original source files, queue and returned forms. `review.projected_full_pool` in its output stays `null` until every source is sampled and all rows have a disposition. The first 500 and the separate 250 were still pending on 23 December 2026.
@@ -248,3 +317,17 @@ For a hypothetical later study, 50 blocks give 1,000 tasks per setting, includin
 With six panels and all work in the table, a sequential schedule gives **34.7 months**: three months of setup, 50 working weeks for adoption, 3.96 for audit and 67.5 for the later study. With just one panel it gives 55.9 months. If six panels can prepare the tasks and rubrics independently during production with separate funding, only 33.75 study weeks remain after audit, giving 25.9 months. All three examples use 80 hours a week per funded activity, no reserve and no additional delay. The pilot, source evidence work, integration checks and any remedies are additional.
 
 The clinical and statistical leads must agree scope, sample size and decision criteria. At 5% discordance, one [illustration with clustered tasks](clinical-pilot.md#how-disagreement-and-clustering-change-the-budget) requires 75 blocks instead of 50. With six panels, `plan-study --paired --panels 6 --blocks 75` gives 8,100 study hours, taking the sequential adoption, audit and study schedule to 43.5 months. Recruiting sufficiently diverse participants may require a larger roster.
+
+### Combined illustration
+
+Add the [additional checks](#additional-checks) once, allowing evidence and reconciliation before integration. Start with three months of setup and convert productive weeks to months at 46 weeks per year. Keep the independent audit separate from the per-commit reviews.
+
+| Cumulative work | Default check roster, months | Expanded check roster, months |
+| --- | ---: | ---: |
+| 5,000 adopted, including checks, before audit or study | 13.2 | 8.7 |
+| 20,000 adopted, including checks, before audit or study | 42.6 | 25.2 |
+| 20,000, audit and 6,000 paired tasks, sequential | 61.2 | 43.9 |
+| Same, with separately funded parallel study preparation | 52.4 | 35.1 |
+| 20,000, audit and 9,000 paired tasks, sequential | 70.0 | 52.7 |
+
+These are alternative schedules. The 6,000-task case uses 4,000 production hours, 2,767 additional hours, 317 audit hours and 5,400 study hours. It assumes six study panels and four production staff. Preparation can overlap only if the study team works independently on an agreed scope with separate resources. Allow for the pilot, permissions, waiting, changes to scope, repeat work and safety review. If the original samples contribute to production, count their hours once.

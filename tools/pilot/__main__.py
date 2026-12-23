@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    alternatives, authoring, centres, community, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps,
+    alternatives, authoring, centres, check_time, community, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps,
     history, history_supply, hospital, investigations_history, laboratories, maintenance, measurements, medicines,
     mental, mix, obo_history, planning,
     providers, publications, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
@@ -84,6 +84,7 @@ def main() -> None:
     revision.register(commands)
     planning.register(commands)
     mix.register(commands)
+    check_time.register(commands)
     study_time.register(commands)
     study_size.register(commands)
     source_history.register(commands)

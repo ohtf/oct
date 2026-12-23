@@ -55,6 +55,8 @@ For a merge the tool compares the common ancestor with the contributor's tip as 
 
 A hold takes precedence over any pending checks. A concept counts as `recorded` only when all its checks are recorded. `additional_person_hours` includes active time and rework. The tool checks bytes and references. A custodian must verify authors, reviewer independence, signatures, actual dates, reasons, competencies and the evidence itself. Git dates and aliases cannot do this. No count grants permission to contribute, allocate, merge or release.
 
+Use [the additional workload model](review-time.md#additional-checks) to budget these checks separately. Include every affected language and each repeated review of an updated commit.
+
 ## Current enforcement
 
 `python -m tools.check_content origin/main` checks the committed branch against an up-to-date target. In pull request CI, the two parents of the test merge identify the target and the contributor's tip. The check looks for an author-matching `Signed-off-by` trailer in each incoming commit affecting `terms/` and inspects the resulting diff. The DCO requirement also applies to code and documentation, which reviewers check separately. Git metadata cannot verify identity.

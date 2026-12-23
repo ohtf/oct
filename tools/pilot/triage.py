@@ -9,6 +9,7 @@ from collections import Counter, defaultdict
 from collections.abc import Iterator
 from dataclasses import asdict
 from datetime import date
+from itertools import islice
 from pathlib import Path
 
 from .releases import digest, private_folder, regular
@@ -25,24 +26,25 @@ def token_key(text: str) -> tuple[str, ...]:
 
 
 def sample(rows: list[Candidate], count: int) -> list[Candidate]:
-    """Round-robin across sources, deterministic shuffle within each source."""
     if not 1 <= count <= len(rows):
         raise ValueError("sample size must be between one and the number of candidates")
     if count == len(rows):
         return list(rows)  # Full queues have one canonical order, with or without --sample.
+    return list(islice(sample_order(rows), count))
+
+
+def sample_order(rows: list[Candidate]) -> Iterator[Candidate]:
+    """Round-robin across sources, deterministic shuffle within each source."""
     buckets = defaultdict(list)
     for row in rows:
         buckets[row.source].append(row)
     for items in buckets.values():
         items.sort(key=lambda r: hashlib.sha256(r.key.encode()).digest(), reverse=True)
-    chosen = []
-    while len(chosen) < count:
+    while buckets:
         for source in sorted(buckets):
-            if buckets[source]:
-                chosen.append(buckets[source].pop())
-                if len(chosen) == count:
-                    break
-    return chosen
+            yield buckets[source].pop()
+            if not buckets[source]:
+                del buckets[source]
 
 
 class Index:

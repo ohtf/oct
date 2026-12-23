@@ -18,7 +18,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 12. [codelists.md](codelists.md) - the portable `.codelist` profile, proposed extension and membership tests for R13.
 13. [clinical-pilot.md](clinical-pilot.md) - how to test useful coverage on independently written fictional tasks and record disagreements and potential harm.
 14. [emergency.md](emergency.md) - how GP frequency transfers to five emergency care fields and how often their wording occurs in the six sources.
-15. [review-time.md](review-time.md) - assumptions about throughput, adjudication and maintenance, and how to use a timed sample.
+15. [review-time.md](review-time.md) - how to time a sample and budget for independent evidence, clinical review, integration, maintenance and evaluation.
 16. [centres.md](centres.md) - how a national selection transfers between diagnostic centres and how much local lists can vary.
 17. [hospital.md](hospital.md) - how rankings change with primary and secondary coding, day cases and bed days in admitted care.
 18. [laboratories.md](laboratories.md) - how the six sources compare with three Scottish laboratory lists and which UK sources remain on hold.

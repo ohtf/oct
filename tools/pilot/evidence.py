@@ -18,6 +18,7 @@ RESPONSE = ("person", "reviewed", "decision", "reason", "authorship_sha256", "ri
 PURPOSES = ("authorship", "rights")
 HOLDS = {"authorship", "rights", "third_party", "exceptions", "uncertain"}
 LIMIT = 4 * 1024 * 1024
+MAX_ROWS = 1_000
 SCOPE = "Private evidence inventory only. No verification of authority, clinical judgement, adoption or assignment."
 
 
@@ -36,6 +37,33 @@ def day(value: str) -> date:
     return result
 
 
+def source_checks(directory: Path, name: str, subset: list[sources.Candidate], retrieved: str) -> tuple[str, dict, dict]:
+    """Check release dates and locate any historical external wording annotations."""
+    source = sources.ALL_SOURCES[name]
+    notices = defaultdict(dict)
+    extra = {}
+    if name == "NCIT":
+        assets = {asset: asset.checked(directory) for _, asset in releases.NCIT_SERIES.values()}
+        extra = {a.filename: a.sha256 for a in assets}
+        tracked = {c.source_id: c.description for c in subset}
+        series, excluded = investigations_history.read_ncit(assets, tracked)
+        earliest = max(series)
+        if (releases.NCIT_SERIES[earliest] != (source.release, source.asset)
+                or any(k not in series[earliest] or series[earliest][k].name != text for k, text in tracked.items())):
+            raise ValueError("NCI selection differs from the current release")
+        for edition, entries in excluded.items():
+            for code, entry in entries.items():
+                if entry.same_text_elements:
+                    notices[code][edition] = list(entry.same_text_elements)
+    elif name == "ORPHA" and source.release == "July 2026":
+        earliest = "2026-07-01"  # Published month, not the earlier XML extraction date.
+    else:
+        earliest = source.release.removeprefix("v")
+    if day(retrieved) < day(earliest):
+        raise ValueError("retrieval predates this source")
+    return earliest, extra, dict(notices)
+
+
 def scopes(directory: Path, original: Path, selected: list[sources.Candidate]) -> dict:
     """No clinical wording in the new files. Keep each source and language separate."""
     manifest = releases.regular(original / "manifest.json").read_bytes()
@@ -44,33 +72,13 @@ def scopes(directory: Path, original: Path, selected: list[sources.Candidate]) -
     for name in sorted({c.source for c in selected}):
         source = sources.ALL_SOURCES[name]
         subset = [c for c in selected if c.source == name]
-        notices = defaultdict(dict)
-        extra = {}
-        if name == "NCIT":
-            assets = {asset: asset.checked(directory) for _, asset in releases.NCIT_SERIES.values()}
-            extra = {a.filename: a.sha256 for a in assets}
-            tracked = {c.source_id: c.description for c in subset}
-            series, excluded = investigations_history.read_ncit(assets, tracked)
-            earliest = max(series)
-            if (releases.NCIT_SERIES[earliest] != (source.release, source.asset)
-                    or any(k not in series[earliest] or series[earliest][k].name != text for k, text in tracked.items())):
-                raise ValueError("NCI selection differs from the current release")
-            for edition, entries in excluded.items():
-                for code, entry in entries.items():
-                    if entry.same_text_elements:
-                        notices[code][edition] = list(entry.same_text_elements)
-        elif name == "ORPHA" and source.release == "July 2026":
-            earliest = "2026-07-01"  # Published month, not the earlier XML extraction date.
-        else:
-            earliest = source.release.removeprefix("v")
-        if day(retrieved) < day(earliest):
-            raise ValueError("retrieval predates this source")
+        earliest, extra, notices = source_checks(directory, name, subset, retrieved)
         packets[name] = {
             "schema": 1, "scope": SCOPE, "source": name, "release": asdict(source), "earliest": earliest,
             "retrieved": retrieved, "review_manifest_sha256": digest(manifest), "additional_checks": extra,
             "rows": [{
                 "key": c.key, "description_sha256": digest(c.description.encode()), "atom": c.atom, "kind": c.kind,
-                "earlier_external_wording_annotations": notices[c.source_id],
+                "earlier_external_wording_annotations": notices.get(c.source_id, {}),
             } for c in subset],
         }
     return packets
@@ -159,7 +167,7 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
     before = forms.fingerprint(directory, originals)
     candidates = sources.harvest(directory, pool)
     selected = review.verified(original, candidates)
-    if len(selected) > 1000:
+    if len(selected) > MAX_ROWS:
         raise ValueError("use a bounded sample of at most 1,000 rows")
     packets = scopes(directory, original, selected)
     fixed, individual, paths = [], set(), []

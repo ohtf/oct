@@ -91,10 +91,7 @@ pub struct Source {
 }
 
 fn text(field: &str, value: &str) -> Result<()> {
-    ensure!(
-        !value.trim().is_empty() && !value.chars().any(char::is_control),
-        "missing or invalid {field}"
-    );
+    ensure!(namespace::valid_text(value), "missing or invalid {field}");
     Ok(())
 }
 
@@ -113,12 +110,29 @@ fn evidence(field: &str, value: &str) -> Result<()> {
                 && !part.starts_with('-')
                 && !part.ends_with('-')
                 && part.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
-            && host.bytes().any(|b| b.is_ascii_alphabetic())
-            && !value.contains('\\')
-            && !value.chars().any(|c| c.is_control() || c.is_whitespace()),
+            && host
+                .rsplit('.')
+                .next()
+                .is_some_and(|last| last.bytes().any(|b| b.is_ascii_alphabetic()))
+            && value.matches('#').count() <= 1
+            && value.bytes().enumerate().all(|(i, b)| {
+                b.is_ascii_alphanumeric()
+                    || b"-._~:/?#@!$&'()*+,;=".contains(&b)
+                    || (b == b'%'
+                        && value
+                            .as_bytes()
+                            .get(i + 1..i + 3)
+                            .is_some_and(|digits| digits.iter().all(u8::is_ascii_hexdigit)))
+            }),
         "{field} must refer to public HTTPS evidence"
     );
     Ok(())
+}
+
+pub(crate) fn calendar_date(value: &str) -> Result<Date> {
+    let date = Date::parse(value, format_description!("[year]-[month]-[day]"))?;
+    ensure!(value.len() == 10 && date.year() > 0, "expected YYYY-MM-DD");
+    Ok(date)
 }
 
 pub fn hash(bytes: &[u8]) -> String {
@@ -160,9 +174,7 @@ impl Origin {
                             .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()),
                     "expected a lower-case source SHA-256"
                 );
-                let retrieved =
-                    Date::parse(&s.retrieved, format_description!("[year]-[month]-[day]"))
-                        .context("invalid retrieval date")?;
+                let retrieved = calendar_date(&s.retrieved).context("invalid retrieval date")?;
                 ensure!(
                     retrieved <= OffsetDateTime::now_utc().date(),
                     "retrieval date is in the future"

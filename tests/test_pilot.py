@@ -96,7 +96,8 @@ class PilotTests(unittest.TestCase):
             archive.writestr("Orphanet_Nomenclature_Pack_EN/ORPHAnomenclature_en_2026.xml",
                              f"<JDBOR><DisorderList count='4'>{rows}</DisorderList></JDBOR>")
         self.assertEqual(sources.orpha_names(path, historical=False), {"1": "A\u00a0B"})
-        for bad in ("", "  ", " A", "\nA", "x\u200by", "x\u202ey"):
+        self.assertEqual(sources.checked_text("A\u0301"), "A\u0301")
+        for bad in ("", "  ", " A", "\nA", "x\u200by", "x\u202ey", "\u2800", "\u3164", "\u0301\ufe0f"):
             with self.assertRaises(ValueError):
                 sources.checked_text(bad)
 

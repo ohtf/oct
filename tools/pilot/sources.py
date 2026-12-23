@@ -3,6 +3,7 @@
 """Restricted, release-specific projections for human screening."""
 
 import re
+import unicodedata
 import xml.etree.ElementTree as ET
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -124,7 +125,9 @@ class Candidate:
 def checked_text(value: str) -> str:
     # Two July 2026 Orphanet names contain an internal no-break space. Keep it
     # verbatim in provenance and flag it for review instead of changing the name.
-    if not value or value != value.strip() or not value.replace("\u00a0", " ").isprintable():
+    if (value != value.strip() or not value.replace("\u00a0", " ").isprintable()
+            or not any(not c.isspace() and not unicodedata.category(c).startswith("M")
+                       and c not in "\u115f\u1160\u2800\u3164\uffa0" for c in value)):
         raise ValueError("expected one non-empty printable description")
     return value
 

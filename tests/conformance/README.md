@@ -13,6 +13,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 `cargo test --locked --test conformance` exercises the Rust executable. With the [wheel installed](../../tools/README.md), `python -m unittest discover -s tests -p test_mint.py` exercises the Python API in process. Both use the same Rust implementation. A separate implementation can use the fixture without Rust or Python. Review proposed changes to the expectations with the specification. No automatic golden regeneration or external data is required.
 
+The [evidence cases](evidence.json) exercise HTTPS syntax in the Rust register, Python wheel and independent pilot forms. The examples use reserved domains or addresses and no network requests. Acceptance says nothing about the contents or availability of a resource.
+
 ## Revisions
 
 For each case in [revisions.json](revisions.json), put the `files` from `cases.json` in two separate temporary directories. Apply `replace` only to the current directory. Use `--terms CURRENT changes PREVIOUS --format json`. Check `changes` against `expected` or require the specified failure with no partial output. Verify the log and snapshot digests against the [documented bytes](../../tools/README.md#reviewing-a-revision). All strings and evidence are synthetic. Both adapters run these cases.

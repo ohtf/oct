@@ -88,10 +88,14 @@ class Index:
             }
 
 
+def json_line(record: dict) -> bytes:
+    return (json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n").encode("utf-8")
+
+
 def write_jsonl(path: Path, records: Iterator[dict]) -> None:
-    with path.open("x", encoding="utf-8", newline="\n") as stream:
+    with path.open("xb") as stream:
         for record in records:
-            stream.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+            stream.write(json_line(record))
 
 
 def route(folder: Path, name: str, roles: tuple, statuses: list[dict]) -> None:
@@ -119,6 +123,11 @@ def manifest(retrieved: date, count: int, checksum: str, prefixes: set[str]) -> 
     }
 
 
+def manifest_bytes(metadata: dict) -> bytes:
+    """Keep the exact original encoding used by the forms and later evidence checks."""
+    return (json.dumps(metadata, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+
+
 def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidate], index: Index) -> Path:
     if retrieved > date.today() or not rows:
         raise ValueError("expected a non-empty queue with an actual retrieval date")
@@ -129,7 +138,5 @@ def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidat
     queue = output / "candidates.jsonl"
     write_jsonl(queue, index.proposals(rows))
     metadata = manifest(retrieved, len(rows), digest(queue), prefixes)
-    (output / "manifest.json").write_text(
-        json.dumps(metadata, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-    )
+    (output / "manifest.json").write_bytes(manifest_bytes(metadata))
     return output

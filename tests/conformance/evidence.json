@@ -1,0 +1,40 @@
+{
+  "valid": [
+    "https://example.org",
+    "https://ExAmPle-2.org/a_b-(one).txt?x=1&y=%C3%A9#two",
+    "https://example.org/~path/@reviewer/%2f",
+    "https://xn--bcher-kva.example/one"
+  ],
+  "invalid": [
+    "",
+    "http://example.org/one",
+    "HTTPS://example.org/",
+    "https:///example.org",
+    "https://example",
+    "https://.example.org",
+    "https://example..org",
+    "https://example.org.",
+    "https://-example.org",
+    "https://example-.org",
+    "https://example_org.com",
+    "https://example.org:443/",
+    "https://example.org:443.example.invalid/path",
+    "https://example.org:",
+    "https://192.0.2.1/doc",
+    "https://example.123",
+    "https://user@example.org/",
+    "https://example.org/one#two#three",
+    "https://example.org\\path",
+    "https://example.org/one two",
+    "https://example.org/one\n",
+    "https://example.org/one\u200b",
+    "https://example.org/one\u00ad",
+    "https://example.org/one\u202e",
+    "https://example.org/é",
+    "https://example.org/%",
+    "https://example.org/%0",
+    "https://example.org/%x0",
+    "https://example.org/%0x",
+    "https://example.org/<ref>"
+  ]
+}

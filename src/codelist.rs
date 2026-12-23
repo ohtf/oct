@@ -11,9 +11,8 @@ use std::path::Path;
 use anyhow::{Context, Result, bail, ensure};
 use noyalib::policy::{DenyAnchors, DenyTags};
 use serde::{Deserialize, Serialize};
-use time::{Date, macros::format_description};
 
-use crate::{assignments, provenance};
+use crate::{assignments, namespace::valid_text, provenance};
 
 const MAX_FILE: usize = 4 * 1024 * 1024;
 const MAX_HEADER: usize = 64 * 1024;
@@ -105,9 +104,8 @@ impl Header {
             "expected id {id} and a positive revision"
         );
         ensure!(self.status == "draft", "only draft codelists are supported");
-        let format = format_description!("[year]-[month]-[day]");
         ensure!(
-            Date::parse(&self.created, format)? <= Date::parse(&self.updated, format)?,
+            provenance::calendar_date(&self.created)? <= provenance::calendar_date(&self.updated)?,
             "reversed dates"
         );
         let required = [
@@ -147,16 +145,15 @@ impl Header {
                     .flat_map(|w| [&w.code, &w.severity, &w.message]),
             );
         ensure!(
-            fields.all(|s| !s.trim().is_empty()),
-            "empty codelist metadata"
+            fields.all(|s| !s.trim().is_empty()
+                && s.lines()
+                    .map(str::trim)
+                    .all(|line| line.is_empty() || valid_text(line))),
+            "empty or invalid codelist metadata"
         );
         match &self.terminology {
             Terminology::Classic(name) => ensure!(
-                name == "SNOMED CT"
-                    && self
-                        .snomed_release
-                        .as_ref()
-                        .is_some_and(|s| !s.trim().is_empty()),
+                name == "SNOMED CT" && self.snomed_release.as_ref().is_some_and(|s| valid_text(s)),
                 "classic lists require SNOMED CT and snomed_release"
             ),
             Terminology::Qualified { profile, releases } => ensure!(
@@ -165,7 +162,7 @@ impl Header {
                     && !releases.is_empty()
                     && releases
                         .iter()
-                        .all(|(name, value)| slug(name) && !value.trim().is_empty()),
+                        .all(|(name, value)| slug(name) && valid_text(value)),
                 "expected qualified profile 2 with named releases"
             ),
         }
@@ -311,9 +308,7 @@ fn parse(id: &str, text: &str) -> Result<Source> {
         let rest = rest.trim();
         let display = rest.split_once(" #").map_or(rest, |(s, _)| s).trim();
         ensure!(
-            !display.is_empty()
-                && !display.starts_with('#')
-                && display.chars().all(crate::namespace::printable),
+            !display.starts_with('#') && valid_text(display),
             "invalid display on line {number}"
         );
         ensure!(

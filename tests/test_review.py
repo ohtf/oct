@@ -132,6 +132,17 @@ class ReviewTests(unittest.TestCase):
                     self.report()
                 path.write_bytes(old)
 
+    def test_same_evidence_urls_as_the_register(self):
+        vectors = json.loads((Path(__file__).parent / "conformance/evidence.json").read_text("utf-8"))
+        for url in vectors["valid"]:
+            review.evidence(url)
+        for source in sources.ALL_SOURCES.values():
+            review.evidence(source.asset.url)
+            review.evidence(source.licence_url)
+        for url in vectors["invalid"]:
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                review.evidence(url)
+
     def test_equal_spellings_do_not_create_two_distinct_proposals(self):
         for role in review.ROLES[:2]:
             for row in (0, 1):
@@ -183,9 +194,28 @@ class ReviewTests(unittest.TestCase):
         info = self.folder / "manifest.json"
         metadata = json.loads(info.read_text())
         metadata["queue_sha256"] = releases.digest(queue)
-        info.write_text(json.dumps(metadata))
+        info.write_bytes(triage.manifest_bytes(metadata))
         with self.assertRaisesRegex(ValueError, "verified source projection"):
             self.report()
+
+    def test_recreate_the_original_bytes_even_when_json_values_look_equal(self):
+        info = self.folder / "manifest.json"
+        original = info.read_bytes()
+        for contents in (original.replace(b'"schema": 1', b'"schema": true'),
+                         original.replace(b'"rows": 3', b'"rows": 2, "rows": 3'),
+                         original.replace(b"\n", b"\r\n"), original + b" " * (128 * 1024)):
+            info.write_bytes(contents)
+            with self.assertRaisesRegex(ValueError, "stale|oversized"):
+                review.verified(self.folder, self.rows)
+        metadata = json.loads(original)
+        queue = self.folder / "candidates.jsonl"
+        previous = queue.read_bytes()
+        for contents in (previous.replace(b"\n", b"\r\n"), previous[:-1], previous + b"\n"):
+            queue.write_bytes(contents)
+            metadata["queue_sha256"] = releases.digest(queue)
+            info.write_bytes(triage.manifest_bytes(metadata))
+            with self.assertRaisesRegex(ValueError, "verified source projection"):
+                review.verified(self.folder, self.rows)
 
     def test_compare_to_namespace_does_not_merge_inactive_or_other_languages(self):
         snapshot = {"concepts": [

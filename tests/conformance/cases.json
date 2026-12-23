@@ -112,6 +112,14 @@
     {"name":"malformed UTF-8","args":["build"],"replace":{"en-GB/aaaaaa.oct":[255,254]},"error":"UTF-8"},
     {"name":"empty draft","args":["build"],"replace":{"en-GB/aaaaaa.oct":""},"error":"empty description"},
     {"name":"invisible control","args":["validate"],"replace":{"ja-JP/aaaaaa.oct":"a\u202eb"},"error":"invalid description"},
+    {"name":"joiner alone","args":["validate"],"replace":{"ja-JP/aaaaaa.oct":"\u200d"},"error":"invalid description"},
+    {"name":"only combining marks","args":["validate"],"replace":{"ja-JP/aaaaaa.oct":"\u0301\ufe0f"},"error":"invalid description"},
+    {"name":"blank credit","args":["build"],"replace":{"provenance/aaaaaa.json":{
+      "active":true,"origin":{"kind":"crowdsourced","contributor":"\u200c\u200d","evidence":"https://example.org/one"},"credits":[]
+    }},"error":"missing or invalid contributor"},
+    {"name":"invisible character in evidence","args":["validate"],"replace":{"provenance/aaaaaa.json":{
+      "active":true,"origin":{"kind":"crowdsourced","contributor":"Example","evidence":"https://example.org/\u202e"},"credits":[]
+    }},"error":"public HTTPS evidence"},
     {"name":"empty alternative","args":["validate"],"replace":{"ja-JP/aaaaaa.oct":"A\n\n"},"error":"invalid description"},
     {"name":"orphan wording","args":["validate"],"replace":{"en-GB/cccccc.oct":"Test"},"error":"orphan description"},
     {"name":"unrepresented identifier","args":["validate"],"replace":{"en-GB/bbbbbb.oct":null},"error":"missing descriptions"},

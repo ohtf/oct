@@ -78,6 +78,39 @@ class BindingTests(unittest.TestCase):
                     })
                 self.assertEqual(result, oct.changes(current, self.root))
 
+    def test_origin_text_and_urls(self):
+        files = self.suite["files"]
+        key = "provenance/aaaaaa.json"
+        record = files[key]
+        write_fixture(self.root, files)
+        original = record["origin"]["evidence"]
+        vectors = json.loads((Path(__file__).parent / "conformance/evidence.json").read_text("utf-8"))
+        for valid, urls in vectors.items():
+            for url in urls:
+                with self.subTest(url=url):
+                    record["origin"]["evidence"] = url
+                    write_fixture(self.root, {key: record})
+                    if valid == "valid":
+                        self.assertEqual(oct.resolve(self.root, "aaaaaa")["origin"]["evidence"], url)
+                    else:
+                        with self.assertRaisesRegex(ValueError, "public HTTPS evidence"):
+                            oct.build(self.root)
+        record["origin"]["evidence"] = original
+        for bad in [" X", "X ", "\u200c", "\u200d", "\u00ad", "\ufe0f", "\U000e0101", "\U000e0041",
+                    "\u2800", "\u3164", "\u0301", "\u2066", "\u061c", "\ufeff", "one\u202etwo"]:
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "invalid contributor"):
+                record["origin"]["contributor"] = bad
+                write_fixture(self.root, {key: record})
+                oct.validate(self.root)
+        for good in ["A\u0301", "A\u00a0B", "A\u200cB", "A\u200dB", "赤"]:
+            record["origin"]["contributor"] = good
+            files["ja-JP/aaaaaa.oct"] = good
+            record["credits"][2]["sha256"] = hashlib.sha256(good.encode()).hexdigest()
+            write_fixture(self.root, files)
+            concept = oct.resolve(self.root, "aaaaaa")
+            self.assertEqual(concept["origin"]["contributor"], good)
+            self.assertEqual(concept["descriptions"]["ja-JP"], [good])
+
     def test_revisions_require_a_separate_valid_namespace(self):
         write_fixture(self.root, self.suite["files"])
         with self.assertRaisesRegex(ValueError, "separate previous"):

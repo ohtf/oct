@@ -201,8 +201,15 @@ fn required_adoption_evidence_and_invalid_licences() -> Result<()> {
         ("licence", "NOASSERTION"),
         ("licence", "CC-BY-NC-4.0"),
         ("retrieved", "2025-02-29"),
+        ("retrieved", "+2025-02-20"),
+        ("retrieved", "-2025-02-20"),
+        ("retrieved", "0000-01-01"),
         ("sha256", "000"),
         ("field", ""),
+        ("field", "\u{600}"),
+        ("attribution", "\u{2066}"),
+        ("source", " Source"),
+        ("source_id", "12\u{ad}3"),
         ("human_authorship_evidence", ""),
         ("transformation", " "),
         ("url", "file:///private"),
@@ -216,6 +223,26 @@ fn required_adoption_evidence_and_invalid_licences() -> Result<()> {
             Snapshot::load(dir.path(), None).is_err(),
             "accepted {key}: {value}"
         );
+    }
+    Ok(())
+}
+
+#[test]
+fn evidence_matches_private_review_syntax() -> Result<()> {
+    let inputs: Value = serde_json::from_str(include_str!("conformance/evidence.json"))?;
+    let mut files = suite()["files"].clone();
+    let record = "provenance/aaaaaa.json";
+    let dir = tempfile::tempdir()?;
+    for group in ["valid", "invalid"] {
+        for url in inputs[group].as_array().unwrap() {
+            files[record]["credits"][2]["origin"]["evidence"] = url.clone();
+            setup(dir.path(), &files)?;
+            assert_eq!(
+                Snapshot::load(dir.path(), None).is_ok(),
+                group == "valid",
+                "{url}"
+            );
+        }
     }
     Ok(())
 }

@@ -9,7 +9,6 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from . import releases, sources, triage
 from .forms import alias, write
@@ -49,18 +48,25 @@ def verified(folder: Path, pool: list[sources.Candidate]) -> list[sources.Candid
     """Verify the entire projection, including neighbour hints, against pinned source bytes."""
     info = releases.regular(folder / "manifest.json")
     queue = releases.regular(folder / "candidates.jsonl")
-    doc = json.loads(info.read_text("utf-8"))
+    if info.stat().st_size > 128 * 1024:
+        raise ValueError("oversized review manifest")
+    content = info.read_bytes()
+    doc = json.loads(content.decode("utf-8"))
     if not isinstance(doc, dict) or not isinstance(doc.get("retrieved"), str) or type(doc.get("rows")) is not int:
         raise ValueError("invalid review manifest")
     n = doc["rows"]
     prefixes = {row.source for row in pool}
-    if doc != triage.manifest(date.fromisoformat(doc["retrieved"]), n, releases.digest(queue), prefixes):
+    expected_doc = triage.manifest(date.fromisoformat(doc["retrieved"]), n, releases.digest(queue), prefixes)
+    if content != triage.manifest_bytes(expected_doc):
         raise ValueError("stale source, manifest or queue; preserve the original review and check the release")
     selected = triage.sample(pool, n)
-    with queue.open("r", encoding="utf-8") as stream:
-        for line, expected in zip(stream, triage.Index(pool).proposals(selected), strict=True):
-            if line != json.dumps(expected, ensure_ascii=False, sort_keys=True) + "\n":
+    with queue.open("rb") as stream:
+        for expected in triage.Index(pool).proposals(selected):
+            line = triage.json_line(expected)
+            if stream.read(len(line)) != line:
                 raise ValueError("candidate queue differs from the verified source projection")
+        if stream.read(1):
+            raise ValueError("unexpected data after the verified source projection")
     return selected
 
 
@@ -71,11 +77,13 @@ def seconds(value: str, *, positive: bool = False) -> int:
 
 
 def evidence(value: str) -> None:
-    parsed = urlsplit(value)
-    if (parsed.scheme != "https" or not parsed.hostname or "." not in parsed.hostname or parsed.port not in (None, 443)
-            or any(not part for part in parsed.hostname.split("."))
-            or parsed.username is not None or "\\" in value or not value.isprintable()
-            or any(ch.isspace() for ch in value)):
+    """Apply the same limited HTTPS syntax as the register. Never fetch the URL."""
+    host = re.split(r"[/#?]", value.removeprefix("https://"), maxsplit=1)[0]
+    if (not value.startswith("https://") or "." not in host or len(host) > 253 or value.count("#") > 1
+            or not re.search(r"[A-Za-z]", host.rsplit(".", 1)[1])
+            or not all(re.fullmatch(r"[A-Za-z0-9-]{1,63}", label) and not label.startswith("-")
+                       and not label.endswith("-") for label in host.split("."))
+            or not re.fullmatch(r"(?:[A-Za-z0-9._~:/?#@!$&'()*+,;=-]|%[0-9A-Fa-f]{2})+", value)):
         raise ValueError("provide an HTTPS reference without credentials for each evidence field")
 
 

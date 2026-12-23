@@ -105,12 +105,37 @@ pub(crate) fn read_text(path: &Path) -> Result<String> {
     fs::read_to_string(path).with_context(|| format!("cannot read {} as UTF-8", path.display()))
 }
 
-pub(crate) fn printable(c: char) -> bool {
+fn printable(c: char) -> bool {
+    // Unicode 17.0 General_Category=Cf, except joiners used in written words.
+    // Also reject line separators, the reserved U+2065 and unused tag characters.
     !c.is_control()
         && !matches!(
-            c, '\u{feff}' | '\u{ad}' | '\u{200b}' | '\u{200e}' | '\u{200f}' |
-            '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}'
+            c, '\u{ad}' | '\u{600}'..='\u{605}' | '\u{61c}' | '\u{6dd}' | '\u{70f}' |
+            '\u{890}'..='\u{891}' | '\u{8e2}' | '\u{180e}' | '\u{200b}' | '\u{200e}' | '\u{200f}' |
+            '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{fff9}'..='\u{fffb}' |
+            '\u{110bd}' | '\u{110cd}' | '\u{13430}'..='\u{1343f}' | '\u{1bca0}'..='\u{1bca3}' |
+            '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e00ff}' | '\u{e01f0}'..='\u{e0fff}'
         )
+}
+
+/// Keep joiners and combining marks within text, but never accept them as the entire value.
+pub(crate) fn valid_text(text: &str) -> bool {
+    text.trim() == text
+        && text.chars().all(printable)
+        && text.chars().any(|c| {
+            !c.is_whitespace()
+                && !unicode_normalization::char::is_combining_mark(c)
+                && !matches!(
+                    c,
+                    '\u{200c}'
+                        | '\u{200d}'
+                        | '\u{115f}'
+                        | '\u{1160}'
+                        | '\u{2800}'
+                        | '\u{3164}'
+                        | '\u{ffa0}'
+                )
+        })
 }
 
 pub(crate) fn descriptions(path: &Path) -> Result<Vec<String>> {
@@ -118,7 +143,7 @@ pub(crate) fn descriptions(path: &Path) -> Result<Vec<String>> {
     let mut values = Vec::new();
     for (index, line) in text.lines().enumerate() {
         ensure!(
-            !line.is_empty() && line == line.trim() && line.chars().all(printable),
+            valid_text(line),
             "invalid description in {} at line {}",
             path.display(),
             index + 1

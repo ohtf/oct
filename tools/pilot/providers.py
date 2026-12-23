@@ -152,6 +152,19 @@ def local(values: list[Split], *, extremes: bool = False) -> dict:
     }
 
 
+def prefix_bounds(steps: list[tuple[int, Band]], total: Band, goal: int) -> tuple[int | None, int | None]:
+    """First possible and sufficient ranks. Include every unranked count in the total."""
+    first = None
+    hits = ZERO
+    for rank, n in steps:
+        hits += n
+        if first is None and (100 - goal) * hits.high >= goal * (total.low - hits.low):
+            first = rank
+        if (100 - goal) * hits.low >= goal * (total.high - hits.high):
+            return first, rank
+    return first, None
+
+
 def provider_ranks(data: Providers, order: list[str]) -> dict:
     """Prefixes needed to meet a given share at every eligible provider in a field."""
     position = {key: rank for rank, key in enumerate(order, 1)}
@@ -161,20 +174,9 @@ def provider_ranks(data: Providers, order: list[str]) -> dict:
     for name in emergency.FIELDS:
         ranks = {90: [], 95: []}
         for _, counts, total in eligible(data, name):
-            # Keep unranked keys in the denominator. Shares cannot fall when
-            # a count moves from the missed to the matched side of the ratio.
             steps = sorted((position[k], v) for k, v in counts.items() if k in position and k.isdigit())
             for goal, values in ranks.items():
-                first = enough = None
-                hits = ZERO
-                for rank, n in steps:
-                    hits += n
-                    if first is None and (100 - goal) * hits.high >= goal * (total.low - hits.low):
-                        first = rank
-                    if (100 - goal) * hits.low >= goal * (total.high - hits.high):
-                        enough = rank
-                        break
-                values.append((first, enough))
+                values.append(prefix_bounds(steps, total, goal))
         result[name] = {
             str(goal): {
                 "providers": len(values),

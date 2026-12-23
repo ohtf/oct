@@ -9,6 +9,8 @@ In the latest English comparison, the first **19,316 distinct identifiers** in a
 
 This tests exact identifier reuse within existing systems. An OCT concept might express more or less than one of these identifiers. The [candidate pools](pilot.md) have a different mix, and treating descriptions as equivalent on spelling alone would be unsafe. Use these budgets to decide what to test in the [independent clinical study](clinical-pilot.md). They cannot convert a [review rate](review-time.md) into a date for competitive clinical coverage.
 
+The same ranking missed [every reported mental health presenting complaint in the SNOMED section](mental-health.md). A separate retrospective test covers five settings and 18 groups. The new field had no history in its first year.
+
 ## Allocate 20,000 places
 
 Rank on [GP record additions and five emergency fields in 2023-24](emergency.md#a-fixed-budget-across-settings), [community dispensing items](https://opendata.nhsbsa.net/dataset/prescription-cost-analysis-pca-monthly-data) and [provisional trust stock records](https://opendata.nhsbsa.net/dataset/secondary-care-medicines-data-indicative-price) in October 2024. Score GP and emergency care in 2025-26, dispensing and [finalised stock](https://opendata.nhsbsa.net/dataset/finalised-secondary-care-medicines-data-scmd-with-indicative-price) in October 2025. The GP and emergency baseline publications appeared in 2024. NHSBSA dates the earlier monthly files to 17 and 18 December 2024. All precede 1 April 2025, the start of the earliest scored period. The final October 2024 stock file dates from 19 July 2025, so keep it out of the main ranking.

@@ -137,22 +137,37 @@ def checked(path: Path) -> tuple[Edition, Tables]:
     raise ValueError("expected unchanged ETOS 4.0.7 or 4.0.8, check release and terms")
 
 
+def checked_books(paths: list[Path]) -> dict[Edition, Tables]:
+    if not 1 <= len(paths) <= len(EDITIONS):
+        raise ValueError("provide one or both ETOS workbooks")
+    books = dict(checked(path) for path in paths)
+    if len(books) != len(paths):
+        raise ValueError("repeated ETOS version")
+    return books
+
+
+def dated_identifiers(year: int, tables: Tables) -> dict[str, tuple[set[str], set[str]]]:
+    """Return exact and quarantined text separately for each of the three small fields."""
+    result = {}
+    for name in providers.PRIORITY:
+        dated = [item for item in tables[name] if item.covers(year)]
+        keys = {item.raw for item in dated if not item.quarantined}
+        if not keys:
+            raise ValueError("empty ETOS field in the comparison year")
+        result[name] = keys, {item.raw for item in dated if item.quarantined}
+    return result
+
+
 def compare(year: int, tables: Tables, balanced: list[str], target: settings.Period,
             data: providers.Providers, places: int = 20000) -> dict:
     fields = {}
     priority = set()
-    for name in providers.PRIORITY:
-        rows = tables[name]
-        dated = [item for item in rows if item.covers(year)]
-        keys = {item.raw for item in dated if not item.quarantined}
-        if not keys:
-            raise ValueError("empty ETOS field in the comparison year")
-        marked = {item.raw for item in dated if item.quarantined}
+    for name, (keys, marked) in dated_identifiers(year, tables).items():
         field = target.fields[name]
         # Diagnostic only. Never change a workbook cell or give credit for a non-match.
         near = {k for k in field.counts.keys() - keys if k + " " in marked}
         fields[name] = {
-            "rows": len(rows), "dated_rows": len(dated), "quarantined_in_year": len(marked),
+            "rows": len(tables[name]), "dated_rows": len(keys) + len(marked), "quarantined_in_year": len(marked),
             "exact_identifiers": len(keys), "field": field.profile(), "national": field.subset(keys),
             "unmatched_with_trailing_space_in_quarantine": field.subset(near),
             "local": providers.local([providers.split(counts, keys)
@@ -173,11 +188,7 @@ def compare(year: int, tables: Tables, balanced: list[str], target: settings.Per
 
 
 def analyse(directory: Path, paths: list[Path]) -> dict:
-    if not 1 <= len(paths) <= len(EDITIONS):
-        raise ValueError("provide one or both ETOS workbooks")
-    books = dict(checked(path) for path in paths)
-    if len(books) != len(paths):
-        raise ValueError("repeated ETOS version")
+    books = checked_books(paths)
     files = {asset: asset.checked(directory) for asset in releases.GROUPS["providers"]}
     result = {
         "measure": "Exact identifier matches only. No clinical claim, mapping or authoring.",

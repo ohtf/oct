@@ -30,6 +30,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 24. [read-back.md](read-back.md) - proposed human tests of synthetic references, including missing namespaces and wrong identifiers that still resolve.
 25. [measurements.md](measurements.md) - what CMO, MMO and MAxO add to the spelling comparisons, how much depends on a few observations and why all three remain outside the review pools.
 26. [alternatives.md](alternatives.md) - how alternative descriptions affect matching and ambiguity, including case-sensitive units and nine Orphanet languages.
+27. [mental-health.md](mental-health.md) - how the four-setting selection transfers to recorded mental health diagnoses and a new presenting complaint field.
 
 ## How this folder relates to the rest of the repo
 

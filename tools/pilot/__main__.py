@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import (
     alternatives, authoring, centres, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps, history, history_supply,
-    hospital, investigations_history, laboratories, maintenance, measurements, medicines, mix, obo_history, planning,
+    hospital, investigations_history, laboratories, maintenance, measurements, medicines, mental, mix, obo_history, planning,
     providers, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
     settings, sources, study, transfer, translations, trends, triage, usage, wording,
 )
@@ -147,6 +147,11 @@ def main() -> None:
     sites.set_defaults(run=lambda _: centres.analyse(releases.workspace()))
     admissions = commands.add_parser("hospital", help="Compare hospital recording by position and measure")
     admissions.set_defaults(run=lambda _: hospital.analyse(releases.workspace()))
+    mh = commands.add_parser("mental-health", help="Check earlier rankings against recorded mental health diagnoses")
+    mh.add_argument("workbook", type=Path, help="Unchanged November 2026 NHS England MHSDS diagnosis workbook")
+    mh.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
+    mh.add_argument("--etos", nargs="+", type=Path, help="Also prioritise three A&E fields from ETOS 4.0.7 or 4.0.8")
+    mh.set_defaults(run=lambda args: mental.analyse(releases.workspace(), args.workbook, args.gps, args.etos))
     labs = commands.add_parser("laboratories", help="Compare Scottish report wording with both candidate pools")
     labs.set_defaults(run=lambda _: laboratories.analyse(releases.workspace()))
     measures = commands.add_parser("measurements", help="Check measurement and procedure wording outside both pools")

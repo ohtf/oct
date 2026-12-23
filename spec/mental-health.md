@@ -9,6 +9,8 @@ The [balanced 20,000 identifiers](settings.md) reached 95% in each of 15 nationa
 
 This is a retrospective test of exact identifiers. It uses restricted groups of diagnoses, recorded inconsistently. It cannot establish clinical coverage, completeness of care records or the number of concepts OCT needs. Ask clinicians to include changes of setting and of recording task in the [independent study](clinical-pilot.md). Keep all comparator content and selections out of authoring.
 
+The [community care activity comparison](community.md) concerns a separate dataset. Its field counts cannot supply another identifier ranking.
+
 ## Which people are represented?
 
 In [NHS England's exploratory analysis](https://digital.nhs.uk/supplementary-information/2026/mental-health-services-dataset---exploratory-analysis-of-diagnosis-recording-2016-17-to-2025-26), Table 1 counts 4,471,798 people in contact with services in 2025-26. Of these **348,199 (7.79%)** had a diagnosis recorded during the year across coding schemes, or 345,171 (7.72%) after excluding unknowns. The larger figure of 851,467 includes earlier diagnoses. The [MHSDS FAQ](https://digital.nhs.uk/data-and-information/publications/statistical/mental-health-services-monthly-statistics/mhsds-faq) explains why a diagnosis may be absent. No prevalence estimate follows.

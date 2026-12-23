@@ -14,6 +14,8 @@ The [frequency experiment](coverage.md) sizes a candidate core. This proposed R1
 3. Freeze a manifest for each system. Include release files, dependencies, effective dates, language, browser version, search configuration and file checksums. A paired comparison needs an authorised evaluator, documented permission and an appropriate UK edition with the necessary extensions. See [comparator restrictions](snomed-convergence.md). Without them, run OCT alone and make no comparison.
 4. Agree study governance, reviewer independence, escalation, disclosure and secure retention with the responsible clinical and information governance leads. Use separate custody of task text, rubric, system content, responses and pseudonym registers. Only the authorised team should see comparator data. No individual answers, missing comparator entries, mappings or task-level pairs may enter authoring.
 
+Within the combined community and mental health setting, include work from both services. Check [values and units on the same activity](community.md) and distinguish [presenting complaints from diagnoses](mental-health.md). A single result for this setting cannot establish performance in each service.
+
 ## Run locally
 
 The custodian runs each stage once under `.private/pilot/`. That directory is ignored by Git. It provides no encryption or access control. Use a dedicated approved workspace. The tool accepts metadata, elapsed times and judgements only. Keep original material elsewhere. It cannot verify permission, authenticate people, read evidence, time operators or guarantee blinding.

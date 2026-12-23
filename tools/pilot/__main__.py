@@ -9,8 +9,9 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    alternatives, authoring, centres, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps, history, history_supply,
-    hospital, investigations_history, laboratories, maintenance, measurements, medicines, mental, mix, obo_history, planning,
+    alternatives, authoring, centres, community, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps,
+    history, history_supply, hospital, investigations_history, laboratories, maintenance, measurements, medicines,
+    mental, mix, obo_history, planning,
     providers, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
     settings, sources, study, transfer, translations, trends, triage, usage, wording,
 )
@@ -145,6 +146,8 @@ def main() -> None:
     fields.set_defaults(run=lambda args: etos.analyse(releases.workspace(), args.workbooks))
     sites = commands.add_parser("centres", help="Test diagnostic activity by leaving out one centre at a time")
     sites.set_defaults(run=lambda _: centres.analyse(releases.workspace()))
+    care = commands.add_parser("community", help="Bound overlap of valid fields in submitted community care activities")
+    care.set_defaults(run=lambda _: community.analyse(releases.workspace()))
     admissions = commands.add_parser("hospital", help="Compare hospital recording by position and measure")
     admissions.set_defaults(run=lambda _: hospital.analyse(releases.workspace()))
     mh = commands.add_parser("mental-health", help="Check earlier rankings against recorded mental health diagnoses")

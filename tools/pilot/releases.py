@@ -396,6 +396,32 @@ PROVIDERS = {
     2025: Asset("ae-2526-provider.csv", "https://files.digital.nhs.uk/A4/F3A6CF/AE_2526_ECDS_pla_output.csv",
                 "85cf6c23704f445027be84fc7144d95e09e1f3b0d2a6adf51460150888fd0b76", 60846489),
 }
+CSDS = {
+    2023: (
+        Asset("csds-sep23-exp-dq.csv", "https://files.digital.nhs.uk/A6/F91C76/csds-sep23-exp-dq.csv",
+              "a0216b3d8e79722793ecc0d58672aa8d2bdac76c96a20c0d83c2da3f5b32c027", 6281357),
+        Asset("csds-sep23-exp-core-data.zip", "https://files.digital.nhs.uk/CA/E46AC9/csds-sep23-exp-core-data.zip",
+              "fbbe8ca5f30e05c863cd5187d4bccdceeb6aaa776350248017698d245bd86d89", 2792256),
+    ),
+    2024: (
+        Asset("csds-sep24-exp-dq.csv", "https://files.digital.nhs.uk/DD/D883E9/csds-sep24-exp-dq.csv",
+              "acc8f76c8f460605104d85e740083ea0d9d9af75ee829a2e612adc478163f14a", 6637436),
+        Asset("csds-sep24-exp-core-data.zip", "https://files.digital.nhs.uk/35/B8D88D/csds-sep24-exp-core-data.zip",
+              "b950e6001bb2790bad916ddad59cf71304159c1c3f8a0c89e068386b2f9734ce", 2855068),
+    ),
+    2025: (
+        Asset("csds-sep25-exp-dq.csv", "https://files.digital.nhs.uk/A8/BF1FA7/csds-sep25-exp-dq.csv",
+              "60a7a4426f742473ad279fa215719610565047af6851d7de12585d46113a7bac", 6278687),
+        Asset("csds-sep25-exp-core-data.zip", "https://files.digital.nhs.uk/8D/B94F73/csds-sep25-exp-core-data.zip",
+              "9380f8b81328dcaa0bef51b18ed9b281919508f03a24e137249624aa25d5d9be", 2905345),
+    ),
+    2026: (
+        Asset("csds-sep26-exp-dq.csv", "https://files.digital.nhs.uk/76/4B97AB/csds-sep26-exp-dq.csv",
+              "e9720a66e733958853248de3a29bb196f837977b5a992b4e0b9b3bcb9aa0fcd9", 6102603),
+        Asset("csds-sep26-exp-core-data.zip", "https://files.digital.nhs.uk/5B/94EA24/csds-sep26-exp-core-data.zip",
+              "b6b0bf57b9fe0a4f66f17cfa50548591766d4606bb9d775db851629981ad03fb", 2891498),
+    ),
+}
 CDC = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/"
 CDC_2025 = Asset(
     "cdc-2025-26.csv", CDC + "06/CDC-Activity-by-Provider-2025-26_Closedown.csv",
@@ -591,6 +617,7 @@ GROUPS = {
     "emergency": EMERGENCY,
     "emergency-wording": (ECDS_2023, ECDS_2025, GP_2025, PROVIDERS[2025]),
     "centres": (CDC_2025, CDC_2026),
+    "community": tuple(asset for pair in CSDS.values() for asset in pair),
     "laboratories": tuple(LABORATORIES.values()),
     "measurements": (*(asset for series in MEASUREMENT_SERIES.values() for asset in series.values()),
                      MAXO_EDIT, *MAXO_COMPONENTS.values(), UNITS, *GP_SERIES, ECDS_2025, *LABORATORIES.values()),

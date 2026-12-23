@@ -341,6 +341,32 @@ class GitHistoryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "size"):
                 source_git.snapshot(self.repo, self.merged, self.series)
 
+    def test_offline_metadata_does_not_need_unrelated_renamed_blobs(self):
+        git(self.repo, "config", "diff.renames", "true")
+        old = self.repo / "other"
+        old.write_text("fixture\n" * 100 + "one\n")
+        base = self.commit("other file")
+        old.unlink()
+        (self.repo / "renamed").write_text("fixture\n" * 100 + "two\n")
+        head = self.commit("report #42")
+
+        def remove_blob(name):
+            # Simulate a partial clone inside this throwaway repository.
+            blob = git(self.repo, "rev-parse", "HEAD:" + name).strip()
+            (self.repo / ".git/objects" / blob[:2] / blob[2:]).unlink()
+
+        remove_blob("renamed")
+        try:
+            metadata = source_git.metadata(self.repo, head)
+            record, contents = source_git.snapshot(self.repo, head, self.series)
+        except ValueError as exc:
+            self.fail(f"reading the source required an unrelated renamed file: {exc}")
+        self.assertEqual(metadata[:2], ("2024-03-01", [base]))
+        self.assertEqual((record["other_message_numbers"], contents), ([42], self.now))
+        remove_blob(self.series.paths[-1])
+        with self.assertRaises(ValueError):
+            source_git.snapshot(self.repo, head, self.series)
+
     def test_different_proposal_file_has_no_credit_even_with_a_number(self):
         self.last.write_bytes(self.old)
         git(self.repo, "add", "-A")

@@ -9,7 +9,7 @@ from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 
-from . import evidence, forms, investigations, releases, review, source_files, source_git, sources, triage
+from . import doid_editor, evidence, forms, investigations, releases, review, source_files, source_git, sources, triage
 
 SCOPE = "First-parent observations only. No finding of human authorship, rights, clinical continuity or approval."
 Names = dict[str, str]
@@ -18,7 +18,10 @@ Editors = dict[str, tuple[str, ...]]
 
 def observations(repo: Path, series: source_git.Series):
     for info, raw in source_git.snapshots(repo, series):
-        yield info, source_files.read(repo, series.source, info, raw)
+        if series.source == "DOID" and info["path"].endswith(".owl"):
+            yield info, doid_editor.read(info, raw)
+        else:
+            yield info, source_files.read(repo, series.source, info, raw)
 
 
 def status(row: source_files.Entry | None, name: str) -> str:
@@ -47,7 +50,7 @@ def locate(record: list, ordinal: int, row: source_files.Entry | None, state: st
     record.append((signature, run))
 
 
-def compare(series: source_git.Series, files: Iterable[tuple[dict, source_files.File]], names: Names,
+def compare(series: source_git.Series, files: Iterable[tuple[dict, source_files.File | None]], names: Names,
             editors: Editors, sample: set[str]) -> tuple[dict, list[dict], list[dict]]:
     if (not names or not sample <= names.keys()
             or (series.source == "OBI" and editors.keys() != names.keys())):
@@ -59,9 +62,22 @@ def compare(series: source_git.Series, files: Iterable[tuple[dict, source_files.
     throughout, with_editors = set(names), set(names)
     anchored, between, between_editors = set(names), set(names), set(names)
     count_from_anchor = 0
+    gaps = 0
+    breaks = []
+    disease_editor = series.source == "DOID" and series.paths == ("src/ontology/doid-edit.owl",)
     for ordinal, (info, file) in enumerate(files, 1):
-        entries = file.entries
         anchor = info["sha256"] in series.anchors
+        if file is None:
+            if not disease_editor or anchor or not ledger or not info.get("conflict_blocks"):
+                raise ValueError("unexpected unreadable source snapshot")
+            gaps += 1
+            for trace in traces.values():
+                locate(trace, ordinal, None, "unreadable", [], None)
+            ledger.append({**info, "anchor": False, "matches": None, "creator_markers_on_matches": None,
+                           "conflicting_lines": None, "licence": None, "version": None})
+            continue
+        entries = file.entries
+        after_gap = bool(ledger and ledger[-1]["matches"] is None)
         matching, unchanged, marked = set(), set(), set()
         conflicts.update(file.conflicts)
         for code, name in names.items():
@@ -76,7 +92,7 @@ def compare(series: source_git.Series, files: Iterable[tuple[dict, source_files.
                 if code in file.conflicts:
                     affected_matches.add(code)
                 if code not in first:
-                    first[code] = (ordinal, previous.get(code, "start"))
+                    first[code] = (ordinal, "unreadable" if after_gap else previous.get(code, "start"))
                 if row.creator_line is not None:
                     marked.add(code)
                 if editors:
@@ -86,6 +102,7 @@ def compare(series: source_git.Series, files: Iterable[tuple[dict, source_files.
                         earlier_editors.add(code)
             elif previous.get(code) == "match":
                 lost[code] += 1
+                breaks.append((code, state))
             previous[code] = state
         creators.update(marked)
         throughout &= matching
@@ -100,7 +117,7 @@ def compare(series: source_git.Series, files: Iterable[tuple[dict, source_files.
         ledger.append({**info, "licence": file.licence, "version": file.version, "anchor": anchor,
                        "matches": len(matching), "creator_markers_on_matches": len(marked),
                        "conflicting_lines": len({n for lines in file.conflicts.values() for n in lines})})
-    if (not ledger or matching != names.keys() or (editors and unchanged != names.keys())
+    if (not ledger or file is None or matching != names.keys() or (editors and unchanged != names.keys())
             or (not editors and {k for k, r in entries.items() if r.state == "active"} != names.keys())
             or file.conflicts):
         raise ValueError("final file differs from the current selection")
@@ -133,20 +150,34 @@ def compare(series: source_git.Series, files: Iterable[tuple[dict, source_files.
                 result["same_editor_text_from_first_anchor"] = len(keys & between_editors)
             else:
                 result["creator_outside_anchors_only"] = len(keys & (creators - anchored_creators))
+        if disease_editor:
+            result["matched_across_readable_files"] = result.pop("matched_throughout")
+            result["interrupted_identifiers"] = result.pop("lost_and_returned")
+            result["interruptions_by_state"] = dict(sorted(Counter(s for k, s in breaks if k in keys).items()))
+            result["flagged_assertions_or_references"] = result.pop("affected_by_identifier_conflict")
         return result
 
     result = {
         "snapshots": len(ledger), "bytes": sum(x["bytes"] for x in ledger),
         "distinct_files": len({x["sha256"] for x in ledger}),
-        "licences": Counter(x["licence"] for x in ledger),
+        "licences": Counter(x["licence"] for x in ledger if x["licence"]),
         "versions": len({x["version"] for x in ledger if x["version"]}),
         "merges": sum("proposal" in x for x in ledger),
         "same_file_as_proposed": sum(x.get("same_as_proposal", False) for x in ledger),
-        "snapshots_with_identifier_conflicts": sum(x["conflicting_lines"] > 0 for x in ledger),
-        "conflicting_lines": sum(x["conflicting_lines"] for x in ledger),
+        "snapshots_with_identifier_conflicts": sum(bool(x["conflicting_lines"]) for x in ledger),
+        "conflicting_lines": sum(x["conflicting_lines"] or 0 for x in ledger),
         "anchors": len(series.anchors), "snapshots_from_first_anchor": count_from_anchor,
         "population": counts(set(names)),
     }
+    if disease_editor:
+        issues = Counter()
+        for item in ledger:
+            issues.update(item.get("issues", {}))
+        result.update(quarantined=gaps, compared=len(ledger) - gaps,
+                      syntax=Counter(x["syntax"] for x in ledger if x.get("syntax")),
+                      issues=dict(sorted(issues.items())),
+                      snapshots_with_flags=result.pop("snapshots_with_identifier_conflicts"),
+                      flagged_locations=result.pop("conflicting_lines"))
     if sample:
         result["sample"] = counts(sample)
     rows = [{"key": series.source + ":" + code, "state": "needs_human_review",
@@ -165,9 +196,7 @@ def analyse(directory: Path, name: str, repo: Path, queue: str | None = None, *,
             or (saving and not queue) or (expect is not None and check is None)):
         raise ValueError("use --route or --check with a review and --retrieved; --expect requires --check")
     released = date.fromisoformat(source.release.removeprefix("v"))
-    committed = date.fromisoformat(source_git.git(
-        repo, "show", "-s", "--no-show-signature", "--no-notes", "--format=%cs", series.release,
-    ).decode().strip())
+    committed = date.fromisoformat(source_git.metadata(repo, series.release)[0])
     if retrieved and not max(released, committed) <= retrieved <= date.today():
         raise ValueError("use an actual download date on or after the release")
     editors = {}

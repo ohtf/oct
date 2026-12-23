@@ -55,6 +55,12 @@ SERIES = {
         "3df1e99bdd827763a3ac4c184e0c4290b0d22b0eb607073a386fed9270a72c4b",
         tuple(a.sha256 for a in releases.OBO_SERIES["DOID"].values()),
     ),
+    "doid-editor": Series(
+        "DOID", "DiseaseOntology/HumanDiseaseOntology", "db7df3ba24270dcb20368beeeec79b9004173f8f", DOID,
+        ("src/ontology/doid-edit.owl",), 2216,
+        "16039646162965e9ea4a2a0f0b99eec06b4ba3ba66d268053c2528844237cd40",
+        (releases.OBO_EDIT["DOID"].sha256,),
+    ),
 }
 
 
@@ -77,19 +83,25 @@ def blob(repo: Path, identity: str) -> bytes:
     return data
 
 
+def metadata(repo: Path, commit: str) -> tuple[str, list[str], bytes]:
+    # Even `show -s` can try to detect renames of unrelated, unfetched blobs.
+    header, _, message = git(repo, "log", "--no-walk", "--no-patch", "--no-renames", "--no-show-signature", "--no-notes",
+                             "--format=%cs %P%n%B", commit).partition(b"\n")
+    day, *parents = header.decode("ascii").split()
+    if len(parents) not in (1, 2):
+        raise ValueError("expected a source commit with one or two parents")
+    return date.fromisoformat(day).isoformat(), parents, message
+
+
 def snapshot(repo: Path, commit: str, series: Series) -> tuple[dict, bytes]:
     """Keep only dates, object references and possible discussion numbers from metadata."""
     row = tree(repo, commit, series)
     mode, kind, oid, path = row.decode("ascii").split()
     if mode not in ("100644", "100755") or kind != "blob" or path not in series.paths:
         raise ValueError("expected a regular source file")
-    header, _, message = git(repo, "show", "-s", "--no-show-signature", "--no-notes",
-                             "--format=%cs %P%n%B", commit).partition(b"\n")
-    day, *parents = header.decode("ascii").split()
-    if len(parents) not in (1, 2):
-        raise ValueError("expected a source commit with one or two parents")
+    day, parents, message = metadata(repo, commit)
     data = blob(repo, oid)
-    info = {"commit": commit, "committed": date.fromisoformat(day).isoformat(), "path": path,
+    info = {"commit": commit, "committed": day, "path": path,
             "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}
     numbers = {int(n) for n in re.findall(rb"(?<![\w/])#([1-9][0-9]{0,8})\b", message)}
     if len(parents) == 2:

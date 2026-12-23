@@ -39,6 +39,31 @@ The last column includes descriptions that first matched after the start and tho
 - The [SYMP editor series](https://github.com/DiseaseOntology/SymptomOntology/tree/70700080f01fd0542c8f3c4507e54c85dbfa7f29) covers 103 `src/ontology/symp-edit.owl` revisions from 26 May 2022. The first matched 836 current names. Nine files contained 64 disagreements between a class identifier and its asserted `oboInOwl:id`. Seven current identifiers, two sampled, were affected. This historical reader permits previously used literal types. The [current release check](../tools/pilot/obo_history.py) still requires complete agreement.
 - [Human Disease Ontology](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/15b461c7805b044064c1fa436fa90c7bfb99bc00), [12 December 2019](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/db7df3ba24270dcb20368beeeec79b9004173f8f) to 30 November 2026. The 105 distinct OBO files had 102 declared versions. Use 58 `src/ontology/HumanDO.obo` revisions and then 47 `src/ontology/doid-base.obo` revisions. At the [March 2023 change](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/58f42148f0e55439752353cd332327994c3694c2/src/ontology) both paths existed. The older file still declared February's version and differed on 18 active keys or names. A [February 2020 file](https://github.com/DiseaseOntology/HumanDiseaseOntology/tree/31b506274cd72f59ef1b4a8bd243c13a11d9b9c0) used an HTTP-form identifier resembling one current key outside the sample. It received no match.
 
+### What the DOID editor file adds
+
+Over the same 2019-26 period, **20 current names changed and returned in the editor history**, including all six seen doing so in the OBO files. Two further classes became absent and returned. Five others had two competing English labels, including the current name. Those five interrupted the single-label comparison. Counting them as lost wording would be wrong.
+
+Follow the [file used to edit disease names](https://github.com/DiseaseOntology/HumanDiseaseOntology/blob/15b461c7805b044064c1fa436fa90c7bfb99bc00/src/ontology/README-editors.md), `src/ontology/doid-edit.owl`. The 2,216 snapshots contain 2,210 distinct files. Of 74 merge commits, 13 retained the exact second-parent file. The [historical reader](../tools/pilot/doid_editor.py) checks 2,163 functional OWL and 49 RDF/XML files with CC0 notices. It projects selected fields from these particular serialisations. The [current release reader](../tools/pilot/obo_history.py) has stricter requirements.
+
+Four files contain unresolved Git conflicts: [4 March 2020](https://github.com/DiseaseOntology/HumanDiseaseOntology/commit/39dfdb826331609d2129ef29a9b36ba84dda6a13), [two](https://github.com/DiseaseOntology/HumanDiseaseOntology/commit/d7b2d2577cebb454ea491edf9db60406956562e8) [on 23 June 2023](https://github.com/DiseaseOntology/HumanDiseaseOntology/commit/9297d7fde063c7ecbcbff49cae43a8eefb734b86) and [18 August 2023](https://github.com/DiseaseOntology/HumanDiseaseOntology/commit/5d3b8f85309f351d297623adf647ef9321482b78). The first conflict regions alone mention 9,815 current identifiers, 98 sampled. Pin the exact commits, file hashes and block counts (4, 6, 6 and 2). Keep the files in the sequence, mark the entire snapshot `unreadable` and compare the readable files on either side. Never select a side of a conflict. A gap supplies neither matches nor losses. If the first match follows a gap, its immediate predecessor is unknown.
+
+| Before the first match | Current names | Sample |
+| --- | ---: | ---: |
+| Already matched at start | 9,078 | 93 |
+| Absent | 2,698 | 27 |
+| Different wording | 618 | 5 |
+| Ambiguous assertion | 28 | 0 |
+| Unreadable file | 21 | 0 |
+| Inactive | 17 | 0 |
+| Identifier mismatch | 8 | 0 |
+| **Total** | **12,468** | **125** |
+
+Of the 9,078 matching at the start, 9,065 matched in every readable editor file, including all 93 in the sample. The initial OBO file had one further match where the editor identifier disagreed. None of the 27 interruptions involved the sample. The same 807 identifiers had a creator annotation on matching wording as in the OBO history, nine sampled.
+
+Across 580 readable snapshots, 754 locations warranted inspection. Distinguish a name with competing labels, an incomplete class and an unexpected `@en` on an identifier or deprecation from different wording. Flag malformed identifiers without repairing them. Flag both keys when an assertion points to another identifier. A non-native URI cannot supply a match. These flags affected 56 current identifiers, none sampled. Ten also had a valid matching assertion in a file where another assertion raised a flag. Retain both observations for review.
+
+The [contributor guide](https://github.com/DiseaseOntology/HumanDiseaseOntology/blob/15b461c7805b044064c1fa436fa90c7bfb99bc00/CONTRIBUTING.md) recommends GitHub issues. Six of the 32 later first matches in the sample had a possible issue number in the commit message. A separate check on 23 December 2026 found six issues and 21 comments. Just one contained both the current wording and its explicit identifier in the same item. The check used the word boundaries described below, with `DOID:` or `DOID_`. Check the source of the text and authority to contribute it independently.
+
 ### OBI editor history and licence
 
 Start on [13 March 2017](https://github.com/obi-ontology/obi/tree/f0159cfdcd6c0cc8bbef893df17883096dff52e3). The first 21 files used `branches/obi.owl`, the next 192 `src/ontology/obi-edit.owl`. The file last changed on 13 July 2026 before the [3 November release](https://github.com/obi-ontology/obi/tree/954ec6ab81015db25e1bd756d18ec3fa6a8fd534), committed 18 November. There were 211 distinct files. Compare native non-deprecated editor classes with a label, non-blank editor text and no direct `source`. Only the four earlier release comparisons check corresponding distributed labels too.
@@ -63,13 +88,16 @@ python -m tools.pilot source-history obi-editor "$base/obi-source.git" investiga
 python -m tools.pilot source-history symp-editor "$base/symp-source.git" first-review
 python -m tools.pilot source-history symp-obo "$base/symp-source.git" first-review
 python -m tools.pilot source-history doid-obo "$base/doid-source.git" first-review
+python -m tools.pilot source-history doid-editor "$base/doid-source.git" first-review
 ```
 
 Omit the review name for population counts only. The ordered digest covers one ASCII `COMMIT PATH SHA256` line per observation with a final LF, oldest first. The file digest covers raw bytes. A merge comparison includes the path and file mode. An issue number in a message is a lead and can refer to a different project.
 
 To save a trace, add `--route NAME --retrieved YYYY-MM-DD` with a new name and the actual Git retrieval date. Keep the returned `manifest_sha256` independently. Reproduce it with `--check NAME --retrieved YYYY-MM-DD --expect SHA256` using the same input and date. The [comparison](../tools/pilot/source_history.py) rechecks the source selection and the original review manifest and candidates. An extra or changed trace file fails replay.
 
-Under the review, `NAME/snapshots.jsonl` records each observation. `history.jsonl` holds one row per sampled key. Its `runs` record the first and last snapshot and locations for each successive state, including changes of wording, editor text or presence of creator or conflict evidence. All locations count from one. Use OBO lines (identifier line if inactive), functional OWL lines, or direct RDF root children excluding comments for OBI. Check intervening files directly when positions change. `manifest.json` binds the inputs and file hashes. Keep the traces and hashes private. Replaying a digest cannot authenticate an author or clear a hold. See [synthetic tests](../tests/test_source_history.py) and [independent evidence requirements](pilot.md#check-authorship-and-rights-against-the-sample).
+Under the review, `NAME/snapshots.jsonl` records each observation. `history.jsonl` holds one row per sampled key. Its `runs` record the first and last snapshot and locations for each successive state, including changes of wording, editor text or presence of creator or conflict evidence. All locations count from one. Use OBO lines (identifier line if inactive), functional OWL lines, or direct RDF root children excluding comments for RDF/XML. Check intervening files directly when positions change. The DOID editor comparison reads about 36 GB of uncompressed data. For an unreadable snapshot the match, marker and conflict location counts are `null`.
+
+`manifest.json` binds the inputs and file hashes. Keep the traces and hashes private. Replaying a digest cannot authenticate an author or clear a hold. See [synthetic history tests](../tests/test_source_history.py), [DOID editor tests](../tests/test_doid_editor.py) and [independent evidence requirements](pilot.md#check-authorship-and-rights-against-the-sample).
 
 ## Source notices
 

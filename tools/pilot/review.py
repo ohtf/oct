@@ -27,6 +27,11 @@ REASONS = {
 }
 
 
+def trace_keys(rows: list[sources.Candidate]) -> list[str]:
+    """Choose within the review sample, without using comparator ranks."""
+    return [r.key for r in rows if r.source == "ORPHA" and r.same_in_2019][:50]
+
+
 def prepare(folder: Path, rows: list[sources.Candidate]) -> None:
     """Never put externally supplied descriptions into spreadsheet cells."""
     checksum = releases.digest(releases.regular(folder / "manifest.json"))
@@ -36,11 +41,8 @@ def prepare(folder: Path, rows: list[sources.Candidate]) -> None:
             writer.writeheader()
             for row in rows:
                 writer.writerow({"key": row.key, "manifest_sha256": checksum, "role": role})
-    # An initial provenance exercise within the sample, never a substitute for
-    # checking the rest of it. Do not use comparator ranks to prioritise authors.
-    stable = [r.key for r in rows if r.source == "ORPHA" and r.same_in_2019]
     with (folder / "trace-first.txt").open("x", encoding="utf-8") as stream:
-        for key in stable[:50]:
+        for key in trace_keys(rows):
             stream.write(key + "\n")
 
 

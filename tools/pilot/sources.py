@@ -172,13 +172,27 @@ def orpha_records(path: Path, lang: str = "en", *, historical: bool = False) -> 
         records = ET.parse(stream).find("DisorderList")
     if records is None or not len(records) or str(len(records)) != records.get("count"):
         raise ValueError("unexpected Orphanet record count")
+    yield from direct_records(records, historical=historical)
+
+
+def direct_records(records: ET.Element, *, historical: bool) -> Iterator[tuple[str, ET.Element]]:
+    """Ignore nested records and links to other classifications."""
     seen = set()
+    key = "OrphaNumber" if historical else "OrphaCode"
     for record in records:
-        code = record.findtext("OrphaNumber" if historical else "OrphaCode", "")
-        if record.tag != "Disorder" or not re.fullmatch("[0-9]+", code) or code in seen:
+        values = record.findall(key)
+        code = values[0].text if len(values) == 1 and not len(values[0]) else None
+        if record.tag != "Disorder" or not re.fullmatch("[0-9]+", code or "") or code in seen:
             raise ValueError("missing or repeated Orphanet identifier")
         seen.add(code)
         yield code, record
+
+
+def english_name(record: ET.Element) -> str:
+    labels = record.findall("Name")
+    if len(labels) != 1 or labels[0].get("lang") != "en" or len(labels[0]):
+        raise ValueError("expected a single English preferred name")
+    return checked_text(labels[0].text or "")
 
 
 def orpha_names(path: Path, *, historical: bool) -> dict[str, str]:
@@ -190,10 +204,7 @@ def orpha_names(path: Path, *, historical: bool) -> dict[str, str]:
             or record.findtext("ClassificationLevel/Name") != "Disorder"
         ):
             continue
-        labels = record.findall("Name")
-        if len(labels) != 1 or labels[0].get("lang") != "en" or len(labels[0]):
-            raise ValueError("expected a single English preferred name")
-        names[code] = checked_text(labels[0].text or "")
+        names[code] = english_name(record)
     return names
 
 

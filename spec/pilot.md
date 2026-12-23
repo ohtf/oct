@@ -66,6 +66,34 @@ In both sources the [extractor](../tools/pilot/investigations.py) also omits nam
 
 For 3,863 NCI records the same identifier and wording occur in the first synonym slot of a status-free row in the [19.12e flat file](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/archive/2019/19.12e_Release/ReadMe.txt). This field may contain a fallback. Never use that historical wording for authoring. The additional pool contains 5,813 rows and 5,811 distinct normalised spellings. Its 250-row sample comprises 125 from each source. Neither sample represents the other. Resolve duplicates across pools separately before considering any proposal.
 
+## Check eight Orphanet releases
+
+Run this after the initial harvest. Omit the review name and both flags for aggregate counts only. For private evidence files, use the first review's original 2019 and 2026 inputs and the actual download date for the six intervening packs. The command assumes those six share one date.
+
+```bash
+python -m tools.pilot fetch orpha-history
+python -m tools.pilot orpha-history first-review --route history-2019-26 --retrieved "$(date -u +%F)"
+```
+
+Among 6,316 current candidates, 4,892 had the same identifier and preferred name at both endpoints. Checking all [eight annual packs](https://www.orphacode.org/pack-nomenclature/) left 4,888 with the same wording each year. Of these, 4,836 passed the status, flag and classification level checks every year, and 4,810 also retained the same `DisorderType` identifier. The 50 cases in `trace-first.txt` met all five checks at every snapshot. They were selected for endpoint agreement, so this result cannot estimate a rate for other entries.
+
+The 2020 ZIP declares 10,469 records and contains 10,468. Changing just that count in memory reproduces the [publisher's 6 July XML](https://github.com/orphanet-rare-diseases-issues/RD-CODE/blob/0653d7d1b66cf1c9ae9533174e5af388b7221026/ORPHAnomenclature/ORPHAnomenclature_en.xml) byte for byte. The command checks this digest before continuing. Omitting 2020 would give 4,811 matches on all fields. The 2019 ZIP lacks the licence element found from 2020 onwards. The [publisher's copy under CC BY 4.0](https://github.com/orphanet-rare-diseases-issues/RD-CODE/tree/40ac22a889415419931291b63068fbd9b29cf1b8) has the same 10,352 identifiers and names. Four inactive status strings differ. Use the ZIP consistently and check the actual rights of each proposed contribution.
+
+| Release | In selection | Entered | Left | Retained, name changed | Retained, only type changed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2019 | 5,860 | - | - | - | - |
+| 2020 | 5,852 | 98 | 106 | 82 | 18 |
+| 2021 | 5,867 | 63 | 48 | 65 | 5 |
+| 2022 | 5,916 | 93 | 44 | 60 | 2 |
+| 2023 | 5,991 | 119 | 44 | 98 | 0 |
+| 2024 | 6,095 | 157 | 53 | 112 | 3 |
+| 2025 | 6,202 | 163 | 56 | 215 | 8 |
+| 2026 | 6,316 | 214 | 100 | 115 | 0 |
+
+In 2026, 429 rows would need inspection on these criteria, even though the selection grew by only 114. Leaving a selection never authorises withdrawal of an OCT concept. Look for splits, mergers and changed meanings separately. A change between snapshots could go undetected.
+
+The private `history.jsonl` records only the selected keys, hashes of each parsed UTF-8 name, inclusion and agreement flags. The adjacent manifest records the input and output hashes. Neither file changes a review decision. The [Orphanet production procedure](https://www.orphadata.com/docs/eproc_disease_inventory_R1_Nom_Dis_EP_05.pdf) describes English editing by information scientists and review by committee or experts (June 2023, version 05, pp. 3, 6, 14-15). It cannot certify the origin of a particular description. Seek field-specific evidence from the publisher or a trace to the individual authors.
+
 ## Record the first 500 reviews
 
 The December sample has 298 matching historical pairs, 42 rows sharing a spelling elsewhere in the full pool and one with a reordered-token neighbour. These flags are for investigation. Start by tracing the 50 Orphanet keys in `trace-first.txt` back to the 2019 and current editions. They are part of the 500, so count their time once. The sample covers four existing sources. Time newly commissioned clinical work separately before estimating its throughput.
@@ -155,7 +183,7 @@ Of 120,111,024 items across 20,736 presentations and 1,779 chemical codes, 80.63
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). NHSBSA Copyright 2021-2026. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA.
 
-ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Data versions July 2019 and July 2026. Orphanet © 2019, 2026. Accessed 22 December 2026. Published preferred names selected verbatim for comparison and bilingual review; other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
+ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Annual data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. Published preferred names selected verbatim for comparison and bilingual review, editorial fields compared, other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
 
 [Ontology for Biomedical Investigations](https://obi-ontology.org/), OBI contributors, 12 November 2019 and 3 November 2026. [CC BY 4.0](https://github.com/obi-ontology/obi/blob/v2026-11-03/LICENSE). Bandrowski et al. [The Ontology for Biomedical Investigations](https://doi.org/10.1371/journal.pone.0154556). PLOS ONE 2016;11:e0154556. Selected labels verbatim for private comparison and review.
 

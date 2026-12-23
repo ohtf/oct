@@ -106,6 +106,22 @@ ORPHANET_2019 = Asset(
     "orpha-2019.zip", ORPHA + "previous_versions/Orphanet_Nomenclature_Pack_EN_2019.zip",
     "c4f8828cf647b497dc2abf27cab78798a581969bfd63bbaad535ba70f9bea663", 3473606,
 )
+ORPHA_SERIES = {
+    2019: ORPHANET_2019,
+    **{
+        year: Asset(f"orpha-{year}.zip", ORPHA + f"previous_versions/Orphanet_Nomenclature_Pack_EN_{year}.zip",
+                    checksum, size)
+        for year, size, checksum in [
+            (2020, 4351997, "983a83ccb9d6847bfac7afe314d1e99ccf4a399e474a4d84f2c0d13bf005d2f5"),
+            (2021, 5681218, "357f3b630bea0811d400fe4940b8e9ea6c02805bee64a4141556b3493eb4e687"),
+            (2022, 5886495, "8501b6e1c03037e5768e513becf972477f92e07374f1e293bfc43e25c717b3ca"),
+            (2023, 7189830, "829b6a4c9b1e96b4a7557546ca4e48864a3b0adb15752223ccfb1627710e04c0"),
+            (2024, 6632255, "8a0f3f69ed4490c91be990b72005d4ba006f09457b55f40e076e13ed574c0388"),
+            (2025, 8457181, "200a21930601f384f9479023eb1e6f0a853e7d46ddcd1e0dbc04f6ddb1bdec31"),
+        ]
+    },
+    2026: ORPHANET,
+}
 LANGUAGES = {
     lang: Asset(f"orpha-{lang}-2026.zip", ORPHA + f"packs/Orphanet_Nomenclature_Pack_{lang.upper()}.zip",
                 checksum, size)
@@ -183,6 +199,7 @@ GROUPS = {
     "investigations": (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
+    "orpha-history": tuple(ORPHA_SERIES.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
 }

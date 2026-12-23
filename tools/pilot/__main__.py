@@ -8,7 +8,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from . import dispensing, gaps, gps, releases, review, sources, translations, trends, triage, usage
+from . import dispensing, gaps, gps, history, releases, review, sources, translations, trends, triage, usage
 
 
 def fetch(args: argparse.Namespace) -> dict:
@@ -89,6 +89,11 @@ def main() -> None:
     languages.add_argument("--queue", help="New directory name under .private/pilot")
     languages.add_argument("--retrieved", type=date.fromisoformat, help="Actual retrieval date, YYYY-MM-DD")
     languages.set_defaults(run=lambda args: translations.analyse(releases.workspace(), args.queue, args.retrieved))
+    trace = commands.add_parser("orpha-history", help="Compare eight annual Orphanet releases and check trace-first")
+    trace.add_argument("queue", nargs="?", help="Existing initial review directory name")
+    trace.add_argument("--route", help="New directory inside the review for key-level checks")
+    trace.add_argument("--retrieved", type=date.fromisoformat, help="Download date of the 2020-25 archives")
+    trace.set_defaults(run=lambda args: history.analyse(releases.workspace(), args.queue, args.route, args.retrieved))
     compare = commands.add_parser("gp", help="Compare two NHS England annual GP usage files")
     compare.add_argument("baseline", type=Path)
     compare.add_argument("target", type=Path)

@@ -163,22 +163,26 @@ def resolve(votes: dict[str, Assessment]) -> tuple[str, bool]:
 
 def projection(population: Counter, sample: Counter, results: dict[str, Counter]) -> dict | None:
     """Reweight a *completed* stratified review to the source mix in the pinned pool."""
-    if population.keys() != sample.keys():
+    if not population or population.keys() != sample.keys():
         return None
-    people_seconds = recommended = 0.0
+    recommended = 0.0
+    role_seconds = dict.fromkeys(ROLES, 0.0)
     for source, total in population.items():
         counts = results[source]
         reviewed = sum(counts[key] for key in ("hold", "exclude", "duplicate", "propose"))
         if reviewed != sample[source] or not reviewed:
             return None
-        people_seconds += total * counts["person_seconds"] / reviewed
+        for role in ROLES:
+            role_seconds[role] += total * counts[f"{role}_seconds"] / reviewed
         recommended += total * counts["propose"] / reviewed
+    people_seconds = sum(role_seconds.values())
     return {
         "scope": "Projection for this source mix only. Includes holds in the denominator. No acceptance estimate.",
         "pool_rows": population.total(),
         "recommended_rows": recommended,
         "recommended_percent": recommended * 100 / population.total(),
         "person_hours": people_seconds / 3600,
+        "person_hours_by_role": {role: seconds / 3600 for role, seconds in role_seconds.items()},
         "person_minutes_per_recommendation": people_seconds / (60 * recommended) if recommended else None,
     }
 
@@ -215,6 +219,7 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
             effort[role].update(assessments=1, active_seconds=vote.active,
                                 rework_seconds=vote.rework, wait_seconds=vote.wait)
             by_source[candidate.source]["person_seconds"] += vote.active + vote.rework
+            by_source[candidate.source][f"{role}_seconds"] += vote.active + vote.rework
     states = Counter()
     routing = []
     for candidate in selected:

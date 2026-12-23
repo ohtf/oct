@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    dispensing, emergency, gaps, gps, history, releases, review, sources,
+    dispensing, emergency, gaps, gps, history, planning, releases, review, sources,
     study, translations, trends, triage, usage,
 )
 
@@ -71,6 +71,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
     study.register(commands)
+    planning.register(commands)
     download = commands.add_parser("fetch", help="Download and verify a pinned set of public inputs")
     download.add_argument("group", choices=releases.GROUPS)
     download.set_defaults(run=fetch)

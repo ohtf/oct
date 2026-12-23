@@ -120,6 +120,8 @@ The tool regenerates the projection and checks the manifest and form membership,
 
 Each source has 125 places in the sample, but accounts for between 895 and 21,093 rows in the pool. Once every source has been sampled and all pairs and disputes are complete, `source_weighted_projection` estimates the recommendations and person-hours for a single pass over the pool. Multiply each source's mean per sampled row by its full row count and sum. A hold contributes time and zero recommendations. The estimate assumes reviewed rows represent their source. Further evidence, reconciliation across the full pool, new authoring, approval and maintenance can change both time and yield. Earlier output leaves this projection `null`.
 
+Use `python -m tools.pilot plan first-review` to [estimate the time needed by role](review-time.md). Check that a specialist can keep up with the proposed review rate. Report the measured sample separately from assumptions about eventual acceptance.
+
 `gaps` looks for the candidate wording and reordered tokens in the local validated OCT snapshot only, retaining all possible identifiers and their activity flags. It never assumes a US or unspecified English description is suitable for the UK. No match is a prompt to investigate. With the single existing concept, all 46,585 candidates across both pools require that check.
 
 ## Triage published translations

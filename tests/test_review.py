@@ -62,6 +62,8 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(result["disagreements"], 0)
         self.assertAlmostEqual(result["person_hours"], 720 / 3600)
         self.assertEqual(result["source_weighted_projection"]["person_minutes_per_recommendation"], 12)
+        self.assertEqual(result["source_weighted_projection"]["person_hours_by_role"],
+                         {"author": 0.1, "reviewer": 0.1, "adjudicator": 0})
         self.assertEqual(result["effort_by_role"]["author"]["wait_seconds"], 3 * 86400)
         for private in ("DOID:1", "test-author", "example.org", "Sample"):
             self.assertNotIn(private, json.dumps(result))
@@ -70,17 +72,19 @@ class ReviewTests(unittest.TestCase):
     def test_projection_weights_by_source_and_waits_for_resolution(self):
         population = Counter(big=90, small=10)
         sample = Counter(big=2, small=2)
-        results = {"big": Counter(propose=2, person_seconds=120),
-                   "small": Counter(hold=1, exclude=1, person_seconds=360)}
+        results = {"big": Counter(propose=2, author_seconds=80, reviewer_seconds=40),
+                   "small": Counter(hold=1, exclude=1, author_seconds=60, reviewer_seconds=120,
+                                    adjudicator_seconds=180)}
         estimate = review.projection(population, sample, results)
         self.assertEqual(estimate["recommended_percent"], 90)
         self.assertEqual(estimate["recommended_rows"], 90)
         self.assertEqual(estimate["person_hours"], 2)
+        self.assertEqual(estimate["person_hours_by_role"]["adjudicator"], 0.25)
         self.assertIsNone(review.projection(population, Counter(big=2), results))
         for state in ["pending", "needs_adjudication", "reconcile_chain", "reconcile_spelling"]:
             results["big"] = Counter({state: 1, "propose": 1})
             self.assertIsNone(review.projection(population, sample, results))
-        results["big"] = Counter(duplicate=2, person_seconds=120)
+        results["big"] = Counter(duplicate=2, author_seconds=80, reviewer_seconds=40)
         self.assertIsNone(review.projection(population, sample, results)["person_minutes_per_recommendation"])
 
     def test_sampling_the_whole_pool_gives_a_verifiable_queue(self):

@@ -7,6 +7,7 @@ individual key may leave this analysis. Never use it to author descriptions.
 """
 
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cached_property
 from itertools import accumulate
@@ -252,8 +253,8 @@ def revisions(previous: Period, target: Period, revised: medicines.Stock,
     }
 
 
-def analyse(directory: Path, gps_file: Path | None = None) -> dict:
-    files = {asset: asset.checked(directory) for asset in releases.GROUPS["settings"]}
+def holdouts(files: dict[releases.Asset, Path]) -> Iterator[tuple[int, Period, Period, October, October]]:
+    """Share the same earlier ranking inputs and final scoring periods across tests."""
     fields = emergency.years(files[releases.ECDS_2023], files[releases.ECDS_2025])
     gp = dict(zip(range(2020, 2026), releases.GP_SERIES[1:], strict=True))
 
@@ -264,23 +265,29 @@ def analyse(directory: Path, gps_file: Path | None = None) -> dict:
                        medicines.read_stock(files[provisional], month),
                        medicines.read_stock(files[final], month))
 
+    before = october(2021)
+    for year in range(2022, 2026):
+        after = october(year)
+        previous = before.period(files[gp[year - 2]], fields[year - 2], baseline=True)
+        target = after.period(files[gp[year]], fields[year], baseline=False)
+        yield year, previous, target, before, after
+        before = after
+
+
+def analyse(directory: Path, gps_file: Path | None = None) -> dict:
+    files = {asset: asset.checked(directory) for asset in releases.GROUPS["settings"]}
     result = {
         "measure": "Exact identifier shares only. No OCT meaning, mapping, adoption or clinical claim.",
         "periods": "Scored start year Y. GP and emergency from Y-2 to Y, medicines from October Y-1 to October Y.",
         "sha256": {asset.filename: asset.sha256 for asset in files},
         "holdouts": {},
     }
-    before = october(2021)
-    for year in range(2022, 2026):
-        after = october(year)
-        previous = before.period(files[gp[year - 2]], fields[year - 2], baseline=True)
-        target = after.period(files[gp[year]], fields[year], baseline=False)
+    for year, previous, target, before, after in holdouts(files):
         result["holdouts"][str(year)] = {
             **compare(previous, target),
             "medicine_changes": after.changes(before),
             "stock_revisions": revisions(previous, target, before.final, after.provisional),
         }
-        before = after
     if gps_file is not None:
         index = gps.checked_index(gps_file.expanduser())
         result["gps"] = {

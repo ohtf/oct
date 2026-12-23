@@ -10,7 +10,8 @@ from pathlib import Path
 
 from . import (
     authoring, centres, dispensing, emergency, gaps, gps, history, hospital, laboratories, medicines, planning,
-    obo_history, reconcile, releases, review, rxnorm_history, settings, sources, study, translations, trends, triage, usage,
+    obo_history, providers, reconcile, releases, review, rxnorm_history, settings, sources, study, translations, trends,
+    triage, usage,
 )
 
 
@@ -121,6 +122,8 @@ def main() -> None:
     transfer = commands.add_parser("emergency", help="Compare GP and emergency recording across four hold-outs")
     transfer.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
     transfer.set_defaults(run=lambda args: emergency.analyse(releases.workspace(), args.gps))
+    providers_cmd = commands.add_parser("providers", help="Bound A&E provider shares and two-field matches")
+    providers_cmd.set_defaults(run=lambda _: providers.analyse(releases.workspace()))
     sites = commands.add_parser("centres", help="Test diagnostic activity by leaving out one centre at a time")
     sites.set_defaults(run=lambda _: centres.analyse(releases.workspace()))
     admissions = commands.add_parser("hospital", help="Compare hospital recording by position and measure")

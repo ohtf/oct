@@ -21,7 +21,7 @@ The [Emergency Care Data Set (ECDS) national tables](https://digital.nhs.uk/data
 | Investigation | 52 | 59,794,972 | 361,825 | 6,928,465 | 67,085,262 | 89.13% |
 | Treatment | 80 | 34,485,779 | 678,423 | 6,301,497 | 41,465,699 | 83.17% |
 
-“Coded” means a published numeric identifier. Absence of a `Not Submitted` row gives no evidence of complete submission. A count can include a recording that no intervention was indicated. A small number of investigation categories cannot test the detail needed to report laboratory results. The tables do not identify the combinations recorded in a single attendance.
+“Coded” means a published numeric identifier. Absence of a `Not Submitted` row gives no evidence of complete submission. A count can include a recording that no intervention was indicated. A small number of investigation categories cannot test the detail needed to report laboratory results. The tables do not identify the combinations recorded in a single attendance. The [provider comparison](providers.md) bounds the overlap of chief complaint and first diagnosis.
 
 ## A fixed budget across settings
 

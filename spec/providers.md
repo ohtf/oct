@@ -1,0 +1,80 @@
+<!--
+SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+SPDX-License-Identifier: CC-BY-4.0
+-->
+
+# National and local A&E coverage
+
+The [15-group ranking](settings.md) needed **19,318 places** for 95% of coded activity in every national group in the latest comparison. The same order needed **115,681 places** to reach 95% of coded chief complaints at every eligible A&E provider. That one field has just 200 reported identifiers across England. A late place in a national ranking can matter a great deal locally.
+
+These are exact identifier matches in existing records. The ranks depend on the order, the data and the choice of providers. They cannot tell us how many OCT concepts to commission. Test local variation, unfamiliar providers and changing field definitions in the [clinical pilot](clinical-pilot.md). Keep comparator lists out of clinical authoring.
+
+## Which providers fall below 95%?
+
+Use GP and emergency data for 2023-24, community dispensing and provisional trust stock data for October 2024. Score 2025-26 with October 2025 medicines and finalised stock. Keep the [same periods, units and ranking rules](settings.md#allocate-20000-places). Compare three selections of 20,000 places:
+
+1. **GP frequency** alone.
+2. **Balanced** across eight GP groups, five emergency fields and two medicines measures.
+3. **Three fields first**: take all 277 distinct identifiers in the earlier chief complaint, investigation and treatment fields. Fill the remaining places from the balanced order, skipping those already included. This changed 94 places. The idea came from seeing local variation in the scored data. Treat it as exploratory.
+
+Include each known provider code with at least 10,000 coded counts in the field even at the lower ends of the published intervals. The same providers count for every selection within a field and year. Each cell counts providers **below** 95%, with a range where rounding or suppression leaves uncertainty.
+
+| 2025-26 field | Eligible providers | GP frequency | Balanced | Three fields first |
+| --- | ---: | ---: | ---: | ---: |
+| Chief complaint | 158 | 18 | 19 | 9 to 12 |
+| First diagnosis | 154 | 75 to 130 | 17 to 42 | 17 to 42 |
+| Secondary diagnosis | 48 | 40 to 48 | 10 to 40 | 10 to 40 |
+| Investigation | 146 | 124 | 11 | 0 |
+| Treatment | 152 | 114 | 2 | 0 |
+
+The balanced selection matched 97.70% of coded investigations nationally. At the provider with the lowest share it matched between 56.25% and 56.36%. Taking the three fields first raised that minimum to between 98.56% and 98.57%. The minimum for chief complaints stayed between 32.45% and 32.51% under all three rules. The earlier and later complaint fields had 148 and 200 distinct identifiers respectively. A service can depend on identifiers that were absent or less frequent in the earlier field. The tables do not explain why.
+
+Nationally the change from balanced to three fields first added 1,364,483 matches for investigations and 572,381 for treatment. One coded treatment remained outside. It lost 308 secondary diagnosis counts, 910,545 estimated GP additions, 18,092 dispensing items and 48 organisation-product pairs. Each measure has its own [denominator](settings.md). The 15 national groups now needed 19,417 places for 95%.
+
+### How much of the earlier order would each field need?
+
+For each provider find the first rank where its upper share reaches 95% and separately the first where its lower share reaches 95%. Take the maximum of each across eligible providers in the field. The first column of ranks rules out shorter prefixes. The second suffices even at the adverse rounding and suppression limits. If the second is missing, even the full order fails to **demonstrate** the threshold with these bounds. It could still be met.
+
+| 2025-26 field, balanced order | First rank not ruled out | Sufficient rank |
+| --- | ---: | ---: |
+| Chief complaint | 115,681 | 115,681 |
+| First diagnosis | 91,381 | Unknown |
+| Secondary diagnosis | 39,820 | Unknown |
+| Investigation | 44,414 | 44,414 |
+| Treatment | 30,823 | 30,823 |
+
+The chief complaint rank for 95% was 39,127 in 2022-23 and 27,066 in 2023-24. In 2024-25 it lay between 18,976 and 20,669. At 20,000 places, in each of the four scored years, taking the three fields first brought every eligible provider to at least 95% for investigations and treatment. It did not consistently achieve that for complaints. The earlier three fields used 267, 272, 269 and 277 distinct identifiers respectively. Provider codes and eligible populations can change. These are repeated national comparisons with later years, without holding out whole providers from the baseline.
+
+## Would one selection match both fields on the same attendance?
+
+Consider chief complaint and first diagnosis only. Each field accounts for the same 26,639,584 unplanned attendances in the [national tables](emergency.md#what-counted), including invalid and unsubmitted entries. Assume one slot per field on each attendance and consistent allocation to the reporting provider. Other fields can repeat. We have no linked records and make no independence assumption.
+
+For the balanced 20,000, 18,382,162 complaints and 16,536,265 first diagnoses matched. From the national counts alone, at least `18,382,162 + 16,536,265 − 26,639,584 = 8,278,843` attendances must have matched both. At most 16,536,265 could have done so. Provider counts narrow this range to **10,166,789 to 15,116,826**. Even taking every identifier, the number with both fields coded is bounded by 11,164,810 to 15,593,966 (41.91% to 58.54%).
+
+| Selection | Both matched, all attendances | Both matched, among those with both coded |
+| --- | ---: | ---: |
+| 5,000 balanced | 19.94% to 47.23% | 39.41% to 92.66% |
+| 10,000 balanced | 32.32% to 53.83% | 74.50% to 97.78% |
+| 20,000 by GP frequency | 35.72% to 55.30% | 84.04% to 98.70% |
+| 20,000 balanced | 38.16% to 56.75% | 90.21% to 99.30% |
+| 20,000 with three fields first | 39.17% to 57.12% | 92.89% to 99.49% |
+| 50,000 balanced | 40.93% to 58.04% | 97.41% to 99.83% |
+
+The bounds are conservative, rounded outwards. They do not measure a whole attendance, establish whether any missing information was clinically necessary or prove a difference where ranges overlap. Even among attendances with both fields coded, the available data cannot establish a 95% match for the balanced 20,000.
+
+## Method and reproduction
+
+```bash
+python -m tools.pilot fetch providers
+python -m tools.pilot providers > .private/pilot/results-providers.json
+```
+
+The [Python 3.13 command](../tools/pilot/providers.py) checks [27 pinned downloads](../tools/pilot/releases.py) totalling 1.90 GB, including the provider CSVs for [2022-23, corrected v3](https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2022-23), [2023-24](https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2023-24), [2024-25](https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2024-25) and [2025-26](https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/2025-26). The output contains aggregate counts and bounds only. `provider_thresholds` also reports 90%. In the alternative order the initial three fields sort by identifier as text. No later counts enter the order.
+
+1. Read only the five provider field breakdowns. Use organisation code within each year. In 2022-23 exclude `ENG` and allow the missing final parenthesis on four fields. Use `GEOGRAPHY_LEVEL=Provider` thereafter. Discard descriptions. Keep `Unknown` in the national intersection calculation only. Use the clinical fields themselves for totals. The separate provider `Total` rows have different coverage.
+2. Apply [NHS England's suppression rules](https://digital.nhs.uk/data-and-information/publications/statistical/hospital-accident--emergency-activity/supporting-information): `*` spans 1 to 7. Positive numbers rounded to five span the displayed value minus two to plus two. Add lower and upper counts separately. Check every identifier, invalid and unsubmitted count against the national figure and reconcile the two attendance ranges within each provider. Never infer an individual hidden value.
+3. For each field, split coded counts into matched `H` and missed `M`. The provider share lies between `H.low / (H.low + M.high)` and `H.high / (H.high + M.low)`. Compare without rounding. Count how many upper shares fall below 95% and how many lower shares do. The eligible sets differ by field. Never add those counts.
+4. For two fields, define events `A` and `B` as a match in the respective field. Include invalid and unsubmitted counts in the complements. Within each provider at least `max(0, A.low − complement(B).high, B.low − complement(A).high)` must be in both. Apply this rule also to each of the other three cells by complementing one or both events. Sum each cell minimum over providers. For national matched margins `a`, `b`, total `T` and unknown intersection `j`, the cells are `j`, `a − j`, `b − j`, `T − a − b + j`. Require each to meet its minimum. Cap `j` at the sum of the smaller of the two upper matched counts at each provider.
+5. Repeat for both coded, giving range `C`. Among those attendances the number missing at least one match is at most the sum of the two national missed coded counts. Its lower bound sums, over providers, the larger of zero and either field's lower missed count minus the other field's upper uncoded count. Divide the larger bound by `C.low` and the smaller by `C.high`, subtract from one and intersect with `j.low / C.high` to `j.high / C.low`. Omit if `C.low` is zero. [Synthetic tests](../tests/test_providers.py) check the bounds against known combinations.
+
+Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terms and exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions). NHS Business Services Authority Open Data, England, PCA and provisional and finalised SCMD, October 2021 to October 2025, accessed 23 December 2026. NHSBSA Copyright 2021-2026 (PCA). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. Contact NHSBSA Data Services before publishing as requested by the publisher.

@@ -298,6 +298,16 @@ ECDS_2025 = Asset(
     "ae-2526-ecds-open-data-csv.csv", "https://files.digital.nhs.uk/C0/04ACD8/AE_2526_ECDS_open_data_csv.csv",
     "2292658eb43f11672c87f06e06a4a21fc8b69c0d5b5101469501bb7ae344b432", 47476792,
 )
+PROVIDERS = {
+    2022: Asset("ae-2223-provider.csv", "https://files.digital.nhs.uk/6A/35E030/AE2223_ECDS_pla_csv_v3.csv",
+                "58fad3c9c3c58ada5c7721fe0d814e03962fb5e16bc7b2cd242d0dc8bcfba923", 35148496),
+    2023: Asset("ae-2324-provider.csv", "https://files.digital.nhs.uk/A3/89C26F/AE_2324_ECDS_pla_output.csv",
+                "b146a8ae76b518829c7dd8bde11a519125c88afa53c5eed9805aa893a517c39e", 43790261),
+    2024: Asset("ae-2425-provider.csv", "https://files.digital.nhs.uk/45/16564D/AE_2425_ECDS_pla_output.csv",
+                "7d9b5d9d2a5b68106db8c9c2f0480cbf8f4d2babfc75b812bf19261ee4d080fb", 50936042),
+    2025: Asset("ae-2526-provider.csv", "https://files.digital.nhs.uk/A4/F3A6CF/AE_2526_ECDS_pla_output.csv",
+                "85cf6c23704f445027be84fc7144d95e09e1f3b0d2a6adf51460150888fd0b76", 60846489),
+}
 CDC = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/"
 CDC_2025 = Asset(
     "cdc-2025-26.csv", CDC + "06/CDC-Activity-by-Provider-2025-26_Closedown.csv",
@@ -461,6 +471,7 @@ OCTOBERS = {
     ),
 }
 EMERGENCY = (ECDS_2023, ECDS_2025, *GP_SERIES[1:])
+SETTINGS = (*EMERGENCY, *(asset for month in OCTOBERS.values() for asset in month))
 GROUPS = {
     "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
     "investigations": (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019),
@@ -476,5 +487,6 @@ GROUPS = {
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
     "medicines": (PCA_JUNE, PRESCRIBING_MAP_JUNE, SCMD_JUNE, PCA, PRESCRIBING_MAP, SCMD_OCTOBER),
-    "settings": (*EMERGENCY, *(asset for month in OCTOBERS.values() for asset in month)),
+    "settings": SETTINGS,
+    "providers": (*SETTINGS, *PROVIDERS.values()),
 }

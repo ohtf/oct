@@ -34,6 +34,8 @@ At each step take the group with the lowest fraction of its own earlier counts i
 
 The 20,000 across 15 groups included 12,894 identifiers seen only in the earlier GP or emergency files, 3,085 only in the earlier medicines files and 4,021 in both. Overall 8,554 identifiers occurred in both sets of earlier files. Just 413 did so in the later files. Treat this change as a reason to recheck recording practice and the scope of each extract. The files do not explain the cause.
 
+The same selection matched 97.08% of coded chief complaints nationally, but [19 of 158 eligible emergency providers](providers.md) fell below 95%. Compare the effect of putting three small fields first and the bounds on matching two fields in one attendance.
+
 That selection matched 6,375,137,005 of 6,548,405,885 estimated GP additions and 16,536,265 of 17,075,799 coded first diagnoses. Those diagnoses represent **62.07% of all unplanned attendances**. It matched 115,658,822 of 119,525,468 items, including 18,022 without a usable identifier in the denominator, and 312,539 of 322,993 stock pairs. Restricting stock to positive quantities gave 96.78%. The last column compares 134 of 193 organisations. The national figure counts all of them. No file measures whether a whole encounter could be recorded.
 
 ## How small could the selection be?

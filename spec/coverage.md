@@ -43,6 +43,32 @@ python -m tools.pilot gp .private/pilot/gp-2024-25.tsv .private/pilot/gp-2025-26
 
 Compare the reported SHA-256 values before comparing counts. The inputs on 22 December 2026 were `d3ee08e22be0d647d920463fde33a4896dcc4338e954c0aa567b36487c8d2b0e` and `32db7f2b7153d74c634221a24662281b9770f401f29080234a2b14383465c101`. Use `--cut` to change the size of the balanced selection.
 
+## How often would a selection need updating?
+
+Across six consecutive annual tests the previous year's most frequent 20,000 accounted for **96.571% to 99.548%** of additions. The annual top sets contained 25,536 different identifiers between them. A review budget based only on the latest year would miss the variation.
+
+```bash
+python -m tools.pilot fetch gp-series
+python -m tools.pilot gp-series > .private/pilot/results-gp-series.json
+```
+
+The [pinned files](../tools/pilot/releases.py) start in August 2019. [NHS England](https://digital.nhs.uk/data-and-information/publications/statistical/mi-snomed-code-usage-in-primary-care) reports forward mapping of earlier Read data, retrospective revisions through 2022-23 and changing participation. The [metadata](https://files.digital.nhs.uk/CF/B083A6/SNOMED_code_usage_metadata.xlsx) list two suppliers until 2020-21 and three thereafter. These are retrospective tests on the revised files. The figures cannot isolate changes in clinical need from changes in recording, classification or suppliers.
+
+| Scored year | Previous year's top 20,000 | 2019-20 top 20,000 | Absent from the whole previous file | Entering the top 20,000 since last year | First time in any top 20,000 since the series began |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2020-21 | 96.571% | 96.571% | 3.027% | 1,180 | 1,180 |
+| 2021-22 | 98.296% | 96.031% | 0.186% | 1,381 | 1,244 |
+| 2022-23 | 99.526% | 97.398% | 0.046% | 1,109 | 799 |
+| 2023-24 | 99.330% | 96.879% | 0.194% | 1,149 | 997 |
+| 2024-25 | 99.548% | 96.835% | 0.026% | 1,016 | 616 |
+| 2025-26 | 99.499% | 96.457% | 0.017% | 942 | 700 |
+
+Percentages use **all estimated additions in the scored year**. The last two columns count identifiers. Each annual selection uses the same tie rule as the two-year test. In 2024-25 the last three places came from 31 equal counts. Choosing any three changes the next year's share only within 99.498635% to 99.498755%. This test varies membership at the published tie separately from the rounding test above.
+
+In 2025-26, just 37 of the 942 entrants were absent from the previous file. The other 905 had already been used less often. Keeping the union of all six earlier top sets (24,836 identifiers) would have captured 99.607% of 2025-26 additions. Retaining 2019-20 alone would have left 232,003,805 outside. A change of rank provides no evidence of a new meaning or a reason to retire an existing concept.
+
+The JSON includes the first rank in the previous file at which cumulative **next-year** volume met each percentage. This is a retrospective size estimate. `null` means even the entire earlier file missed that target. No previous-year cut reached 99% in 2020-21. The 2025-26 test needed 13,301 for 99%, 20,032 for 99.5% and 43,458 for 99.9%. Even balancing the eight groups failed to give consistently high shares: the 2021-22 `regime/therapy` share was 55.562% with balancing and 55.797% without. Test the weakest settings independently and budget for ongoing re-evaluation.
+
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). See [NHS England terms, section 8](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions). Third-party rights remain separate.
 
 ## Exact identifier lookup in GPS

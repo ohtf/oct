@@ -132,6 +132,20 @@ GP_2025 = Asset(
     "gp-2025-26.tsv", "https://files.digital.nhs.uk/A6/20567E/SNOMED_code_usage_2025-26.txt",
     "32db7f2b7153d74c634221a24662281b9770f401f29080234a2b14383465c101", 11827813,
 )
+# NHS England reports forward mapping of older Read data before 2019.
+GP_SERIES = (
+    Asset("gp-2019-20.tsv", "https://files.digital.nhs.uk/8F/882EB3/SNOMED_code_usage_2019-20.txt",
+          "9348fee0fdaa36cc4a1493317cfd9634d3db8bc279a4ce07b7760a98c1ea69c0", 7394012),
+    Asset("gp-2020-21.tsv", "https://files.digital.nhs.uk/8A/09BBE6/SNOMED_code_usage_2020-21.txt",
+          "19a9b73c010e973309a7f394ba50741eeb34b5b0fed2971802fce8b246341731", 8181705),
+    Asset("gp-2021-22.tsv", "https://files.digital.nhs.uk/71/6C02F5/SNOMED_code_usage_2021-22.txt",
+          "98a934adcd3c4087275bdb90b5e148ca51671a0d3f0324b42a7333f6c1501010", 10053754),
+    Asset("gp-2022-23.tsv", "https://files.digital.nhs.uk/09/E1218D/SNOMED_code_usage_2022-23.txt",
+          "2e1b9e57dfe0a6692d0bfd9a30881fb0f44bb4b64b125f5fe63c77cbdc2a4c38", 10177948),
+    Asset("gp-2023-24.tsv", "https://files.digital.nhs.uk/B8/7D8335/SNOMED_code_usage_2023-24.txt",
+          "45f89b20c3e3a475b472f9262cf24db0930c49c1a070588c9957d783e69c2d83", 10753705),
+    GP_2024, GP_2025,
+)
 PCA = Asset(
     "pca-2026-10.csv",
     BSA + "358e443c-b299-4370-aed4-eca63ce3ba68/resource/bf9dc54f-4496-4eb3-93d5-48d358d49c99/download/pca_202610.csv",
@@ -145,6 +159,7 @@ PRESCRIBING_MAP = Asset(
 GROUPS = {
     "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
     "gp": (GP_2024, GP_2025),
+    "gp-series": GP_SERIES,
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),
 }

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from tools.pilot import usage
+from tools.pilot import releases, trends, usage
 
 
 class UsageTests(unittest.TestCase):
@@ -68,3 +68,44 @@ class UsageTests(unittest.TestCase):
                 self.load(bad, row)
         with self.assertRaises(ValueError):
             self.load()
+
+    def test_series_uses_only_earlier_sets_and_counts_entrants_once(self):
+        first = self.load("000001\tA\t90\t1\t1", "000002\tB\t10\t1\t1")
+        second = self.load("000002\tB\t80\t1\t1", "000001\tA\t20\t1\t1")
+        third = self.load("000001\tA\t60\t1\t0", "000003\tPrivate\t40\t1\t1")
+        result = trends.compare([("a", first), ("b", second), ("c", third)], 1)
+        self.assertEqual(result["distinct_in_any_top_set"], 2)
+        b = result["holdouts"]["b"]
+        self.assertEqual(b["first_time_in_any_top_set"], 1)
+        self.assertEqual(b["entering_top_absent_from_previous_file"], 0)
+        self.assertEqual(b["all_prior_top_sets_on_target"]["percent"], 20)
+        c = result["holdouts"]["c"]
+        self.assertEqual(c["initial_top_on_target"]["percent"], 60)
+        self.assertEqual(c["comparison"]["frozen_top_on_target"]["1"]["percent"], 0)
+        self.assertEqual(c["first_previous_rank_by_target_percent"]["50"], 2)
+        self.assertIsNone(c["first_previous_rank_by_target_percent"]["80"])
+        self.assertEqual(c["entering_top_since_previous"], 1)
+        self.assertEqual(c["first_time_in_any_top_set"], 0)
+        self.assertEqual(c["absent_from_previous_file"]["percent"], 40)
+        self.assertEqual(c["prior_top_union_size"], 2)
+        for hidden in ("000001", "000002", "000003", "Private"):
+            self.assertNotIn(hidden, json.dumps(result))
+
+    def test_target_totals_for_all_possible_tie_breaks(self):
+        rows = self.load("1\tA\t40\t1\t1", "2\tB\t20\t1\t1", "3\tC\t20\t1\t1", "4\tD\t20\t1\t1")
+        counts = {"1": 20, "3": 10, "4": 70}
+        self.assertEqual(trends.tie_range(rows, counts, 3), {
+            "boundary_size": 3, "places": 2, "lowest_percent": 30, "highest_percent": 100,
+        })
+        self.assertEqual(trends.tie_range(rows, counts, 4)["lowest_percent"], 100)
+        self.assertEqual(trends.entry_rank(rows, {"1": 2.5}), dict.fromkeys(map(str, usage.TARGETS), 1))
+
+    def test_requires_different_ordered_years_and_valid_cut(self):
+        rows = self.load("1\tA\t20\t1\t1")
+        for years, k in [([], 1), (["a"], 1), (["a", "a"], 1), (["b", "a"], 1),
+                         (["a", "b"], 0), (["a", "b"], 2)]:
+            with self.subTest(years=years, cut=k), self.assertRaises(ValueError):
+                trends.compare(((y, rows) for y in years), k)
+        self.assertEqual(releases.GP_SERIES[-2:], releases.GROUPS["gp"])
+        self.assertEqual([a.filename for a in releases.GP_SERIES],
+                         [f"gp-{y}-{(y + 1) % 100:02d}.tsv" for y in range(2019, 2026)])

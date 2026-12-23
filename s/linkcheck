@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+# Build the site from scratch and check navigation and local links offline.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+command -v zensical >/dev/null || {
+  echo "Activate the docs environment and run python -m pip install -r requirements.txt" >&2
+  exit 1
+}
+zensical build --clean
+exec s/check-docs-nav --built "$@"

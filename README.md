@@ -1,41 +1,41 @@
-# Open Clinical Terminology (`oct`) - An open clinical terminology
+# Open Clinical Terminology (`oct`)
 
-<!-- UNHIDE THIS WHEN WE HAVE MORE THAN 0 SPONSORS :-) <img alt="GitHub Sponsors" src="https://img.shields.io/github/sponsors/bawmedical">
- -->
+An open namespace of permanent clinical concept identifiers with descriptions in multiple languages. Independent ontology layers can group those identifiers for specific uses.
 
-`oct` is a [Foundation Project](https://openhealthtechnology.org/projects/#oct-open-clinical-terminology) of the [Open Health Technology Foundation (OHTF)](https://openhealthtechnology.org/), which manages the project. The canonical repository is [github.com/ohtf/oct](https://github.com/ohtf/oct).
+[![CI](https://github.com/ohtf/oct/actions/workflows/ci.yml/badge.svg)](https://github.com/ohtf/oct/actions/workflows/ci.yml)
 
-If you believe in what we are trying to achieve with Open Clinical Terminology (`oct`) please consider [sponsoring](https://github.com/sponsors/bawmedical) the project so that we can have team members working on the project full-time. 
+**Early research project. One assigned concept. Do not use in patient care.** Read the [safety limitations](SAFETY.md), [coverage benchmark](spec/coverage.md) and [source pilot](spec/pilot.md). Unreviewed source rows stay outside the namespace.
 
-## Overview
+## Quick start
 
-This is an open source clinical terminology project. It is not yet ready to use, but feel free to contribute.
+On Linux with Git, Bash, a native linker and [rustup](https://rustup.rs/), run the reference tool from the checkout. The first build downloads the pinned Rust toolchain and locked dependencies.
 
-There are already a number of other clinical terminologies available, but none of them are open and free to use without restrictions. This project aims to create a clinical terminology that is open, free to use, and community-driven.
+```bash
+git clone https://github.com/ohtf/oct.git
+cd oct
+rustup toolchain install --no-self-update
+./oct validate --format json
+```
 
-The terminology will be developed using a 'clean-room' open-source approach, with contributions from clinicians, developers, and other stakeholders constituting the entire terminology. The goal is to create a terminology that is comprehensive, accurate, and easy to use.
+Expected result for the initial namespace:
+
+```json
+{"active":1,"concepts":1,"valid":true}
+```
+
+Use `./oct find --lang en-GB r9j3jq` for a read-only lookup or `./oct new --dry-run` to preview an assignment. A real `new` reserves a permanent identifier. The [reference guide](tools/README.md) covers commands, Python bindings and tests.
 
 ## Documentation
 
-The project documentation site is built with Zensical.
+Read the [public docs](https://openterminology.org/), [specification](spec/README.md), [roadmap](spec/roadmap.md) and [contribution guide](docs/contributors/how-to-contribute.md). See [documentation setup](docs/developers/docs-setup.md) to check a local site.
 
-```bash
-pip install -r requirements.txt
-zensical serve
-```
-
-To generate the static site locally:
-
-```bash
-zensical build --clean
-```
-
+The [Open Health Technology Foundation (OHTF)](https://openhealthtechnology.org/) manages [ohtf/oct](https://github.com/ohtf/oct). [Sponsorship](https://github.com/sponsors/bawmedical) supports development. [Apache-2.0 covers code and CC-BY-4.0 covers original data and documentation](LICENSE.md). Third-party materials keep their own notices, including the code of conduct and fonts.
 
 ## Design Philosophy <kbd>[RFC](#rfcs)</kbd>
 
 Each of the following decisions is open for discussion and debate:
 
-- **Open and Free**: The terminology will be licensed under an open license, allowing anyone to use, modify, and distribute it without restrictions.
+- **Open and free**: Anyone can use, adapt and redistribute OCT's original terminology under CC BY 4.0 with attribution.
 
 - **Clinically Relevant**: The terminology will focus on concepts that are relevant to clinical practice, ensuring that it meets the needs of healthcare professionals.
 
@@ -64,7 +64,7 @@ To discuss anything about `oct` please use the [`oct` Category of openhealthhub.
 
 If things need to be changed, raise this as an **Issue**, including as much clarity and reasoning around the proposed change as possible. Ideally, link to relevant discussions on openhealthhub.org, and/or relevant sections of the terminology itself
 
-Proposals for changes or additions to the terminology should be made via **Pull Requests**.
+Discuss proposed changes to the terminology before sharing text. Clinical contributions await the [R12 decision](spec/contributions.md).
 
 
 # Specification
@@ -74,7 +74,7 @@ For ease of referring to specific parts of the specification, each requirement i
 
 ## Namespace
 
-Discussion: https://github.com/pacharanero/open-terminology/issues/1
+See the [current standard](spec/standard.md) and [original discussion](https://github.com/ohtf/oct/issues/1).
 
 One of the key functions of a clinical terminology is to provide a namespace of concept identifiers. Each concept in the terminology will have a unique identifier, which can be used to reference the concept in clinical systems. Below are some of the key properties of the concept identifiers in `oct`, which have led to the choice of the identifier format used.
 
@@ -129,7 +129,7 @@ When redistributing or building on `oct` materials under CC-BY 4.0, attribution 
 
 #### Example
 
-> “This work includes content from the Open Clinical Terminology (`oct`) project (https://github.com/openterminology/oct), licensed under CC-BY 4.0.”
+> This work includes content from [Open Clinical Terminology (`oct`)](https://github.com/ohtf/oct), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). No changes were made.
 
 ## Community contributions <kbd>[RFC](#rfcs)</kbd>
 

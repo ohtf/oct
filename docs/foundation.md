@@ -1,20 +1,7 @@
-# Foundation and Custodianship
+# Foundation and custodianship
 
-## Current ownership
+The [Open Health Technology Foundation](https://openhealthtechnology.org/) manages [Open Clinical Terminology](https://github.com/ohtf/oct) as a Foundation Project. The legal entity is Open Health Technology CIC. Dr Marcus Baw is project lead.
 
-- **Copyright:** 2022-2025 Baw Medical Ltd.
-- **Custodianship:** Baw Medical Ltd is the legal owner and custodian of the `oct` project and its associated assets (code, terminology data, documentation, trademarks, domains, and governance artefacts).
-- **Stewardship approach:** Assets are held on behalf of the community to keep the project stable while its governance matures.
+The project follows [OHTF governance](https://openhealthtechnology.org/governance/) and its [project lifecycle](https://openhealthtechnology.org/governance/project-lifecycle/). Management of the project does not by itself transfer existing copyrights, trademarks or domains. See [Q-GOV-2](https://github.com/ohtf/oct/blob/main/spec/queries.md#licensing-and-governance-q-gov-) and the [attribution guide](attribution.md).
 
-## Path to an independent foundation
-
-The strategic goal is to transfer `oct` into the ownership of an independent non-profit foundation. This foundation may be:
-
-- An existing and trusted open-source or healthcare-oriented foundation, or
-- A new non-profit entity established specifically for `oct`.
-
-We will select the path that best safeguards openness, transparency, and community trust. Transfer plans will be developed in consultation with contributors and users to ensure the foundation can assume legal ownership of all relevant intellectual property.
-
-## Interim governance
-
-Until the transfer occurs, Baw Medical Ltd will continue to hold and protect the project assets as custodian. Operational governance remains with the project leadership (including the BDFL) while processes and community structures are refined to support the eventual handover.
+Read [how to contribute](contributors/how-to-contribute.md) for sign-off, licensing checks and private reporting.

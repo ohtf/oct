@@ -52,7 +52,7 @@ s/test-python         # builds and tests a fresh local wheel
 ./oct validate
 cargo audit
 zizmor --strict-collection .
-zensical build --clean # docs build succeeds
+s/linkcheck           # clean Zensical build, navigation and offline link checks
 ```
 
 For changes to `terms/`, also run `git show main:terms/terms > .private/previous-log` in a checkout with `.private/` prepared, then `./oct validate --baseline-log .private/previous-log`. Compare meanings during review. CI checks the first parent of its test merge.

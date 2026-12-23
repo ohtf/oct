@@ -1,4 +1,4 @@
-# Terminology Research
+# Terminology research
 
 `oct` is developed through the experience of our contributors and informed by publications in clinical terminology, health informatics, and related fields.
 
@@ -6,7 +6,7 @@
 
 A list of resources and references that have informed the development of `oct` includes:
 
-1. _Desiderata for Controlled Medical Vocabularies in the Twenty-First Century_. JamesJ Cimino, Methods Inf Med. 1998 Nov;37(4-5):394–403. https://pmc.ncbi.nlm.nih.gov/articles/PMC3415631/
+1. [Desiderata for Controlled Medical Vocabularies in the Twenty-First Century](https://pmc.ncbi.nlm.nih.gov/articles/PMC3415631/). James J Cimino, Methods Inf Med. 1998 Nov;37(4-5):394–403.
 
 2. _Clinical terminology: why is it so hard?_ A L Rector, Methods Inf Med 1999 Dec;38(4-5):239-52. https://pubmed.ncbi.nlm.nih.gov/10805008/
 
@@ -15,7 +15,7 @@ A list of resources and references that have informed the development of `oct` i
 4. Discussions on the openEHR forum: https://discourse.openehr.org/t/oct-a-new-open-clinical-terminology
 
 
-## Desiderata for Controlled Medical Vocabularies in the Twenty-First Century (1996)
+## Desiderata for Controlled Medical Vocabularies in the Twenty-First Century (1998)
 
 This is regarded as an important paper, and much of what is discussed has formed part of the design of existing clinical terminologies.
 

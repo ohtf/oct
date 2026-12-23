@@ -1,0 +1,49 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+ * SPDX-License-Identifier: CC-BY-SA-4.0
+ * Palette adapted from openhealthtechnology.org, docs/stylesheets/extra.css.
+ */
+:root {
+  --ohtf-surgical-green: #0d4a3b;
+  --ohtf-surgical-green-80: #3d6e62;
+  --ohtf-surgical-green-40: #9eb7b1;
+  --ohtf-surgical-green-20: #cfdbd8;
+  --ohtf-surgical-green-10: #e7edeb;
+}
+
+[data-md-color-scheme][data-md-color-primary="custom"] {
+  --md-primary-fg-color: var(--ohtf-surgical-green);
+  --md-primary-fg-color--light: var(--ohtf-surgical-green-80);
+  --md-primary-fg-color--dark: var(--ohtf-surgical-green);
+  --md-primary-bg-color: white;
+  --md-primary-bg-color--light: var(--ohtf-surgical-green-20);
+  --md-typeset-a-color: var(--ohtf-surgical-green);
+  --md-accent-fg-color: var(--ohtf-surgical-green-80);
+  --md-accent-fg-color--transparent: rgb(13 74 59 / 10%);
+  --md-accent-bg-color: white;
+}
+
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+  --md-typeset-a-color: var(--ohtf-surgical-green-40);
+  --md-accent-fg-color: var(--ohtf-surgical-green-20);
+  --md-accent-fg-color--transparent: rgb(158 183 177 / 12%);
+  --md-accent-bg-color: var(--ohtf-surgical-green);
+}
+
+.md-typeset :is(p, ul, ol, .highlight) { max-width: 72ch; }
+.md-typeset :is(h1, h2) { color: var(--md-default-fg-color); text-wrap: balance; font-weight: 600; }
+.md-typeset :is(p, li, td) a { text-decoration: underline; text-underline-offset: .16em; }
+.md-typeset a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.md-typeset ::selection { color: var(--ohtf-surgical-green); background: var(--ohtf-surgical-green-20); }
+.md-typeset .highlight {
+  --md-code-hl-keyword-color: var(--md-typeset-a-color);
+  --md-code-hl-number-color: var(--md-typeset-a-color);
+  --md-code-hl-special-color: var(--md-typeset-a-color);
+  --md-code-hl-name-color: var(--md-code-fg-color);
+  --md-code-hl-string-color: var(--md-typeset-a-color);
+  --md-code-hl-constant-color: var(--md-typeset-a-color);
+}
+
+@media (max-width: 30em) {
+  [dir="ltr"] .md-header__title { margin-left: .15rem; font-size: .76rem; }
+}

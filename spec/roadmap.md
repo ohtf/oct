@@ -64,16 +64,16 @@ The agent guides point to one set of instructions. The spec separates the namesp
 
 ### P2 - Contributor workflow and documentation
 
-- [ ] **HS-5 - Fix and test documentation navigation.** `mkdocs.yml` links to `README.md`, producing a missing `./README.md` target on the built home page. Eight Markdown files are absent from the nav, including `docs/specification/README.md`. Done when the specification link resolves to the intended current document and CI checks navigation, built links and justified exclusions, including the archived conversation.
+- [x] **HS-5 - Fix and test documentation navigation.** [Project specification](../docs/specification/README.md) links to the current standard. CI runs `s/linkcheck` on a clean build, including the named exclusion for the historical conversation.
 - [x] **HS-6 - Make the contribution checks visible.** [Contributor instructions](../docs/contributors/how-to-contribute.md) cover the OHTF DCO, private reporting, R12 status and independent checks on R5 evidence.
-- [ ] **HS-7 - Make setup reproducible from a clone.** `README.md` shows the docs install alone, `docs/developers/tooling.md` is unfinished and R11 points to an ignored `tools/.spec.md`. Done when a clean checkout has a tested CLI quick start with prerequisites and expected output, a link to the public docs and a tracked reference for the planned commands. Keep the early status and intended use prominent.
+- [x] **HS-7 - Make setup reproducible from a clone.** [Quick start](../README.md#quick-start), [developer setup](../docs/developers/tooling.md) and [command reference](../tools/README.md) checked with a fresh Linux clone, Rust and Python 3.13.
 - [x] **HS-8 - Correct cross-references in the spec.** [The population plan](populating-the-initial-release.md) links to the content policy, Q-POP queries, representation (R9) and population (R1).
 - [x] **HS-9 - Keep disposable files out of contributions.** `.gitignore` covers the editor history and Caddy artefacts from PR #24, worktrees, local agent output, browser output and `.private/`. `agent-instructions.md` records the local Git workflow.
 
 ### P3 - Routine maintenance
 
 - [x] **HS-10 - Document and simplify Compose wrappers.** The three wrappers forward arguments and exit status. See [the scripts guide](../s/README.md) for prerequisites, loopback ports, mounted directories and image removal.
-- [ ] **HS-11 - Align project discovery links.** `mkdocs.yml` and `docs/attribution.md` still use the former repository address. GitHub lists the HTTP homepage and no topics. Done when generated source links and attribution point to `ohtf/oct`, the homepage uses HTTPS and relevant topics are set.
+- [~] **HS-11 - Align project discovery links.** Built source links point to `ohtf/oct` on `main` and [attribution](../docs/attribution.md) uses the canonical address. GitHub settings still need approval for the HTTPS homepage and relevant topics.
 
 ### Exceptions and scope
 

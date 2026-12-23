@@ -56,7 +56,7 @@ python -c 'import oct_terminology as oct; print(oct.validate("terms"))'
 
 `s/test-python` builds and tests a temporary wheel, independent of any installed copy. Reinstall after Rust changes with `--force-reinstall`. `oct_terminology` calls the Rust library in process. `validate`, `build`, `find`, `missing`, `new`, `search` and `similar` take the namespace path first. `run("--terms", path, "provenance", "--schema")` exposes the full command surface. The functions return Python values and raise `ValueError` for rejected calls. The [conformance suite](../tests/conformance/README.md) exercises the binary and the bindings.
 
-The separate [source pilot](../spec/pilot.md) runs with Python's standard library. It has no automatic route into the namespace.
+The separate [source pilot](../spec/pilot.md) uses Python's standard library. Its `gaps` command also needs the installed bindings. It has no automatic route into the namespace.
 
 ## Dependency choices
 

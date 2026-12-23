@@ -1,38 +1,13 @@
-# `oct term`
+# Preview an assignment
 
-Commands for managing clinical terminology concepts.
+Use `new --dry-run` to see the destination without reserving an identifier. The current command is `new`. The old `term new` example is obsolete.
 
-## `oct term new`
-
-Create a new concept file with a unique Crockford Base32 identifier.
-
-### Purpose
-- Provide a fast, repeatable way to create empty `.oct` term files.
-- Ensure identifiers are globally unique within the terminology dataset.
-
-### Behavior
-- Default target directory is `terms/<language>/` relative to the repository root.
-- Uses a lowercase Crockford Base32 alphabet (excluding `i`, `l`, `o`, `u`) to generate a 6-character ID.
-- Retries up to 1000 times to avoid collisions; aborts with an error if uniqueness cannot be achieved.
-- Logs each creation event to `terms/terms` with an ISO 8601 timestamp and the generated identifier.
-- Creates an empty file named `<id>.oct` and prints the path and identifier.
-
-### Arguments & Options
-- `--directory`, `-d`: Override the target directory for the new file. Defaults to `terms/<language>/`.
-- `--language`, `-l`: Language code used to select the default directory. Defaults to `en-GB`.
-
-### Usage Examples
 ```bash
-./oct term new
-./oct term new --language en-US
-./oct term new --directory /custom/path
+./oct new --lang en-GB --dry-run
 ```
 
-### Validation & Error Handling
-- If the target directory does not exist, it is created (including parent directories).
-- If file creation fails after 1000 attempts, the command exits with a non-zero status and an error message.
+**Omitting `--dry-run` permanently reserves an identifier.** New terminology is on hold pending [the contribution decision](https://github.com/ohtf/oct/blob/main/spec/contributions.md). Use temporary namespaces for tests. Reuse an existing identifier for another language.
 
-### Notes
-- Use `secrets.choice` for identifier generation to maintain entropy.
-- Use `Path.touch()` to create files and `Path` operations for portability.
-- Update this spec if the identifier length, alphabet, or logging format changes.
+For a real assignment the tool locks the namespace, checks for prior use, creates an empty draft and appends the UTC timestamp and identifier to `terms/terms`. `--directory` changes where the draft goes. It does not create a separate namespace. The lock protects writers sharing the same checkout. Integrating separate copies still requires review.
+
+An empty draft fails validation until a human supplies descriptions and evidence. Inspect the log and destination after any write failure before attempting recovery. Never remove an assignment to fix an error. See the [draft workflow](https://github.com/ohtf/oct/blob/main/tools/README.md#working-with-a-draft).

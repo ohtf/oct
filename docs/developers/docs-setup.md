@@ -1,31 +1,26 @@
 # Documentation setup
 
-This project uses [Zensical](https://zensical.org/) for documentation.
-
-## Local setup
-
-From the repository root, ensure your Python environment is active (for example, using the existing `.venv`) and install the documentation dependency:
+From the repository root, use Python 3.13 and a virtual environment. Reuse the [developer environment](tooling.md#python-bindings) if you have it.
 
 ```bash
-pip install -r requirements.txt
+python3.13 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-## Serving the docs locally
-
-From the repository root (where `mkdocs.yml` lives), run:
+## Check the site
 
 ```bash
-zensical serve
+s/check-docs-nav
+s/linkcheck
 ```
 
-Then open the URL shown in the terminal (typically `http://127.0.0.1:8000/`).
+The first command checks page coverage and exclusions. The second builds `site/` with [Zensical](https://zensical.org/) and checks rendered navigation, local links, fragments, canonical URLs and source links. External services are never contacted. The historical design conversation is retained in Git and excluded from the site.
 
-## Building the static site
-
-To build a static site into the `site/` directory:
+## Preview locally
 
 ```bash
-zensical build --clean
+s/docs
 ```
 
-You can then deploy the `site/` directory to any static web host (GitHub Pages, Netlify, Cloudflare Pages, etc.).
+Open the printed loopback URL. Use `s/docs --dev-addr 127.0.0.1:8020` to select a specific port. The [Compose wrappers](https://github.com/ohtf/oct/blob/main/s/README.md) provide a container alternative. Keep research files outside `docs/` and `terms/`.

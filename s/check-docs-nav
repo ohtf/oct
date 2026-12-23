@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+# Check the source navigation without installing the site generator.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+exec python3 -m tools.check_docs "$@"

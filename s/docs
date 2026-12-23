@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Open Health Technology Foundation contributors
+# SPDX-License-Identifier: Apache-2.0
+# Serve the docs on the first available loopback port, or pass through an explicit address.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+command -v zensical >/dev/null || {
+  echo "Activate the docs environment and run python -m pip install -r requirements.txt" >&2
+  exit 1
+}
+for option in "$@"; do
+  case "$option" in
+    --dev-addr|--dev-addr=*|-a*|--help) exec zensical serve "$@" ;;
+  esac
+done
+port=$(python3 - <<'PY'
+import errno, socket
+for port in range(8000, 8031):
+    try:
+        with socket.socket() as ipv4:
+            ipv4.bind(("127.0.0.1", port))
+            if socket.has_ipv6:
+                with socket.socket(socket.AF_INET6) as ipv6:
+                    ipv6.bind(("::1", port))
+    except OSError as exc:
+        if exc.errno == errno.EADDRINUSE:
+            continue
+        if exc.errno not in {errno.EAFNOSUPPORT, errno.EADDRNOTAVAIL}:
+            raise
+    print(port)
+    break
+else:
+    raise SystemExit("Ports 8000-8030 busy; specify --dev-addr 127.0.0.1:PORT")
+PY
+)
+echo "Documentation: http://127.0.0.1:$port/" >&2
+exec zensical serve -a "127.0.0.1:$port" "$@"

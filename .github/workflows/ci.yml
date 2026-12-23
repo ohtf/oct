@@ -44,7 +44,7 @@ jobs:
           git show HEAD^1:terms/terms > "$RUNNER_TEMP/previous-log"
           ./oct validate --baseline-log "$RUNNER_TEMP/previous-log"
           ./oct build --format json > "$RUNNER_TEMP/snapshot.json"
-      - run: zensical build --clean
+      - run: s/linkcheck
 
   audit:
     name: OCT dependency audit

@@ -1,37 +1,26 @@
-# How to Attribute Open Clinical Terminology (`oct`)
+# Attribution and licensing
 
-Use the following guidance to give clear, correct credit when you use Open Clinical Terminology (`oct`). Pick the block that matches your use case and include it in your documentation, about page, README, or citation list.
+Check the [project licences](https://github.com/ohtf/oct/blob/main/LICENSE.md), the notices on the files you use and any credits for adopted content. Keep a record of the revision you used. These examples assume unchanged material. Describe your changes where applicable.
 
-## If you use `oct` software (Apache License 2.0)
+## Software
 
-Add this block to your project:
+The [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) applies to original software. Include the licence, retain applicable notices, mark modified files and preserve required NOTICE material. A short credit can accompany these:
 
-```
-This project uses software from Open Clinical Terminology (`oct`), licensed under the Apache License, Version 2.0.
-Copyright (c) 2022-2025 Baw Medical Ltd. See https://github.com/openterminology/oct for details.
-```
-
-## If you use `oct` terminology or knowledge (CC BY 4.0)
-
-Add this block to your materials:
-
-```
-Content includes terminology from Open Clinical Terminology (`oct`), licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
-Original source: https://github.com/openterminology/oct. Changes (if any) are indicated in this work.
+```text
+This project uses software from Open Clinical Terminology (oct).
+https://github.com/ohtf/oct
+Apache License, Version 2.0. https://www.apache.org/licenses/LICENSE-2.0
 ```
 
-## If you use both software and terminology together
+## Terminology and documentation
 
-Add this combined block:
+Original terminology data and documentation use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Give appropriate credit, link the licence and identify modifications. Preserve the original creators' names, provenance and other required notices.
 
+```text
+Includes material from Open Clinical Terminology (oct).
+Dr Marcus Baw, Baw Medical Ltd and contributors. https://github.com/ohtf/oct
+CC BY 4.0. https://creativecommons.org/licenses/by/4.0/
+No changes were made.
 ```
-This work incorporates Open Clinical Terminology (`oct`).
-- Software components are licensed under the Apache License, Version 2.0. Copyright (c) 2022-2025 Baw Medical Ltd.
-- Terminology and knowledge are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). Changes (if any) are indicated in this work.
-Source: https://github.com/openterminology/oct
-```
 
-## Tips for good attribution
-- Keep the license names intact ("Apache License 2.0" and "Creative Commons Attribution 4.0 International").
-- Link back to the Open Clinical Terminology (`oct`) repository when possible.
-- When you modify Open Clinical Terminology (`oct`) terminology, briefly note the nature of your changes.
+If you use both code and data, meet both sets of obligations. Do not imply endorsement or clinical approval. Fonts, the [code of conduct](code-of-conduct.md) and shared styles have separate notices. Research inputs and other people's terminology retain their own terms. A reference to another project does not license its content.

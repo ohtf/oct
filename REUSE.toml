@@ -59,7 +59,7 @@ SPDX-FileCopyrightText = ["Contributor Covenant contributors", "2026 Open Health
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 [[annotations]]
-path = "docs/stylesheets/fonts.css"
+path = ["docs/stylesheets/fonts.css", "docs/stylesheets/extra.css"]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 Open Health Technology Foundation contributors"
 SPDX-License-Identifier = "CC-BY-SA-4.0"

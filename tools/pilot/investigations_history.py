@@ -247,6 +247,7 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
     candidates = sources.harvest(directory, "investigations")
     if queue is not None:
         folder = releases.private_folder(directory, queue, create=False)
+        frozen = review.selection(folder)
         selected = review.verified(folder, candidates)
         manifest = folder / "manifest.json"
         original = date.fromisoformat(json.loads(manifest.read_text("utf-8"))["retrieved"])
@@ -276,13 +277,15 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
             subset = [c for c in selected if c.source == prefix]
             info["review_subset"] = agreement(snapshots, subset, history, excluded)
         result["sources"][prefix] = info
+    if queue is not None:
+        frozen.check()
     if route is not None:
         output = releases.private_folder(folder, route, create=True)
         path = output / "history.jsonl"
         triage.write_jsonl(path, (trace(series[c.source], c, event_list if c.source == "NCIT" else None, excluded)
                                   for c in selected))
         metadata = {
-            "schema": 1, **result, "review_manifest_sha256": releases.digest(manifest),
+            "schema": 1, **result, "review_manifest_sha256": frozen.checksums["manifest.json"],
             "history_sha256": releases.digest(path), "rows": len(selected),
             "retrieved": {a.filename: (original if a in releases.GROUPS["investigations"] else retrieved).isoformat()
                           for a in paths},

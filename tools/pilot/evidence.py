@@ -162,14 +162,18 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
     if batch == queue:
         raise ValueError("use a separate evidence batch")
     original = releases.private_folder(directory, queue, create=False)
-    originals = [original / "manifest.json", original / "candidates.jsonl",
-                 *(original / f"{role}.tsv" for role in review.ROLES)]
+    # Keep the existing inventory fingerprints. The exact trace is derived from
+    # the pinned queue and checked separately before and after processing.
+    originals = [original / f for f in ("manifest.json", "candidates.jsonl", *review.FORMS)]
     before = forms.fingerprint(directory, originals)
     candidates = sources.harvest(directory, pool)
     selected = review.verified(original, candidates)
     if len(selected) > MAX_ROWS:
         raise ValueError("use a bounded sample of at most 1,000 rows")
     packets = scopes(directory, original, selected)
+    if before != forms.fingerprint(directory, originals):
+        raise ValueError("source review changed while preparing evidence")
+    review.verified_trace(original, selected)
     fixed, individual, paths = [], set(), []
     folder = releases.private_folder(directory, batch, create=prepare)
     for prefix, packet in packets.items():
@@ -192,8 +196,6 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
         "by_source": {s: len(packet["rows"]) for s, packet in packets.items()},
         "public_domain_question_open": sum(c.source == "RXNORM" for c in selected),
     }
-    if before != forms.fingerprint(directory, originals):
-        raise ValueError("source review changed while preparing evidence")
     checks = folder / "checks.tsv"
     if prepare:
         forms.write(folder / "statements.tsv", STATEMENT, [])
@@ -205,6 +207,7 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
     if expect is not None and fingerprint != expect:
         raise ValueError("evidence or review inputs differ from the retained fingerprint")
     reserved = {releases.digest(path) for path in inputs} | {row["description_sha256"] for row in fixed}
+    reserved.add(releases.digest(original / "trace-first.txt"))
     reserved.update(a.sha256 for assets in releases.GROUPS.values() for a in assets)
     docs = Archive(archive, reserved)
     records = statements(folder, packets, docs)
@@ -235,6 +238,7 @@ def run(directory: Path, action: str, queue: str, batch: str, pool: str, *,
                     proposals["same_references"] += 1
     if fingerprint != forms.fingerprint(directory, inputs):
         raise ValueError("inputs changed during the check")
+    review.verified_trace(original, selected)
     return {
         **summary, "inputs_sha256": fingerprint, "statements": len(records), "states": states,
         "states_by_source": dict(by_source), "reasons": reasons, "additional_effort": effort,

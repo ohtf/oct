@@ -57,6 +57,24 @@ def milliseconds(value: str) -> int:
     return int(value)
 
 
+class Frozen:
+    """Capture the ordered checksums used for a review and its private routing record."""
+
+    def __init__(self, folder: Path, inputs: list[Path], expect: str | None = None):
+        self.folder = folder
+        self.checksums = {str(p.relative_to(folder)): releases.digest(releases.regular(p)) for p in inputs}
+        if len(self.checksums) != len(inputs):
+            raise ValueError("repeated input path")
+        hashes = "".join(f"{path}:{checksum}\n" for path, checksum in self.checksums.items())
+        self.sha256 = hashlib.sha256(hashes.encode()).hexdigest()
+        if expect is not None and expect != self.sha256:
+            raise ValueError("review inputs differ from the retained fingerprint")
+
+    def check(self) -> None:
+        for name, checksum in self.checksums.items():
+            if releases.digest(releases.regular(self.folder / name)) != checksum:
+                raise ValueError("inputs changed during the check")
+
+
 def fingerprint(folder: Path, inputs: list[Path]) -> str:
-    hashes = "".join(f"{path.relative_to(folder)}:{releases.digest(releases.regular(path))}\n" for path in inputs)
-    return hashlib.sha256(hashes.encode()).hexdigest()
+    return Frozen(folder, inputs).sha256

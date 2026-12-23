@@ -11,9 +11,11 @@ from datetime import date
 from pathlib import Path
 
 from . import releases, sources, triage
-from .forms import alias, write
+from .forms import Frozen, alias, write
 
 ROLES = ("author", "reviewer", "adjudicator")
+SELECTION = ("manifest.json", "candidates.jsonl", "trace-first.txt")
+FORMS = tuple(f"{role}.tsv" for role in ROLES)
 FIELDS = (
     "key", "manifest_sha256", "role", "person", "decision", "reason", "related_key",
     "active_seconds", "rework_seconds", "wait_seconds",
@@ -27,18 +29,17 @@ REASONS = {
 }
 
 
-def trace_keys(rows: list[sources.Candidate]) -> list[str]:
-    """Choose within the review sample, without using comparator ranks."""
-    return [r.key for r in rows if r.source == "ORPHA" and r.same_in_2019][:50]
-
-
-def verified_trace(folder: Path, rows: list[sources.Candidate]) -> tuple[Path, list[str]]:
+def verified_trace(folder: Path, rows: list[sources.Candidate]) -> None:
     """Compare the exact ordered selection, including its LF separators."""
-    keys = trace_keys(rows)
+    expected = triage.trace_bytes(rows)
     path = releases.regular(folder / "trace-first.txt")
-    if path.read_bytes() != "".join(k + "\n" for k in keys).encode("utf-8"):
+    if path.stat().st_size != len(expected) or path.read_bytes() != expected:
         raise ValueError("stale trace selection")
-    return path, keys
+
+
+def selection(folder: Path) -> Frozen:
+    """Track every file in a source selection, independently of returned forms."""
+    return Frozen(folder, [folder / name for name in SELECTION])
 
 
 def prepare(folder: Path, rows: list[sources.Candidate]) -> None:
@@ -48,9 +49,6 @@ def prepare(folder: Path, rows: list[sources.Candidate]) -> None:
         write(folder / f"{role}.tsv", FIELDS, (
             {"key": row.key, "manifest_sha256": checksum, "role": role} for row in rows
         ))
-    with (folder / "trace-first.txt").open("x", encoding="utf-8", newline="\n") as stream:
-        for key in trace_keys(rows):
-            stream.write(key + "\n")
 
 
 def verified(folder: Path, pool: list[sources.Candidate]) -> list[sources.Candidate]:
@@ -76,6 +74,7 @@ def verified(folder: Path, pool: list[sources.Candidate]) -> list[sources.Candid
                 raise ValueError("candidate queue differs from the verified source projection")
         if stream.read(1):
             raise ValueError("unexpected data after the verified source projection")
+    verified_trace(folder, selected)
     return selected
 
 
@@ -218,8 +217,10 @@ def assessments(folder: Path, selected: list[sources.Candidate], pool: list[sour
     return {k: {r: form[k] for r, form in forms.items() if k in form} for k in keys}
 
 
-def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: str | None = None) -> dict:
+def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: str | None = None,
+              *, expect: str | None = None) -> dict:
     folder = releases.private_folder(directory, name, create=False)
+    inputs = Frozen(folder, [folder / f for f in (*SELECTION, *FORMS)], expect)
     selected = verified(folder, pool)
     by_key = assessments(folder, selected, pool)
     totals = Counter()
@@ -264,10 +265,12 @@ def summarise(directory: Path, name: str, pool: list[sources.Candidate], route: 
             "awaiting": [role for role in ROLES[:2] if role not in by_key[candidate.key]]
                 if state == "pending" else (["adjudicator"] if state == "needs_adjudication" else []),
         })
+    inputs.check()
     if route is not None:
-        triage.route(folder, route, ROLES, routing)
+        triage.route(folder, route, inputs, routing)
     return {
         "scope": "Private recommendations only. No rights clearance, approval or namespace writes.",
+        "inputs_sha256": inputs.sha256,
         "queued": len(selected),
         "states": states,
         "paired": totals["paired"],

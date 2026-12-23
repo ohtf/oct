@@ -51,7 +51,7 @@ def candidates(args: argparse.Namespace) -> dict:
 
 def reviews(args: argparse.Namespace) -> dict:
     directory = releases.workspace()
-    return review.summarise(directory, args.queue, sources.harvest(directory, args.pool), args.route)
+    return review.summarise(directory, args.queue, sources.harvest(directory, args.pool), args.route, expect=args.expect)
 
 
 def overlap(args: argparse.Namespace) -> dict:
@@ -101,6 +101,7 @@ def main() -> None:
     decisions = commands.add_parser("review", help="Check evidence forms, timings and unresolved disagreements")
     decisions.add_argument("queue", help="Existing private candidate directory name")
     decisions.add_argument("--route", help="Save per-key status in a new directory inside the review")
+    decisions.add_argument("--expect", help="Independently retained inputs_sha256 from this round")
     decisions.set_defaults(run=reviews)
     local = commands.add_parser("gaps", help="Screen English candidates against the local OCT namespace")
     local.add_argument("--lang", default="en-GB", help="Exact OCT language tag")

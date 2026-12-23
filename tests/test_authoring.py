@@ -179,6 +179,20 @@ class AuthoringTests(unittest.TestCase):
         self.assertEqual(complete["states"], {"propose": 1, "hold": 1})
         self.assertAlmostEqual(complete["first_pass"]["total_minutes_per_unflagged_proposal"], 360 / 60)
 
+    def test_do_not_route_when_the_panel_changes_during_review(self):
+        self.submit()
+        self.batch("freeze")
+        self.vote("reviewer-a")
+        original = authoring.review.resolve
+
+        def change(*args, **kwargs):
+            self.vote("reviewer-b")
+            return original(*args, **kwargs)
+
+        with patch.object(authoring.review, "resolve", side_effect=change), self.assertRaisesRegex(ValueError, "changed"):
+            self.batch("check", route="bad")
+        self.assertFalse((self.panel / "bad").exists())
+
     def test_no_self_review_partial_evidence_or_reordered_form(self):
         self.submit(("Beta", "Gamma"))
         self.batch("freeze")

@@ -3,12 +3,14 @@
 """Exercise private reviews with synthetic non-clinical data only."""
 
 import csv
+import hashlib
 import json
 import unittest
 from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from tools.pilot import gaps, releases, review, sources, translations, triage
@@ -91,6 +93,50 @@ class ReviewTests(unittest.TestCase):
         sample = triage.sample(self.rows, len(self.rows))
         folder = triage.write_queue(self.directory, "all", date(2025, 1, 1), sample, triage.Index(self.rows))
         self.assertEqual(review.verified(folder, self.rows), self.rows)
+
+    def test_trace_is_part_of_every_selection_even_before_preparing_the_forms(self):
+        rows = [self.rows[0], sources.Candidate("ORPHA", "0", "Other", False),
+                *(sources.Candidate("ORPHA", str(i), f"Sample {i}", True) for i in range(1, 52))]
+        folder = triage.write_queue(self.directory, "all", date(2025, 1, 1), rows, triage.Index(rows))
+        trace = folder / "trace-first.txt"
+        expected = b"".join(f"ORPHA:{i}\n".encode() for i in range(1, 51))
+        self.assertEqual(trace.read_bytes(), expected)
+        self.assertEqual(review.verified(folder, rows), rows)
+        for data in (expected[:-1], expected.replace(b"\n", b"\r\n"), expected.replace(b"50\n", b"51\n"),
+                     b"".join(reversed(expected.splitlines(keepends=True)))):
+            trace.write_bytes(data)
+            with self.assertRaisesRegex(ValueError, "trace"):
+                review.verified(folder, rows)
+        trace.unlink()
+        with self.assertRaisesRegex(ValueError, "regular file"):
+            review.verified(folder, rows)
+        trace.symlink_to(self.folder / "trace-first.txt")
+        with self.assertRaisesRegex(ValueError, "regular file"):
+            review.verified(folder, rows)
+
+    def test_replay_binds_the_whole_round_and_detects_mid_run_changes_before_routing(self):
+        paths = ("manifest.json", "candidates.jsonl", "trace-first.txt", "author.tsv", "reviewer.tsv", "adjudicator.tsv")
+        sums = {name: hashlib.sha256((self.folder / name).read_bytes()).hexdigest() for name in paths}
+        digest = hashlib.sha256("".join(f"{k}:{v}\n" for k, v in sums.items()).encode()).hexdigest()
+        result = self.report()
+        self.assertEqual(result["inputs_sha256"], digest)
+        self.assertEqual(review.summarise(self.directory, "review", self.rows, "round", expect=digest), result)
+        route = self.folder / "round/routing.jsonl"
+        self.assertEqual(json.loads((route.parent / "checksums.json").read_text()),
+                         {**sums, "routing.jsonl": releases.digest(route)})
+        self.record("author", 0)
+        with self.assertRaisesRegex(ValueError, "fingerprint"):
+            review.summarise(self.directory, "review", self.rows, "bad", expect=digest)
+        original = review.assessments
+
+        def change(*args):
+            votes = original(*args)
+            self.record("reviewer", 0)
+            return votes
+
+        with patch.object(review, "assessments", side_effect=change), self.assertRaisesRegex(ValueError, "changed"):
+            review.summarise(self.directory, "review", self.rows, "bad")
+        self.assertFalse((self.folder / "bad").exists())
 
     def test_disagreements_require_a_different_adjudicator(self):
         self.record("author", 0)

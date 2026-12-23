@@ -151,6 +151,15 @@ class RxNormTests(unittest.TestCase):
             for when in (None, date(2019, 12, 1), date.today() + timedelta(days=1)):
                 with self.assertRaises(ValueError):
                     history.analyse(self.root, "sample", "rejected", when)
+            snapshots = history.read_series
+
+            def change(directory):
+                (folder / "trace-first.txt").write_bytes(b"unexpected")
+                return snapshots(directory)
+
+            with patch.object(history, "read_series", side_effect=change), self.assertRaisesRegex(ValueError, "changed"):
+                history.analyse(self.root, "sample", "rejected", date.today())
+            (folder / "trace-first.txt").write_bytes(b"")
             (folder / "candidates.jsonl").write_text("")
             with self.assertRaisesRegex(ValueError, "stale"):
                 history.analyse(self.root, "sample", "rejected", date.today())

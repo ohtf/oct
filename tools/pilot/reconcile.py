@@ -65,7 +65,7 @@ def screen(rows: list[sources.Candidate], sample: set[str]) -> tuple[dict, list[
     }, work
 
 
-def assessments(folder: Path, fixed: dict[str, list[dict]], route: str | None) -> dict:
+def assessments(folder: Path, fixed: dict[str, list[dict]]) -> tuple[dict, list[dict]]:
     votes = [{} for _ in fixed["author"]]
     effort = Counter()
     for role, expected in fixed.items():
@@ -90,22 +90,25 @@ def assessments(folder: Path, fixed: dict[str, list[dict]], route: str | None) -
         disagreements += int(dispute)
         entry = fixed["author"][n]
         statuses.append({"left": entry["left"], "right": entry["right"], "state": state})
-    if route is not None:
-        triage.route(folder, route, review.ROLES, statuses)
     return {
         "states": Counter(r["state"] for r in statuses),
         "disagreements": disagreements,
         "person_seconds_by_role": effort,
-    }
+    }, statuses
 
 
 def run(directory: Path, initial: str, investigations: str, *, queue: str | None = None,
-        check: str | None = None, route: str | None = None) -> dict:
-    if (queue is not None and check is not None) or (route is not None and check is None):
-        raise ValueError("use --queue or --check separately; --route requires --check")
+        check: str | None = None, route: str | None = None, expect: str | None = None) -> dict:
+    if (queue is not None and check is not None) or (check is None and (route is not None or expect is not None)):
+        raise ValueError("use --queue or --check separately; --route and --expect require --check")
+    folders = [releases.private_folder(directory, name, create=False) for name in (initial, investigations)]
+    paths = [p / f for p in folders for f in review.SELECTION]
+    if check is not None:
+        folder = releases.private_folder(directory, check, create=False)
+        paths.extend(folder / f for f in ("manifest.json", "pairs.jsonl", *review.FORMS))
+    frozen = forms.Frozen(directory, paths, expect)
     inputs, rows, sample = {}, [], set()
-    for pool, name in (("initial", initial), ("investigations", investigations)):
-        review_dir = releases.private_folder(directory, name, create=False)
+    for pool, review_dir in zip(("initial", "investigations"), folders, strict=True):
         candidates = sources.harvest(directory, pool)
         sample.update(r.key for r in review.verified(review_dir, candidates))
         rows.extend(candidates)
@@ -113,6 +116,7 @@ def run(directory: Path, initial: str, investigations: str, *, queue: str | None
         inputs[pool] = {"manifest_sha256": releases.digest(manifest), **json.loads(manifest.read_text("utf-8"))}
     result, pairs = screen(rows, sample)
     if queue is None and check is None:
+        frozen.check()
         return result
     data = "".join(json.dumps(p, sort_keys=True, ensure_ascii=False) + "\n" for p in pairs).encode()
     info = {"schema": 1, "inputs": inputs, "pairs_sha256": hashlib.sha256(data).hexdigest(), **result}
@@ -123,17 +127,21 @@ def run(directory: Path, initial: str, investigations: str, *, queue: str | None
         for p in pairs
     ] for role in review.ROLES}
     if queue is not None:
+        frozen.check()
         folder = releases.private_folder(directory, queue, create=True)
         (folder / "manifest.json").write_bytes(content)
         (folder / "pairs.jsonl").write_bytes(data)
         for role, expected in fixed.items():
             forms.write(folder / f"{role}.tsv", FIXED + VOTE, expected)
         return result
-    folder = releases.private_folder(directory, check, create=False)
     if (releases.digest(releases.regular(folder / "manifest.json")) != checksum
             or releases.digest(releases.regular(folder / "pairs.jsonl")) != info["pairs_sha256"]):
         raise ValueError("pair queue or input manifests changed; preserve originals and investigate")
-    return {**result, "review": assessments(folder, fixed, route)}
+    report, statuses = assessments(folder, fixed)
+    frozen.check()
+    if route is not None:
+        triage.route(folder, route, frozen, statuses)
+    return {**result, "review": report, "inputs_sha256": frozen.sha256}
 
 
 def register(commands) -> None:
@@ -144,9 +152,10 @@ def register(commands) -> None:
     mode.add_argument("--queue", help="New private directory for candidate pairs and blank forms")
     mode.add_argument("--check", help="Existing private pair directory with returned forms")
     cmd.add_argument("--route", help="New subdirectory in --check for per-pair status")
+    cmd.add_argument("--expect", help="Independently retained inputs_sha256 from a previous --check")
     cmd.set_defaults(run=dispatch)
 
 
 def dispatch(args: argparse.Namespace) -> dict:
     return run(releases.workspace(), args.initial, args.investigations,
-               queue=args.queue, check=args.check, route=args.route)
+               queue=args.queue, check=args.check, route=args.route, expect=args.expect)

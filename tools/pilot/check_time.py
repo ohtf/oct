@@ -77,7 +77,7 @@ class Staff:
 def workload(directory: Path, queues: list[str], totals: list[int] | None) -> tuple[list[Inventory], int, dict]:
     """Model a continuation of the two draws. Never open the assessment forms or make new queues."""
     folders = [releases.private_folder(directory, name, create=False) for name in queues]
-    inputs = [p / f for p in folders for f in ("manifest.json", "candidates.jsonl", "trace-first.txt")]
+    inputs = [p / f for p in folders for f in review.SELECTION]
     before = forms.fingerprint(directory, inputs)
     inventories, population, selected = [], [], set()
     detail = {}
@@ -85,7 +85,6 @@ def workload(directory: Path, queues: list[str], totals: list[int] | None) -> tu
         rows = sources.harvest(directory, pool)
         population.extend(rows)
         original = review.verified(folder, rows)
-        review.verified_trace(folder, original)
         n = len(original)
         if total is None:
             total = n

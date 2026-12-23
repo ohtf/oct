@@ -12,6 +12,7 @@ from datetime import date
 from itertools import islice
 from pathlib import Path
 
+from .forms import Frozen
 from .releases import digest, private_folder, regular
 from .sources import Candidate, catalogue
 
@@ -100,14 +101,13 @@ def write_jsonl(path: Path, records: Iterator[dict]) -> None:
             stream.write(json_line(record))
 
 
-def route(folder: Path, name: str, roles: tuple, statuses: list[dict]) -> None:
+def route(folder: Path, name: str, inputs: Frozen, statuses: list[dict]) -> None:
     """Preserve a private decision snapshot tied to the input forms and their manifest."""
     dest = private_folder(folder, name, create=True)
     path = dest / "routing.jsonl"
     write_jsonl(path, iter(statuses))
-    inputs = [folder / "manifest.json", *(folder / f"{r}.tsv" for r in roles), path]
     (dest / "checksums.json").write_text(
-        json.dumps({p.name: digest(regular(p)) for p in inputs}, indent=2) + "\n", "utf-8"
+        json.dumps({**inputs.checksums, path.name: digest(regular(path))}, indent=2) + "\n", "utf-8"
     )
 
 
@@ -130,6 +130,15 @@ def manifest_bytes(metadata: dict) -> bytes:
     return (json.dumps(metadata, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+def trace_keys(rows: list[Candidate]) -> list[str]:
+    """Choose within the review sample, without using comparator ranks."""
+    return [r.key for r in rows if r.source == "ORPHA" and r.same_in_2019][:50]
+
+
+def trace_bytes(rows: list[Candidate]) -> bytes:
+    return "".join(k + "\n" for k in trace_keys(rows)).encode("utf-8")
+
+
 def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidate], index: Index) -> Path:
     if retrieved > date.today() or not rows:
         raise ValueError("expected a non-empty queue with an actual retrieval date")
@@ -141,4 +150,5 @@ def write_queue(directory: Path, name: str, retrieved: date, rows: list[Candidat
     write_jsonl(queue, index.proposals(rows))
     metadata = manifest(retrieved, len(rows), digest(queue), prefixes)
     (output / "manifest.json").write_bytes(manifest_bytes(metadata))
+    (output / "trace-first.txt").write_bytes(trace_bytes(rows))
     return output

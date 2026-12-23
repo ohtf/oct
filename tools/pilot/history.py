@@ -168,8 +168,9 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
     if queue is None:
         return result
     folder = releases.private_folder(directory, queue, create=False)
+    frozen = review.selection(folder)
     rows = review.verified(folder, sources.harvest(directory))
-    path, keys = review.verified_trace(folder, rows)
+    keys = triage.trace_keys(rows)
     if not keys:
         raise ValueError("empty trace selection")
     codes = {key.removeprefix("ORPHA:") for key in keys}
@@ -177,9 +178,9 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
                                     for row in rows if row.source == "ORPHA"):
         raise ValueError("history does not match current selection")
     result["review_subset"] = agreement(series, codes)
+    original = json.loads((folder / "manifest.json").read_bytes())["retrieved"]
+    frozen.check()
     if route:
-        manifest = folder / "manifest.json"
-        original = json.loads(manifest.read_text("utf-8"))["retrieved"]
         dates = {y: original if y in (2019, 2026) else retrieved.isoformat() for y in series}
         if any(dates[y] < info["extracted"] for y, info in inputs.items()):
             raise ValueError("retrieval predates source extraction")
@@ -187,8 +188,8 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
         evidence = output / "history.jsonl"
         triage.write_jsonl(evidence, (trace(series, key) for key in keys))
         metadata = {
-            "schema": 1, **result, "review_manifest_sha256": releases.digest(manifest),
-            "selection_sha256": releases.digest(path), "history_sha256": releases.digest(evidence),
+            "schema": 1, **result, "review_manifest_sha256": frozen.checksums["manifest.json"],
+            "selection_sha256": frozen.checksums["trace-first.txt"], "history_sha256": releases.digest(evidence),
             "retrieved": dates,
             "licence_url": sources.SOURCES["ORPHA"].licence_url,
             "attribution": ATTRIBUTION,

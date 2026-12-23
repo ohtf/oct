@@ -196,9 +196,10 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
     if queue is None:
         return result
     folder = releases.private_folder(directory, queue, create=False)
+    frozen = review.selection(folder)
     sample = review.verified(folder, sources.harvest(directory))
     selected = {r.key: digest(r.description) for r in sample if r.source == "ORPHA"}
-    path, trace = review.verified_trace(folder, sample)
+    trace = triage.trace_keys(sample)
     if not selected:
         raise ValueError("missing Orphanet sample")
     for row in rows:
@@ -213,9 +214,9 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
         "orpha_rows": len(selected), "reported_identifiers": len(keys & selected.keys()),
         "trace_rows": len(trace), "reported_in_trace": len(keys.intersection(trace)),
     }
+    first = json.loads((folder / "manifest.json").read_bytes())["retrieved"]
+    frozen.check()
     if route is not None:
-        manifest = folder / "manifest.json"
-        first = json.loads(manifest.read_text("utf-8"))["retrieved"]
         dates = {y: first if y in (2019, 2026) else retrieved.isoformat() for y in releases.ORPHA_SERIES}
         if (any(dates[y] < info["extracted"] for y, info in result["packs"].items())
                 or any(retrieved.isoformat() < info["published"] for info in result["papers"].values())):
@@ -226,7 +227,8 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
         other = dest / "findings.jsonl"
         triage.write_jsonl(other, iter(separate))
         meta = {"schema": 1, **result, "packs_retrieved": dates, "articles_retrieved": retrieved.isoformat(),
-                "review_manifest_sha256": releases.digest(manifest), "selection_sha256": releases.digest(path),
+                "review_manifest_sha256": frozen.checksums["manifest.json"],
+                "selection_sha256": frozen.checksums["trace-first.txt"],
                 "locations_sha256": releases.digest(output), "findings_sha256": releases.digest(other)}
         (dest / "manifest.json").write_bytes(triage.manifest_bytes(meta))
         result["route"] = str(dest)

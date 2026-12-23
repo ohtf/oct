@@ -117,6 +117,7 @@ def manifest(folder: Path, descriptions: dict, inputs: list[Path], snapshot: dic
 
 
 def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict], route: str | None) -> dict:
+    inputs = forms.Frozen(folder, [folder / "manifest.json", *(folder / f"{r}.tsv" for r in ROLES)])
     people = {author.person for _, author in authors.values()}
     evidence = {key: {row["draft_sha256"], row["evidence_sha256"]} for key, (row, _) in authors.items()}
     votes = defaultdict(dict)
@@ -157,8 +158,9 @@ def assess(folder: Path, fixed: dict, authors: dict, checks: list[dict], route: 
             state = "check_neighbours"
         disputes += int(dispute)
         statuses.append({"draft": key, "state": state})
+    inputs.check()
     if route is not None:
-        triage.route(folder, route, ROLES, statuses)
+        triage.route(folder, route, inputs, statuses)
     states = Counter(r["state"] for r in statuses)
     minutes = {role: (v["active_seconds"] + v["rework_seconds"]) / 60 for role, v in effort.items()}
     panel = sum(minutes.get(role, 0) for role in ROLES)

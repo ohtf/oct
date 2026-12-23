@@ -144,6 +144,7 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
     source = sources.SOURCES["RXNORM"]
     if queue is not None:
         folder = releases.private_folder(directory, queue, create=False)
+        frozen = review.selection(folder)
         selected = [c for c in review.verified(folder, sources.harvest(directory)) if c.source == "RXNORM"]
         if not selected:
             raise ValueError("no RxNorm rows in this review")
@@ -171,12 +172,13 @@ def analyse(directory: Path, queue: str | None, route: str | None, retrieved: da
         if any(current.get(c.source_id) != Entry(c.description, c.kind, c.atom, 0) for c in selected):
             raise ValueError("review differs from current RxNorm selection")
         result["review_subset"] = agreement(series, {c.source_id for c in selected})
+        frozen.check()
     if route is not None:
         output = releases.private_folder(folder, route, create=True)
         path = output / "history.jsonl"
         triage.write_jsonl(path, (trace(series, c) for c in selected))
         metadata = {
-            "schema": 1, **result, "review_manifest_sha256": releases.digest(manifest),
+            "schema": 1, **result, "review_manifest_sha256": frozen.checksums["manifest.json"],
             "history_sha256": releases.digest(path), "rows": len(selected),
             "retrieved": {day: (original if day == source.release else retrieved).isoformat() for day in series},
         }

@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """OCT-H2: a spelling shared across two harvests still needs a clinical decision."""
 
+import hashlib
 import json
 import unittest
 from datetime import date
@@ -131,7 +132,8 @@ class PairTests(unittest.TestCase):
                 path.write_bytes(original)
         self.assertFalse((self.folder / "bad").exists())
         for path in (self.folder / "pairs.jsonl", self.folder / "manifest.json",
-                     self.root / "initial/manifest.json", self.root / "investigations/candidates.jsonl"):
+                     self.root / "initial/manifest.json", self.root / "investigations/candidates.jsonl",
+                     self.root / "initial/trace-first.txt", self.root / "investigations/trace-first.txt"):
             original = path.read_bytes()
             path.write_bytes(original + b" ")
             with self.assertRaises(ValueError):
@@ -140,3 +142,40 @@ class PairTests(unittest.TestCase):
         self.assertEqual(self.run_pairs(check="pairs")["review"]["states"], {"pending": 2})
         with self.assertRaises(ValueError):
             self.run_pairs(route="bad")
+
+    def test_pair_replay_includes_both_selections_and_only_the_pair_responses(self):
+        self.run_pairs(queue="pairs")
+        original = self.run_pairs(check="pairs")
+        names = [d + "/" + f for d in ("initial", "investigations")
+                 for f in ("manifest.json", "candidates.jsonl", "trace-first.txt")]
+        names.extend("pairs/" + f for f in ("manifest.json", "pairs.jsonl", "author.tsv", "reviewer.tsv",
+                                             "adjudicator.tsv"))
+        sums = {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest() for name in names}
+        digest = hashlib.sha256("".join(f"{k}:{v}\n" for k, v in sums.items()).encode()).hexdigest()
+        self.assertEqual(original["inputs_sha256"], digest)
+        (self.root / "initial/author.tsv").unlink()
+        self.assertEqual(self.run_pairs(check="pairs", expect=digest, route="replay"), original)
+        route = self.folder / "replay/routing.jsonl"
+        self.assertEqual(json.loads((route.parent / "checksums.json").read_text()),
+                         {**sums, "routing.jsonl": releases.digest(route)})
+        self.vote("author", 0, "hold")
+        with self.assertRaisesRegex(ValueError, "fingerprint"):
+            self.run_pairs(check="pairs", expect=digest, route="bad")
+        with self.assertRaisesRegex(ValueError, "require --check"):
+            self.run_pairs(queue="bad", expect=digest)
+        self.assertFalse((self.folder / "bad").exists())
+        self.assertFalse((self.root / "bad").exists())
+        with self.assertRaisesRegex(ValueError, "repeated input"):
+            reconcile.run(self.root, "initial", "initial")
+        screen = reconcile.screen
+
+        def change(*args):
+            (self.root / "initial/trace-first.txt").write_bytes(b"changed")
+            return screen(*args)
+
+        for kwargs in ({}, {"queue": "bad"}, {"check": "pairs", "route": "bad"}):
+            (self.root / "initial/trace-first.txt").write_bytes(b"")
+            with patch.object(reconcile, "screen", side_effect=change), self.assertRaisesRegex(ValueError, "changed"):
+                self.run_pairs(**kwargs)
+            self.assertFalse((self.folder / "bad").exists())
+            self.assertFalse((self.root / "bad").exists())

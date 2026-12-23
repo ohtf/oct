@@ -398,6 +398,15 @@ class GitHistoryTests(unittest.TestCase):
                 self.compare("later", route="new", retrieved=date(2024, 3, 1))
         actual = source_history.observations
 
+        def edit_trace(*args):
+            yield from actual(*args)
+            (self.queue / "trace-first.txt").write_bytes(b"unexpected\n")
+
+        with patch.object(source_history, "observations", side_effect=edit_trace):
+            with self.assertRaisesRegex(ValueError, "trace"):
+                self.compare(route="new", retrieved=date.today())
+        (self.queue / "trace-first.txt").write_bytes(b"")
+
         def change(*args):
             yield from actual(*args)
             (self.queue / "candidates.jsonl").write_bytes(b"changed\n")

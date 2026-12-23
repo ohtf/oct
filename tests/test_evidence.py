@@ -217,7 +217,8 @@ class EvidenceTests(unittest.TestCase):
             self.check()
 
     def test_changed_sample_packet_columns_or_reordered_rows_stop_inventory(self):
-        for path in (self.original / "manifest.json", self.original / "candidates.jsonl", self.batch / "doid.json"):
+        for path in (self.original / "manifest.json", self.original / "candidates.jsonl",
+                     self.original / "trace-first.txt", self.batch / "doid.json"):
             old = path.read_bytes()
             path.write_bytes(old + b" ")
             with self.subTest(path=path), self.assertRaises(ValueError):
@@ -231,6 +232,25 @@ class EvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bounded"):
             with patch.object(review, "verified", return_value=self.rows * 334):
                 self.check()
+
+    def test_trace_cannot_change_during_an_inventory_check(self):
+        fingerprint = self.check()["inputs_sha256"]
+        trace = self.original / "trace-first.txt"
+        for name in ("scopes", "statements"):
+            get = getattr(ev, name)
+
+            def change(*args):
+                data = get(*args)
+                trace.write_bytes(b"unexpected\n")
+                return data
+
+            with patch.object(ev, name, side_effect=change), self.assertRaisesRegex(ValueError, "trace"):
+                if name == "scopes":
+                    ev.run(self.root, "prepare", "queue", "bad", "initial")
+                else:
+                    self.check(expect=fingerprint)
+            self.assertFalse((self.root / "bad").exists())
+            trace.write_bytes(b"")
 
     def test_earlier_exact_external_annotation_requires_individual_evidence(self):
         path = self.root / "current"

@@ -223,8 +223,10 @@ def analyse(directory: Path, name: str, repo: Path, queue: str | None = None, *,
     summary, ledger, rows = compare(series, observations(repo, series), names, editors, sample)
     result = {"scope": SCOPE, "series": name, "pins": asdict(series), "release_committed": committed.isoformat(),
               "source": asdict(source), **summary}
-    if queue is not None and forms.fingerprint(folder, inputs) != before:
-        raise ValueError("review changed during comparison")
+    if queue is not None:
+        if forms.fingerprint(folder, inputs) != before:
+            raise ValueError("review changed during comparison")
+        review.verified_trace(folder, selected)
     if not saving:
         return result
     if retrieved.isoformat() < max(x["committed"] for x in ledger):

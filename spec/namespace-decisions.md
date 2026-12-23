@@ -49,11 +49,45 @@ Run `python3.13 -m tools.namespace_benchmark` for the calculation alone. The ref
 
 Before opening content contributions, designate one authoritative allocator. External proposals should use source keys or temporary references until acceptance. Apply assignments serially against the current integrated register, preserving every older line. A lock in one clone cannot prevent collisions across clones. If different meanings are found under one identifier, stop integration, retain the published assignment, trace any uses of the disputed copy and arrange human review and notification. Never silently change a published reference.
 
-**Q-ID-2.** Keep all six positions for identity. Reserving one for a check would cut capacity by 32 and invalidate existing references. [Crockford's optional modulo-37 check](https://www.crockford.com/base32.html) appends an extra symbol from an expanded alphabet including `*`, which is unsuitable for portable filenames. Trial a separate display check only if human testing supports it. Measure errors and correction time in spoken handover and manual entry, including leading zeroes, similar letters, transpositions and pre-existing identifiers. Keep the namespace explicit, e.g. `oct:r9j3jq` in a qualified reference. Six digits alone do not identify a namespace. Do not autocorrect ambiguous input. The current resolver accepts the bare canonical string only.
+**Q-ID-2.** Keep all six positions for identity. Reserving one for a check would cut capacity by 32 and invalidate existing references. [Crockford's optional modulo-37 check](https://www.crockford.com/base32.html) appends an extra symbol from an expanded alphabet including `*`, which is unsuitable for portable filenames. Test a separate display check in a [transcription trial](#transcription-and-read-back). Keep the namespace explicit, e.g. `oct:r9j3jq` in a qualified reference. Six digits alone do not identify a namespace. Do not autocorrect ambiguous input. The current resolver accepts the bare canonical string only.
 
 **Q-ID-3.** Count inactive assignments towards capacity. Proposed triggers: start migration planning at 1% occupancy (10,737,419 identifiers) or earlier if observed allocation failures or projected growth require it. At 10% (107,374,183), stop issuing six-character strings. These are conservative policy choices. At 10% a draw takes 1.111 attempts on average, far from mathematical exhaustion. Repeated failures much earlier should prompt an integrity check. Never switch lengths on a failed draw.
 
 If approved, first version the format and test every reader, exporter, index, codelist and client with coexisting six- and seven-character strings. Require exact full-string identity. Do not trim, pad, recalculate or reinterpret old identifiers. Test all-numeric and prefix-related examples in both lengths and verify old snapshots. Upgrade readers and keep a read-only rollback path before switching the allocator to seven characters. Old readers must reject the unsupported profile. Stop new allocations if readers are unready, the active space is exhausted or integrity cannot be established. Keep every existing identifier resolvable indefinitely (NS003), including if the independent namespace stops growing.
+
+### Transcription and read-back
+
+At 20,000 uniformly chosen distinct six-character identifiers, expect **34.64 pairs differing by one symbol**. A wrong entry can resolve to another concept. There is no evidence yet about how often people make those mistakes. Tests use synthetic strings and make no assignments.
+
+| Distinct strings of one length | One substitution, length 6 | Adjacent swap, length 6 | One substitution, length 7 | Adjacent swap, length 7 |
+| ---: | ---: | ---: | ---: | ---: |
+| 20,000 | 34.64 | 0.90 | 1.26 | 0.03 |
+| 100,000 | 866.12 | 22.56 | 31.58 | 0.85 |
+| 1,000,000 | 86,612.91 | 2,255.54 | 3,157.76 | 84.58 |
+
+For length `k`, each string has `31k` neighbours differing by one symbol. On average `(k−1) × 31/32` adjacent swaps change the string. Multiply each figure by `n(n−1)/2` unordered pairs and divide by `32^k−1` alternatives. Of 20,000 six-character strings, expect 18.63 to be entirely numeric. Always carry the namespace separately (NS008).
+
+In a mixed namespace each six-character string has `32 + 6 × 31 = 218` distinct seven-character neighbours obtainable by inserting a symbol. Count only the leftmost insertion within a run of identical symbols. With 20,000 independent selections of each length, expect `20,000² × 218 / 32^7 = 2.54` such pairs across lengths. This includes loss of a leading zero on the return journey.
+
+**What would a separate check catch?** Assume a correct, unchanged check field containing the base-32 value modulo 37. At length six, all 5,952 one-symbol substitution patterns and 14,880 swaps of unequal symbols in any two positions change the check. The counts include position and ordered before/after symbols for substitutions, or the two positions and ordered original symbols for swaps. The untouched positions cancel. Two substitutions leave the check unchanged in 409,952 of 14,760,960 patterns (2.78%). The extra symbols `*~$=U` would be required for 145,100,245 of the 1,073,741,824 six-character values (13.51%).
+
+Of 234,075,717,632 distinct insertion pairs from length six to seven, **6,444,344,633 (2.75%)** have the same check, including every leading-zero insertion. For prefix value `p`, inserted digit value `c` and a suffix of length `r`, the numeric difference is `(31p+c) × 32^r`. Count prefixes by remainder modulo 37, skipping insertions of a symbol identical to its left neighbour. The check cannot distinguish values differing only by leading zeroes. Keep the expected length with the original. A wrong namespace, incorrect source or recalculated check can still give a misleading result.
+
+Run `python3.13 -m tools.check_transcription` for the [arithmetic](../tools/check_transcription.py). The [tests](../tests/test_transcription.py) compare small populations with exhaustive enumeration. These proportions describe strings and edit patterns only. No human trial has taken place.
+
+**Can speech software distinguish the strings?** With [eSpeak NG](https://github.com/espeak-ng/espeak-ng) 1.52.0, the British English voice gives `0000aa`, `0000ah` and `0000ar` identical phonetic output. Separating the characters with spaces gives three different readings. Use `python3.13 -m tools.check_transcription --espeak` for a larger offline test. This optional run takes several minutes. It neither plays nor records sound.
+
+Test all 32,768 possible three-character endings for each fixed prefix. Compare the exact International Phonetic Alphabet output within each group and voice, including stress and spacing. Each table entry counts strings with at least one other string giving an identical reading. The prefixes deliberately test different patterns. They are not a random sample.
+
+| Prefix | Bare, `en-gb` | Bare, `en-us` | Spaced, either voice | Spelling words, either voice |
+| --- | ---: | ---: | ---: | ---: |
+| `000` | 2,106 | 2,006 | 0 | 0 |
+| `a1b` | 2,089 | 1,979 | 0 | 0 |
+| `xyz` | 11,687 | 10,445 | 0 | 0 |
+
+Spelling words use [the NATO alphabet](https://www.nato.int/en/about-us/nato-history/history-by-theme/symbols-of-nato/nato-phonetic-alphabet) for letters and ordinary English names for digits. Both spaced characters and spelling words produced distinct readings within each set. A difference in a phonetic string can be inaudible to a listener. These tests say nothing about confusion across prefixes, human error rates or other screen readers.
+
+**Proposed user test.** Commission an independent team to compare copying, spoken read-back and screen reader use on synthetic references. Randomise order and reserve different strings for each method. Include leading zeroes, all-digit values, repeated symbols, adjacent swaps, visually or phonetically similar symbols, mixed lengths and wrong namespaces. Compare a separate check with no check. Keep deliberate errors separate from unprompted errors. Record correct first entries, abstentions, unresolved references, wrong valid references and time to detect and correct each error. Report accessibility and language results separately. Test human speakers and listeners in the intended conditions before judging NS005 or NS008.
 
 ### Mixed length rehearsal
 

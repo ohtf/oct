@@ -12,7 +12,7 @@ Questions that need a human decision before the affected part of the spec become
 The [R10 recommendation](namespace-decisions.md#r10-six-characters-and-a-mandatory-uniqueness-check) includes redraw costs, migration thresholds and the tests needed before changing length or adding a check.
 
 - **Q-ID-1** - Is 6 characters the right length, given random (non-sequential) minting and the birthday-collision rate as the namespace grows? At what fill factor do collisions force a length increase, and how is that migration handled without breaking NS003?
-- **Q-ID-2** - Should identifiers carry a check character (Crockford supports one) to catch transcription errors, at the cost of one character of entropy?
+- **Q-ID-2** - Should we use a [separate check for transcription](namespace-decisions.md#transcription-and-read-back), reserve a position within a fixed length at a cost of five bits of capacity, or rely on exact text interchange and read-back? Decide how to protect the length and namespace too.
 - **Q-ID-3** - What is the defined behaviour on namespace exhaustion or on lengthening - are longer identifiers simply added, and is length ever significant?
 
 ## Concept representation (`Q-REPR-*`)

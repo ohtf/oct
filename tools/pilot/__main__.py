@@ -10,8 +10,9 @@ from pathlib import Path
 
 from . import (
     authoring, centres, dispensing, emergency, emergency_wording, etos, gaps, gps, history, hospital, laboratories,
-    maintenance, measurements, medicines, mix, obo_history, planning, providers, readback, reconcile, releases, review,
-    rxnorm_history, settings, sources, study, transfer, translations, trends, triage, usage, wording,
+    investigations_history, maintenance, measurements, medicines, mix, obo_history, planning, providers, readback,
+    reconcile, releases, review, rxnorm_history, settings, sources, study, transfer, translations, trends, triage,
+    usage, wording,
 )
 
 
@@ -110,9 +111,11 @@ def main() -> None:
          "intermediate releases and 2026 editor files", obo_history.analyse),
         ("rxnorm-history", "Compare RxNorm identifiers and names across 19 prescribable subsets",
          "earlier RxNorm subsets", rxnorm_history.analyse),
+        ("investigations-history", "Trace OBI editor evidence and NCI preferred names and concept events",
+         "additional OBI and NCI files", investigations_history.analyse),
     ]:
         trace = commands.add_parser(name, help=description)
-        trace.add_argument("queue", nargs="?", help="Existing initial review directory name")
+        trace.add_argument("queue", nargs="?", help="Existing review directory for this source pool")
         trace.add_argument("--route", help="New directory inside the review for key-level checks")
         trace.add_argument("--retrieved", type=date.fromisoformat, help=f"Download date of the {files}")
         trace.set_defaults(run=lambda args, check=analyse: check(

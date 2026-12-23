@@ -316,6 +316,46 @@ NCIT_2019 = Asset(
     "ncit-19.12e.zip", NCI + "archive/2019/19.12e_Release/Thesaurus_19.12e.FLAT.zip",
     "d1308e385f2ec03f4d35ed8f062c49b77135f1681e7fed8299f2ab6fdcdc2044", 11302449,
 )
+# Keep the original 2019 endpoint checks and both review manifests intact.
+OBI_SERIES = {
+    "2019-11-12": (
+        OBI_2019,
+        Asset("obi-edit-2019.owl", OBI_ROOT + "v2019-11-12/src/ontology/obi-edit.owl",
+              "a7c6e16168c7f6edeb2a2d5d68b28aa4886f8062c57bc4252d68d27f093f1010", 2975297),
+    ),
+    "2022-12-14": (
+        Asset("obi-base-2022.owl", OBI_ROOT + "v2022-12-14/views/obi-base.owl",
+              "f702baf7c64df9db90896e19990ec29228c40c28c0704fd635c9a97b4e503ba8", 8968002),
+        Asset("obi-edit-2022.owl", OBI_ROOT + "v2022-12-14/src/ontology/obi-edit.owl",
+              "ad2b56369b4962ef9f02b4bbdf3e44ad289a776bb2f46e83ef0a5afc83544aa8", 2160344),
+    ),
+    "2025-12-18": (
+        Asset("obi-base-2025.owl", OBI_ROOT + "v2025-12-18/views/obi-base.owl",
+              "ee1f333956cc8bc999c027681b807e2e0c324d7974fcb4142da4ce315975116d", 8379614),
+        Asset("obi-edit-2025.owl", OBI_ROOT + "v2025-12-18/src/ontology/obi-edit.owl",
+              "7ff134f273a34fc986b9e654b8fa9e6d6daa1d36162ef73fd7af8c02339df35d", 1856359),
+    ),
+    "2026-11-03": (OBI, OBI_EDIT),
+}
+NCIT_SERIES = {
+    "2019-12-30": ("19.12e", Asset(
+        "ncit-19.12e-owl.zip", NCI + "archive/2019/19.12e_Release/Thesaurus_19.12e.OWL.zip",
+        "bf8fbb696b16c672940dcb4d983ae987eb9e8e8a764d83af56bfc91a7f869632", 32055714,
+    )),
+    "2022-12-27": ("22.12d", Asset(
+        "ncit-22.12d-owl.zip", NCI + "archive/2022/22.12d_Release/Thesaurus_22.12d.OWL.zip",
+        "d0126d750e2da5cfb5225cd5c53a274b778e395273dff8ffd43206294b9349cb", 38219274,
+    )),
+    "2025-12-29": ("25.12e", Asset(
+        "ncit-25.12e-owl.zip", NCI + "archive/2025/25.12e_Release/Thesaurus_25.12e.OWL.zip",
+        "85af838328c3089cc7254de6baedfaa5d987ef364bb453fd4100c7d169b4c395", 44806028,
+    )),
+    "2026-11-30": ("26.11e", NCIT),
+}
+NCIT_EVENTS = Asset(
+    "ncit-26.11e-history.zip", NCI + "cumulative_history_26.11e.zip",
+    "bc8cb8cf7bd2f62a932cafc45624a29ded0232d2481c2cf4f30802d91de248dd", 9441197,
+)
 GP_2024 = Asset(
     "gp-2024-25.tsv", "https://files.digital.nhs.uk/9F/527A2C/SNOMED_code_usage_2024-25.txt",
     "d3ee08e22be0d647d920463fde33a4896dcc4338e954c0aa567b36487c8d2b0e", 10626396,
@@ -523,6 +563,8 @@ SETTINGS = (*EMERGENCY, *(asset for month in OCTOBERS.values() for asset in mont
 GROUPS = {
     "candidates": (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM),
     "investigations": (OBI, OBI_EDIT, OBI_2019, NCIT, NCIT_2019),
+    "investigations-history": (*(asset for pair in OBI_SERIES.values() for asset in pair),
+                               *(asset for _, asset in NCIT_SERIES.values()), NCIT_2019, NCIT_EVENTS),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
     "emergency": EMERGENCY,

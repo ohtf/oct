@@ -140,6 +140,8 @@ Use `--rxnorm-history` as above for the last two rows. At ten minutes a check th
 
 Across [four settings](settings.md#what-if-every-assignment-is-permanent), the latest annual 20,000 gained 1,161 identifiers. Of those, 263 returned after an absence and 898 were first selections, including 121 absent from every earlier ranking file. Record first selections, returns, withdrawals and actual clinical changes separately when timing maintenance.
 
+The [NCI Thesaurus comparison](pilot.md#trace-the-investigations-sample) illustrates what a release comparison can miss. Between 29 December 2025 and 30 November 2026, checking entries, exits and renamed identifiers would give 155 checks. Including the 160 unchanged names and types with later `modify` events gives 315 distinct checks. At ten minutes each that would take 52.5 hours instead of 25.8. This covers just the screened selection and the specified interval. An event can concern an unrelated field.
+
 ## Independent evaluation
 
 Use the [120-task clinical pilot](clinical-pilot.md) to measure missed meanings, retrieval, disagreement and time. At successive sizes, measure additional tasks supported per 100 person-hours by setting. Use new tasks and check case mix before comparing.

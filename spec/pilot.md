@@ -68,6 +68,36 @@ In both sources the [extractor](../tools/pilot/investigations.py) also omits nam
 
 For 3,863 NCI records the same identifier and wording occur in the first synonym slot of a status-free row in the [19.12e flat file](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/archive/2019/19.12e_Release/ReadMe.txt). This field may contain a fallback. Never use that historical wording for authoring. The additional pool contains 5,813 rows and 5,811 distinct normalised spellings. Its 250-row sample comprises 125 from each source. Neither sample represents the other. Resolve duplicates across pools separately before considering any proposal.
 
+## Trace the investigations sample
+
+**Nine current NCI names also carried another source in an earlier release.** One is in the sample. A check of the current release alone would miss these leads. Keep them on hold while checking the wording, its origin and the rights of every party. A second source could have used the same wording independently.
+
+```bash
+python -m tools.pilot fetch investigations-history
+python -m tools.pilot investigations-history investigations-2026 --route four-releases --retrieved "$(date -u +%F)"
+```
+
+Use the actual common download date of the nine additional files. The [comparison](../tools/pilot/investigations_history.py) verifies all 14 files, checks the original review and uses its recorded date for the first five. Omit the review name and both flags for aggregate counts only. The original candidate files and `same_in_2019` results remain unchanged.
+
+| Current candidates | Rows | Original 2019 comparison | Same name after 2019 screening | Same name in all four selections | Also same editor text (OBI) or type (NCI) throughout |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| OBI | 1,092 | 959 | 959 | 959 | 957 |
+| OBI in sample | 125 | 109 | 109 | 109 | 108 |
+| NCI Thesaurus | 4,721 | 3,863 | 3,353 | 3,351 | 3,348 |
+| NCI Thesaurus in sample | 125 | 109 | 88 | 88 | 88 |
+
+**OBI.** Check the release and editor file together at each tag: [2019-11-12](https://github.com/obi-ontology/obi/tree/c81475c7edcdff96b0ee3ff320d4ea73fc9089b5), [2022-12-14](https://github.com/obi-ontology/obi/tree/7830fb4f80b577301cee998e5dcf6a3e7db81456), [2025-12-18](https://github.com/obi-ontology/obi/tree/64ef2b11a75ebd7035863d15acf52fefb7c84c6e) and [2026-11-03](https://github.com/obi-ontology/obi/tree/v2026-11-03). The selection contained 1,561, 1,134, 1,086 and 1,092 names respectively. Compare the sorted non-blank editor literals (`IAO_0000117`) exactly, retaining repeats. These can include URLs and multiple names in one annotation. Count annotations, never people. A definition source (`IAO_0000119` text or resource) occurs on 879 current rows, 101 sampled. It does not establish the origin of the label.
+
+**NCI Thesaurus.** Use the asserted OWL files, excluding inferred variants. Apply the current screen at each editing date: [19.12e](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/archive/2019/19.12e_Release/ReadMe.txt) (30 December 2019), [22.12d](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/archive/2022/22.12d_Release/ReadMe.txt) (27 December 2022), [25.12e](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/archive/2025/25.12e_Release/ReadMe.txt) (29 December 2025) and [26.11e](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ReadMe.txt) (30 November 2026). The selections contained 3,988, 4,094, 4,637 and 4,721 names respectively.
+
+All 3,863 original matches also matched `P108` in the 2019 OWL file. **510 failed that edition's screen**, including 21 sampled. Overlapping flags included subset membership (`A8`, 456), another term source (`P384`, 423) and an ineligible semantic type (`P106`, 50). A class can have many synonyms. Require a `P90` annotation on the same subject with the exact current text and another term source to flag that wording specifically. This identified nine in 2019, six in 2022 and three in 2025, nine distinct identifiers in all.
+
+**Concept events.** The [26.11e cumulative history](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ReadMe_history.txt) has 2,860,286 rows from 23 December 2002 to 30 November 2026. Preserve physical order, dates and repeated events. Of 4,721 current selections, 28 have two creation entries, only one on different dates. Count the subject and the referenced survivor of a merge or result of a split, counting a self-reference once per line. A retirement reference is an old parent. Never mark that parent retired. Fourteen subjects and ten retirement references use other identifier formats. Leave 344 space-prefixed split references unmatched.
+
+Of the current identifiers, 29 occur in merges and 22 in splits. Between the last two editions 117 entered the selection, 33 left and five retained identifiers changed names. Of the 4,599 retaining name and type, 160 also had a later `modify` event, including three in the sample. Such an event identifies work on a concept without saying which field changed. Check meaning even where the wording agrees. A change of selection alone says nothing about withdrawal or replacement.
+
+**Reading the private trace.** Each `history.jsonl` line gives a sample key and the SHA-256 of each selected UTF-8 name after XML parsing. Count direct child elements of the RDF root from one, ignoring comments. `class_element` locates the release class. `evidence_element` locates the OBI editor class in its separate file or the NCI preferred synonym annotation in the same release. A `null` snapshot means the key did not pass that edition's screen or was absent. `exclusions` locates earlier NCI classes that failed screening and any `same_text_elements` for another source. `events` gives one-based history line numbers, dates, actions and the role on each line. No historical descriptions, editor names or linked identifiers are added to the review. Check the digests in the separate manifest and inspect the original evidence before deciding.
+
 ## Trace SYMP and DOID names
 
 Only 28 of the 13,363 active names have a `created_by` annotation in the current release. Three older snapshots provide leads on 793 more, including nine in the first review. An annotation identifies a possible contact for the record. It cannot establish who chose the wording, whether it was generated or copied, or which rights apply.
@@ -289,8 +319,8 @@ Disease Ontology team, Symptom Ontology and Human Disease Ontology, [CC0 1.0](ht
 
 ORPHAcode.org: Data and tools to implement the Orphanet nomenclature of rare diseases. © INSERM 1999. Available on <https://www.orphacode.org/>. Annual data versions July 2019 to July 2026. Orphanet © 2019-2026. Accessed 22-23 December 2026. Published preferred names selected verbatim for comparison and bilingual review, editorial fields compared, other fields omitted. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The outputs may not reflect Orphanet data accurately. Orphanet is not responsible for their quality.
 
-[Ontology for Biomedical Investigations](https://obi-ontology.org/), OBI contributors, 12 November 2019 and 3 November 2026. [CC BY 4.0](https://github.com/obi-ontology/obi/blob/v2026-11-03/LICENSE). Bandrowski et al. [The Ontology for Biomedical Investigations](https://doi.org/10.1371/journal.pone.0154556). PLOS ONE 2016;11:e0154556. Selected labels verbatim for private comparison and review.
+[Ontology for Biomedical Investigations](https://obi-ontology.org/), OBI contributors, 12 November 2019, 14 December 2022, 18 December 2025 and 3 November 2026. [CC BY 4.0](https://github.com/obi-ontology/obi/blob/v2026-11-03/LICENSE). Bandrowski et al. [The Ontology for Biomedical Investigations](https://doi.org/10.1371/journal.pone.0154556). PLOS ONE 2016;11:e0154556. Selected labels verbatim for private comparison and review.
 
-[NCI Thesaurus™](https://evs.nci.nih.gov/thesaurus-downloads) was originally published by the National Cancer Institute, Enterprise Vocabulary Services, Center for Biomedical Informatics and Information Technology, Maryland, USA. [Terms](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ThesaurusTermsofUse.htm), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected 26.11e preferred names verbatim for private comparison and review. Other fields omitted. Historical comparison with 19.12e. No endorsement is implied.
+[NCI Thesaurus™](https://evs.nci.nih.gov/thesaurus-downloads) was originally published by the National Cancer Institute, Enterprise Vocabulary Services, Center for Biomedical Informatics and Information Technology, Maryland, USA. [Terms](https://evs.nci.nih.gov/ftp1/NCI_Thesaurus/ThesaurusTermsofUse.htm), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Selected 26.11e preferred names verbatim for private comparison and review. Compared 19.12e, 22.12d, 25.12e and the 26.11e cumulative history locally. Other fields omitted. No endorsement is implied.
 
 **The historical RxNorm snapshots do not reflect the most current or accurate data available from NLM.** This product uses publicly available data courtesy of the U.S. National Library of Medicine (NLM), National Institutes of Health, Department of Health and Human Services; NLM is not responsible for the product and does not endorse or recommend this or any other product. Nelson SJ, Zeng K, Kilbourne J, Powell T, Moore R. [Normalized names for clinical drugs: RxNorm at 6 years](https://doi.org/10.1136/amiajnl-2011-000116). J Am Med Inform Assoc. 2011 Jul-Aug;18(4):441-8.

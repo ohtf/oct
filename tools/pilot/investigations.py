@@ -4,7 +4,9 @@
 
 import re
 import xml.etree.ElementTree as ET
+from collections import defaultdict
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 from zipfile import ZipFile
@@ -34,20 +36,48 @@ HOLD = re.compile(
 )
 
 
+@dataclass(frozen=True, slots=True)
+class Record:
+    """One screened name and its one-based XML element locations. Keep editor text in memory."""
+    name: str
+    kind: str
+    class_element: int
+    evidence_element: int
+    editors: tuple[str, ...] = ()
+    definition_source: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Exclusion:
+    """Evidence to check for a current key that failed an earlier screen. No excluded text."""
+    class_element: int
+    matches_current_name: bool
+    flags: tuple[str, ...]
+    same_text_elements: tuple[int, ...]
+
+
+def plain(value: ET.Element) -> bool:
+    return (not len(value) and bool(value.text) and value.get(LANG) in {None, "en"}
+            and RDF + "resource" not in value.attrib)
+
+
 def literal(node: ET.Element, tag: str) -> str:
     values = node.findall(tag)
-    if (len(values) != 1 or len(values[0]) or not values[0].text
-            or values[0].get(LANG) not in {None, "en"}):
+    if len(values) != 1 or not plain(values[0]):
         raise ValueError("expected exactly one English or untagged literal")
     return values[0].text
 
 
-def obi_names(path: Path, *, edited: bool = False) -> dict[str, str]:
+def obi_classes(path: Path, *, edited: bool = False) -> dict[str, tuple[str, int, ET.Element]]:
     """Read native top-level classes. Ignore imports, inferred structure and synonyms."""
     root = ET.parse(path).getroot()
-    names = {}
+    if root.tag != RDF + "RDF":
+        raise ValueError("expected RDF/XML")
+    items = {}
     seen = set()
-    for node in root.findall(OWL + "Class"):
+    for number, node in enumerate(root, 1):
+        if node.tag != OWL + "Class":
+            continue
         uri = node.get(RDF + "about", "")
         prefix = OBO + "OBI_"
         if not uri.startswith(prefix):
@@ -60,20 +90,36 @@ def obi_names(path: Path, *, edited: bool = False) -> dict[str, str]:
             continue
         if edited:
             editors = node.findall("{" + OBO + "}IAO_0000117")
-            if not any((e.text or "").strip() for e in editors) or node.find("{*}source") is not None:
+            if not any(plain(e) and e.text.strip() for e in editors) or node.find("{*}source") is not None:
                 continue
-        names[code] = literal(node, LABEL)
-    if not names:
+        items[code] = literal(node, LABEL), number, node
+    if not items:
         raise ValueError("no eligible native OBI classes")
-    return names
+    return items
+
+
+def obi_names(path: Path, *, edited: bool = False) -> dict[str, str]:
+    return {k: item[0] for k, item in obi_classes(path, edited=edited).items()}
+
+
+def obi_records(current: Path, edits: Path) -> dict[str, Record]:
+    published = obi_classes(current)
+    records = {}
+    for code, (name, number, node) in obi_classes(edits, edited=True).items():
+        if code not in published or published[code][0] != name or HOLD.search(name):
+            continue
+        editors = tuple(sorted(e.text for e in node.findall("{" + OBO + "}IAO_0000117")
+                               if plain(e) and e.text.strip()))
+        cited = any((e.text or e.get(RDF + "resource") or "").strip()
+                    for e in node.findall("{" + OBO + "}IAO_0000119"))
+        records[code] = Record(name, "editor-file", published[code][1], number, editors, cited)
+    return records
 
 
 def obi(current: Path, edits: Path, old: Path) -> Iterator[tuple[str, str, bool, str]]:
-    published = obi_names(current)
     history = obi_names(old)
-    for code, name in obi_names(edits, edited=True).items():
-        if published.get(code) == name and not HOLD.search(name):
-            yield code, name, history.get(code) == name, "editor-file"
+    for code, item in obi_records(current, edits).items():
+        yield code, item.name, history.get(code) == item.name, item.kind
 
 
 def ncit_history(path: Path) -> dict[str, str]:
@@ -111,16 +157,26 @@ def top_level(stream: BinaryIO) -> Iterator[ET.Element]:
                 root.clear()
 
 
-def ncit_names(stream: BinaryIO) -> dict[str, tuple[str, str]]:
+def ncit_screen(stream: BinaryIO, version: str,
+                tracked: dict[str, str]) -> tuple[dict[str, Record], dict[str, Exclusion]]:
     """Match explicit preferred-name attestations by subject, independent of XML order."""
     names = {}
     seen = set()
     held = set()
     preferred = {}
     versions = []
-    for node in top_level(stream):
+    observed = {}
+    reasons = defaultdict(set)
+    same_text = defaultdict(list)
+
+    def hold(key: str, flag: str) -> None:
+        held.add(key)
+        if key in tracked:
+            reasons[key].add(flag)
+
+    for number, node in enumerate(top_level(stream), 1):
         if node.tag == OWL + "Ontology":
-            versions.append(node.findtext(OWL + "versionInfo"))
+            versions.append(literal(node, OWL + "versionInfo"))
         elif node.tag == OWL + "Class":
             uri = node.get(RDF + "about", "")
             if not uri.startswith(NCIT):
@@ -129,39 +185,73 @@ def ncit_names(stream: BinaryIO) -> dict[str, tuple[str, str]]:
             if not re.fullmatch("C[0-9]+", code) or code in seen or literal(node, N + "NHC0") != code:
                 raise ValueError("invalid or repeated NCI class")
             seen.add(code)
-            if node.find(OWL + "deprecated") is not None or any(
-                node.find(N + field) is not None for field in ("P310", "P322", "A8", "P375", "P325")
-            ):
-                continue
+            if code in tracked:
+                match = node.find(N + "P108") is not None and literal(node, N + "P108") == tracked[code]
+                observed[code] = number, match
+            flags = [field for field in ("P310", "P322", "A8", "P375", "P325") if node.find(N + field) is not None]
+            if node.find(OWL + "deprecated") is not None:
+                flags.append("deprecated")
             groups = node.findall(N + "P106")
-            if len(groups) != 1 or groups[0].text not in GROUPS:
+            if len(groups) != 1 or not plain(groups[0]) or groups[0].text not in GROUPS:
+                flags.append("type")
+            if flags:
+                for field in flags:
+                    hold(code, field)
                 continue
             name = literal(node, N + "P108")
-            if not HOLD.search(name) and any(s.text == name for s in node.findall(N + "P90")):
-                names[code] = name, GROUPS[groups[0].text]
+            if HOLD.search(name):
+                hold(code, "name")
+            elif not any(s.text == name and plain(s) for s in node.findall(N + "P90")):
+                hold(code, "missing_synonym")
+            else:
+                names[code] = name, GROUPS[groups[0].text], number
         elif node.tag == OWL + "Axiom":
-            subject = node.find(OWL + "annotatedSource")
-            prop = node.find(OWL + "annotatedProperty")
-            if subject is None or prop is None:
-                raise ValueError("missing NCI annotation subject or property")
-            uri = subject.get(RDF + "resource", "")
+            subjects = node.findall(OWL + "annotatedSource")
+            props = node.findall(OWL + "annotatedProperty")
+            if (len(subjects) != 1 or len(props) != 1 or not subjects[0].get(RDF + "resource")
+                    or not props[0].get(RDF + "resource")):
+                raise ValueError("missing or ambiguous NCI annotation subject or property")
+            uri = subjects[0].get(RDF + "resource", "")
             if not uri.startswith(NCIT + "C"):
                 continue
             code = uri.removeprefix(NCIT)
-            if (any(item.text != "NCI" for field in ("P384", "P378") for item in node.findall(N + field))
-                    or node.find(N + "P386") is not None):
-                held.add(code)
-            if prop.get(RDF + "resource") != NCIT + "P90":
+            term_sources = node.findall(N + "P384")
+            external = any(not plain(s) or s.text != "NCI" for s in term_sources)
+            if external:
+                hold(code, "P384")
+            if any(not plain(s) or s.text != "NCI" for s in node.findall(N + "P378")):
+                hold(code, "P378")
+            if node.find(N + "P386") is not None:
+                hold(code, "P386")
+            if props[0].get(RDF + "resource") != NCIT + "P90":
                 continue
-            if [s.text for s in node.findall(N + "P384")] != ["NCI"]:
-                held.add(code)
-            elif [s.text for s in node.findall(N + "P383")] == ["PT"]:
+            if external:
+                if (code in tracked and any(plain(s) and s.text.strip() and s.text != "NCI" for s in term_sources)
+                        and literal(node, OWL + "annotatedTarget") == tracked[code]):
+                    same_text[code].append(number)
+            elif len(term_sources) != 1:
+                hold(code, "term_source_count")
+            elif [s.text if plain(s) else None for s in node.findall(N + "P383")] == ["PT"]:
                 if code in preferred:
-                    held.add(code)
-                preferred[code] = literal(node, OWL + "annotatedTarget")
-    if versions != ["26.11e"]:
+                    hold(code, "multiple_preferred")
+                preferred[code] = literal(node, OWL + "annotatedTarget"), number
+    if versions != [version]:
         raise ValueError("wrong or missing NCI version")
-    return {key: item for key, item in names.items() if key not in held and preferred.get(key) == item[0]}
+    selected = {}
+    for key, (name, kind, location) in names.items():
+        if key not in held:
+            if key in preferred and preferred[key][0] == name:
+                selected[key] = Record(name, kind, location, preferred[key][1])
+            else:
+                hold(key, "unconfirmed_preferred")
+    excluded = {k: Exclusion(*observed[k], tuple(sorted(reasons[k])), tuple(same_text[k]))
+                for k in observed.keys() & held}
+    return selected, excluded
+
+
+def ncit_names(stream: BinaryIO) -> dict[str, tuple[str, str]]:
+    records, _ = ncit_screen(stream, "26.11e", {})
+    return {k: (v.name, v.kind) for k, v in records.items()}
 
 
 def ncit(current: Path, old: Path) -> Iterator[tuple[str, str, bool, str]]:

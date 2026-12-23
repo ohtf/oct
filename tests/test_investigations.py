@@ -64,6 +64,7 @@ class InvestigationTests(unittest.TestCase):
             ("000", "Sample", True, "editor-file"), ("004", "Sample", False, "editor-file")
         ])
         for bad in (obi("OBI_000") * 2, obi("OBI_1", extra="<rdfs:label>B</rdfs:label>"),
+                    obi("OBI_1").replace('lang="en"', 'lang="en" rdf:resource="other"'),
                     obi("OBI_1").replace('lang="en"', 'lang="fr"'), obi("OBI_invalid")):
             current.write_bytes(rdf(bad))
             with self.assertRaises(ValueError):
@@ -79,6 +80,7 @@ class InvestigationTests(unittest.TestCase):
                      nci() + annotation() + annotation("Other", provider="Elsewhere"),
                      nci() + annotation(extra="<P386>Partner</P386>"),
                      nci("Sample v8") + annotation("Sample v8"),
+                     nci().replace("<P90>", '<P90 xml:lang="fr">') + annotation(),
                      nci().replace("<P90>Sample</P90>", "") + annotation()):
             with self.subTest(body=body):
                 self.assertEqual(investigations.ncit_names(BytesIO(rdf(VERSION + body))), {})
@@ -88,9 +90,37 @@ class InvestigationTests(unittest.TestCase):
             body = nci(extra=f"<{tag}>X</{tag}>") + annotation()
             with self.subTest(tag=tag):
                 self.assertEqual(investigations.ncit_names(BytesIO(rdf(VERSION + body))), {})
-        for body in (nci(), VERSION + nci() * 2, VERSION + nci().replace("<NHC0>C0000", "<NHC0>C0001")):
+        for body in (nci(), VERSION + nci() * 2, VERSION + nci().replace("<NHC0>C0000", "<NHC0>C0001"),
+                     VERSION + nci() + annotation(extra="<owl:annotatedSource/>"),
+                     VERSION + nci() + annotation(extra="<owl:annotatedProperty/>"),
+                     VERSION.replace("</owl:Ontology>", "<owl:versionInfo>26.11e</owl:versionInfo></owl:Ontology>")):
             with self.assertRaises(ValueError):
                 investigations.ncit_names(BytesIO(rdf(body)))
+
+    def test_nci_earlier_other_source_requires_the_same_subject_property_and_verbatim_target(self):
+        for form, expected in (
+            (annotation(provider="Partner"), (2,)),
+            (annotation(provider="Partner", kind="SY"), (2,)),
+            (annotation(provider="Partner", prop="P97"), ()),
+            (annotation("sample", provider="Partner"), ()),
+            (annotation("Other", provider="Partner"), ()),
+        ):
+            with self.subTest(form=form):
+                stream = BytesIO(rdf(VERSION + form + nci(extra="<A8>Other</A8>") + annotation()))
+                selected, excluded = investigations.ncit_screen(stream, "26.11e", {"C0000": "Sample"})
+                self.assertEqual(selected, {})
+                self.assertEqual(excluded, {
+                    "C0000": investigations.Exclusion(3, True, ("A8", "P384"), expected)
+                })
+        other = annotation(provider="Partner").replace("C0000", "C0001")
+        stream = BytesIO(rdf(VERSION + nci() + other + annotation()))
+        selected, excluded = investigations.ncit_screen(stream, "26.11e", {"C0000": "Sample"})
+        self.assertEqual(excluded, {})
+        self.assertEqual(selected, {"C0000": investigations.Record("Sample", "finding", 2, 4)})
+        # The other source may have had the current text even when the earlier preferred name differed.
+        stream = BytesIO(rdf(VERSION + nci("Earlier") + annotation("Earlier") + annotation(provider="Partner")))
+        _, excluded = investigations.ncit_screen(stream, "26.11e", {"C0000": "Sample"})
+        self.assertEqual(excluded, {"C0000": investigations.Exclusion(2, False, ("P384",), (4,))})
 
     def test_nci_history_compares_only_the_first_field_before_the_pipe(self):
         current = self.root / "current.zip"

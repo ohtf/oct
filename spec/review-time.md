@@ -138,6 +138,8 @@ The optional check repeats the [Orphanet comparison](pilot.md#check-eight-orphan
 
 Use `--rxnorm-history` as above for the last two rows. At ten minutes a check the monthly comparison would take 35% of the reserve. The exceptional 2019-20 change in capitalisation would require a separate plan for bulk review. Only the counts were measured. These rows test separate assumptions. Do not add them, extrapolate Orphanet turnover to other sources or convert a comparator rank change into an OCT authoring task. No assigned concept can be deleted because a source entry leaves a selection.
 
+Across [four settings](settings.md#what-if-every-assignment-is-permanent), the latest annual 20,000 gained 1,162 identifiers. Of those, 263 returned after an absence and 899 were first selections, including 121 absent from every earlier ranking file. Record first selections, returns, withdrawals and actual clinical changes separately when timing maintenance.
+
 ## Independent evaluation
 
 Use the [120-task clinical pilot](clinical-pilot.md) to measure missed meanings, retrieval, disagreement and time. At successive sizes, measure additional tasks supported per 100 person-hours by setting. Use new tasks and check case mix before comparing.

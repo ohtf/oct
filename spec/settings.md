@@ -73,16 +73,50 @@ The stock columns score the **same frozen selection**. In October 2022, 106,066 
 
 [NHS England moved core virtual product identifiers to the UK extension in 2023](https://digital.nhs.uk/services/terminology-and-classifications/uk-medicines-terminology-futures/changes-to-digital-terminologies/virtual-medicinal-products-changing-from-snomed-core-code-to-snomed-uk-extension). In PCA, 49,483,183 October 2022 items used partition `00` and none did in October 2023. Only 50.39% of all October 2023 items used a product identifier seen in October 2022 PCA. Checking the BNF presentation field separately gave 98.73%. [BNF codes also change](https://www.nhsbsa.nhs.uk/bnf-code-changes-january-2023). These checks apply no replacement map and cannot say which products or meanings persisted. Pin releases and investigate changes before treating a lost match as a new clinical need.
 
+## What if every assignment is permanent?
+
+The four annual selections of 20,000 used **24,514 distinct identifiers**. The annual selection is a measure of priority. An identifier leaving it remains available for historical use. Count a return separately from a first selection. To check whether an entrant appeared before, search all the earlier ranking files in this experiment, including records below the cut. Select before scoring each round. An earlier scoring period can later become a ranking input under the fixed time gaps above.
+
+| Scored year | Entering | Returning | First selected | Of these, absent from every earlier ranking file | Distinct to date |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2022-23 | 20,000 | 0 | 20,000 | No earlier file | 20,000 |
+| 2023-24 | 1,364 | 0 | 1,364 | 104 | 21,364 |
+| 2024-25 | 2,438 | 187 | 2,251 | 1,375 | 23,615 |
+| 2025-26 | 1,162 | 263 | 899 | 121 | 24,514 |
+
+Of the 1,375 first seen and selected in the third comparison, 1,348 appeared in that ranking's medicines files. In the final comparison, 1,021 of the 4,514 earlier selections outside the annual 20,000 were absent from all four current ranking inputs. Absence from these files cannot establish withdrawal. The comparisons include the product identifier changes and revisions above.
+
+### Spend the same number of places at different times
+
+Compare these ways of covering the latest counts. For staged or incremental selection, retain all previously chosen identifiers, including those absent from the next ranking files. Recalculate each group's share on the latest available ranking inputs, giving every retained identifier credit wherever it occurs. Apply the [same balancing rule](#allocate-20000-places) for the next batch of distinct identifiers. For a fixed control, take the same total number of places from the first ranking alone.
+
+| Selection scored in 2025-26 | Places scored | GP additions | Weakest GP group | Weakest coded A&E field | All items | All stock pairs | Weakest coded group |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Fixed at the start | 20,000 | 94.535% | 84.734% | 91.601% | 42.305% | 60.439% | 42.311% |
+| Add 5,000 in each of four rounds | 20,000 | 97.055% | 96.444% | 95.537% | 94.878% | 96.559% | 94.892% |
+| Latest annual selection alone | 20,000 | 97.354% | 96.746% | 95.887% | 96.765% | 96.763% | 95.887% |
+| Union of all four annual selections | 24,514 | 97.608% | 97.056% | 95.979% | 97.010% | 97.529% | 95.979% |
+| Start at 20,000, then add 250 a year | 20,750 | 95.144% | 86.640% | 91.751% | 86.204% | 83.824% | 83.824% |
+| Start at 20,000, then add 500 a year | 21,500 | 95.690% | 94.535% | 92.708% | 89.062% | 93.947% | 89.075% |
+| Start at 20,000, then add 1,000 a year | 23,000 | 97.245% | 96.401% | 95.827% | 95.043% | 96.798% | 95.057% |
+| Fixed at the start | 23,000 | 95.241% | 85.586% | 92.881% | 42.844% | 60.959% | 42.851% |
+| Start at 20,000, then add 2,000 a year | 26,000 | 97.985% | 97.361% | 96.718% | 97.311% | 97.484% | 96.718% |
+
+The last column uses coded items. At 1,000 additions a year it reached 95% only in the last comparison. In order, the minima were 62.46%, 49.05%, 86.79% and 95.06%. Staging 5,000 a year left less available early on. Its first round reached 50.75% of stock pairs compared with 62.46% at 20,000. These alternatives differ in when work is done. They give no optimum annual rate, measure of clinical utility or conversion to OCT [review hours](review-time.md#maintenance). Keep the assignment history independent of current use.
+
 ## Reproduce
 
 ```bash
 python -m tools.pilot fetch settings
 python -m tools.pilot settings > .private/pilot/results-settings.json
+python -m tools.pilot maintenance > .private/pilot/results-maintenance.json
 ```
 
 Use Python 3.13. The [register](../tools/pilot/releases.py) pins 23 public files (1.71 GB). The [comparison](../tools/pilot/settings.py) reads them locally, checks the earlier emergency counts across releases and emits aggregates only. The NHSBSA portal totals agreed with the downloads for all five PCA item totals and all ten SCMD counts of pairs, organisations, distinct products, negative rows and zero rows. `holdouts` uses the scored start year. Keep all identifiers, source descriptions, selections and maps out of authoring.
 
 With `--gps /path/to/SnomedINTL_GPSRelease_PRODUCTION_20260101T120000Z.txt` the second command also checks the [separately obtained January 2026 Global Patient Set](coverage.md#reproduce-with-a-separately-obtained-package) against the latest scored files. Including inactive entries, it contained **none of the 33,655 October 2025 PCA product identifiers or 8,405 final SCMD product identifiers**. This tests exact lookup in a different edition and month. It cannot establish whether another identifier could express a related meaning.
+
+The [maintenance comparison](../tools/pilot/maintenance.py) reuses the same files. `static` uses the first 20,000, `annual` uses that year's 20,000, `retained` scores their union to date and `staged` adds 5,000 each round. For `add_N` compare `initial_N` at the same cumulative size. The first round starts with empty history. See [synthetic cases](../tests/test_maintenance.py).
 
 Contains information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). [Terms and exceptions](https://digital.nhs.uk/about-nhs-digital/terms-and-conditions). NHS Business Services Authority Open Data, England, PCA and provisional and finalised SCMD, October 2021 to October 2025, accessed 23 December 2026. NHSBSA Copyright 2021-2026 (PCA). Third-party rights remain with their owners. This AI-assisted analysis uses NHSBSA data and has not been reviewed or approved by NHSBSA. Contact NHSBSA Data Services before publishing as requested by the publisher.
 

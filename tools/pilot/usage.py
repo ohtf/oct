@@ -180,17 +180,20 @@ def half_units(count: float) -> int:
     return int(units)
 
 
-def balanced_order(groups: dict[str, dict[str, float]], k: int) -> list[str]:
-    """Equalise shares of earlier use. One place counts in every group containing that key."""
+def balanced_order(groups: dict[str, dict[str, float]], k: int, *, retained: Iterable[str] = ()) -> list[str]:
+    """Choose k additional keys, crediting each retained or new key in every group containing it."""
     totals = {g: sum(map(half_units, items.values())) for g, items in groups.items()}
     if k <= 0 or not totals or any(total <= 0 for total in totals.values()):
         raise ValueError("expected a positive cut and positive volume in each group")
     scale = lcm(*totals.values())
     factors = {g: scale // total for g, total in totals.items()}
     ranks = {g: iter(sorted(items, key=lambda key: (-items[key], key))) for g, items in groups.items()}
-    chosen = set()
+    chosen = set(retained)
     ordered = []
-    shares = dict.fromkeys(groups, 0)
+    shares = {
+        g: factors[g] * sum(half_units(items[i]) for i in items.keys() & chosen)
+        for g, items in groups.items()
+    }
     while len(ordered) < k:
         if not ranks:
             raise ValueError("rank cut exceeds the distinct identifiers")

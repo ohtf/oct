@@ -24,7 +24,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 18. [laboratories.md](laboratories.md) - how the six sources compare with three Scottish laboratory lists and which UK sources remain on hold.
 19. [authoring.md](authoring.md) - how to commission and time original human descriptions separately from adopted content and clinical evaluation.
 20. [medicines.md](medicines.md) - how product selections transfer between community dispensing and trust stock records.
-21. [settings.md](settings.md) - how many identifiers can serve four settings at once, and what changes when products are renumbered.
+21. [settings.md](settings.md) - how many identifiers can serve four settings at once, how often selections change and what happens when products are renumbered.
 22. [providers.md](providers.md) - how national selections transfer to individual A&E providers, what changes when each provider is left out and bounds on two fields matching in one attendance.
 23. [etos.md](etos.md) - what a published specification adds to earlier recording frequency for three A&E fields.
 24. [read-back.md](read-back.md) - a proposed human test of synthetic references, including wrong identifiers that still resolve.

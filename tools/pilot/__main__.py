@@ -10,8 +10,8 @@ from pathlib import Path
 
 from . import (
     authoring, centres, dispensing, emergency, emergency_wording, etos, gaps, gps, history, hospital, laboratories,
-    medicines, mix, obo_history, planning, providers, readback, reconcile, releases, review, rxnorm_history, settings,
-    sources, study, transfer, translations, trends, triage, usage, wording,
+    maintenance, medicines, mix, obo_history, planning, providers, readback, reconcile, releases, review,
+    rxnorm_history, settings, sources, study, transfer, translations, trends, triage, usage, wording,
 )
 
 
@@ -157,6 +157,8 @@ def main() -> None:
     combined = commands.add_parser("settings", help="Share one identifier budget across GP, emergency and medicines")
     combined.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
     combined.set_defaults(run=lambda args: settings.analyse(releases.workspace(), args.gps))
+    updates = commands.add_parser("maintenance", help="Compare annual and cumulative budgets across four settings")
+    updates.set_defaults(run=lambda _: maintenance.analyse(releases.workspace()))
     args = parser.parse_args()
     try:
         print(json.dumps(args.run(args), indent=2, allow_nan=False))

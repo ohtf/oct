@@ -9,7 +9,7 @@ from datetime import date
 from pathlib import Path
 
 from . import (
-    dispensing, emergency, gaps, gps, history, planning, releases, review, sources,
+    centres, dispensing, emergency, gaps, gps, history, planning, releases, review, sources,
     study, translations, trends, triage, usage,
 )
 
@@ -110,6 +110,8 @@ def main() -> None:
     transfer = commands.add_parser("emergency", help="Compare GP and emergency recording across four hold-outs")
     transfer.add_argument("--gps", type=Path, help="Also check the separately obtained January 2026 GPS file")
     transfer.set_defaults(run=lambda args: emergency.analyse(releases.workspace(), args.gps))
+    sites = commands.add_parser("centres", help="Test diagnostic activity by leaving out one centre at a time")
+    sites.set_defaults(run=lambda _: centres.analyse(releases.workspace()))
     lookup = commands.add_parser("gps", help="Count exact GP identifiers present in the January 2026 GPS")
     lookup.add_argument("file", type=Path, help="Unchanged GPS text file obtained separately")
     lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))

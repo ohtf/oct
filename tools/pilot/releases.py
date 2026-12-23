@@ -192,6 +192,15 @@ ECDS_2025 = Asset(
     "ae-2526-ecds-open-data-csv.csv", "https://files.digital.nhs.uk/C0/04ACD8/AE_2526_ECDS_open_data_csv.csv",
     "2292658eb43f11672c87f06e06a4a21fc8b69c0d5b5101469501bb7ae344b432", 47476792,
 )
+CDC = "https://www.england.nhs.uk/statistics/wp-content/uploads/sites/2/2026/"
+CDC_2025 = Asset(
+    "cdc-2025-26.csv", CDC + "06/CDC-Activity-by-Provider-2025-26_Closedown.csv",
+    "1443008d7e6b1e5a18c0316bb44bd449bb9aeeda273cad33ec32b0dab3876a6f", 1666002,
+)
+CDC_2026 = Asset(
+    "cdc-2026-27.csv", CDC + "12/CDC-Activity-by-Provider-2026-27_October.csv",
+    "aa1be13cb8f00280de55976208f315d47c36e8489c22507b032745446e01fa09", 1116355,
+)
 PCA = Asset(
     "pca-2026-10.csv",
     BSA + "358e443c-b299-4370-aed4-eca63ce3ba68/resource/bf9dc54f-4496-4eb3-93d5-48d358d49c99/download/pca_202610.csv",
@@ -208,6 +217,7 @@ GROUPS = {
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,
     "emergency": (ECDS_2023, ECDS_2025, *GP_SERIES[1:]),
+    "centres": (CDC_2025, CDC_2026),
     "orpha-history": tuple(ORPHA_SERIES.values()),
     "translations": (ORPHANET, *LANGUAGES.values()),
     "dispensing": (PCA, PRESCRIBING_MAP, RXNORM),

@@ -4,8 +4,9 @@
 
 import unicodedata
 from collections import Counter, defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
+from typing import Protocol
 
 from . import alternative_sources, emergency, emergency_wording, laboratories, releases, sources, triage, usage, wording
 from .alternative_sources import Names, Rows
@@ -113,7 +114,11 @@ class Index:
         return results
 
 
-def gp(previous: Path, target: Path, indices: dict[str, Index], cut: int = CUT) -> dict:
+class Matcher(Protocol):
+    def matches(self, body: dict[str, str], counts: dict[str, int]) -> dict[str, set[str]]: ...
+
+
+def gp(previous: Path, target: Path, indices: Mapping[str, Matcher], cut: int = CUT) -> dict:
     earlier = {r.identifier for r in usage.read_usage(previous)[:cut]}
     rows, texts = [], {}
     for row, _, body in usage.records(target):
@@ -141,7 +146,7 @@ def gp(previous: Path, target: Path, indices: dict[str, Index], cut: int = CUT) 
 
 
 def acute(fields: dict[str, emergency.Field], displays: emergency_wording.Displays,
-          indices: dict[str, Index]) -> dict:
+          indices: Mapping[str, Matcher]) -> dict:
     bodies, observed, _ = emergency_wording.population(fields, displays)
     counts = {word: len(ids) for word, ids in observed.items()}
     return {source: {name: {

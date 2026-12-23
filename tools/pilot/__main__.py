@@ -11,7 +11,7 @@ from pathlib import Path
 from . import (
     alternatives, authoring, centres, check_time, community, dispensing, emergency, emergency_wording, etos, evidence, gaps, gps,
     history, history_supply, hospital, investigations_history, laboratories, maintenance, measurements, medicines,
-    mental, mix, obo_history, planning,
+    mental, mesh_wording, mix, obo_history, planning,
     providers, publications, readback, recognition, recognition_test, reconcile, releases, review, revision, rxnorm_history,
     settings, source_history, sources, study, study_size, study_time, transfer, translations, trends, triage, usage, wording,
 )
@@ -169,6 +169,8 @@ def main() -> None:
     supply.set_defaults(run=lambda _: history_supply.analyse(releases.workspace()))
     variants = commands.add_parser("alternatives", help="Measure extra wording matches and multilingual ambiguity")
     variants.set_defaults(run=lambda _: alternatives.analyse(releases.workspace()))
+    descriptors = commands.add_parser("mesh", help="Compare MeSH concept wording with both expanded selections")
+    descriptors.set_defaults(run=lambda _: mesh_wording.analyse(releases.workspace()))
     lookup = commands.add_parser("gps", help="Count exact GP identifiers present in the January 2026 GPS")
     lookup.add_argument("file", type=Path, help="Unchanged GPS text file obtained separately")
     lookup.set_defaults(run=lambda args: gps.analyse(releases.workspace(), args.file.expanduser()))

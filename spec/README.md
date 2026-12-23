@@ -33,6 +33,7 @@ This folder holds the durable design decisions for Open Clinical Terminology (`o
 27. [mental-health.md](mental-health.md) - how the four-setting selection transfers to recorded mental health diagnoses and a new presenting complaint field.
 28. [community.md](community.md) - how often community care activities could carry a coded observation, value and unit together.
 29. [source-history.md](source-history.md) - changes between releases, editor annotations, conflicting identifiers and historical licences in SYMP, DOID and OBI.
+30. [mesh.md](mesh.md) - what ten English MeSH editions add to the spelling comparisons and which frequent matches lose uniqueness.
 
 ## How this folder relates to the rest of the repo
 

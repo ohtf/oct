@@ -595,6 +595,29 @@ OCTOBERS = {
 }
 EMERGENCY = (ECDS_2023, ECDS_2025, *GP_SERIES[1:])
 SETTINGS = (*EMERGENCY, *(asset for month in OCTOBERS.values() for asset in month))
+
+
+def _mesh(edition: str, size: int, checksum: str) -> Asset:
+    folder, ext = ("MESH_FILES", "xml") if edition == "2027" else (edition[:4], "gz")
+    filename = f"desc{edition}.{ext}"
+    url = f"https://nlmpubs.nlm.nih.gov/projects/mesh/{folder}/xmlmesh/{filename}"
+    return Asset("mesh-" + filename, url, checksum, size)
+
+
+# English descriptor XML. Check both 2022 archive variants without assuming their order.
+MESH = {
+    "2019": _mesh("2019", 15671542, "10b7eee659c345365e7c545ec17afae0ca64a787a482b5429cd30f8deadcfb5f"),
+    "2020": _mesh("2020", 15857500, "2a73faf1394cb91cb5ace54dbbd131568db7eae3896c2714148e61900583d3a2"),
+    "2021": _mesh("2021", 16189228, "97de49d3263b5c9a03ab0f08ee4c2440603263d90d0b43b9fc7f92bfde565212"),
+    "2022": _mesh("2022", 16390225, "0952bb7bb4cba2ccbe7cf3ddd7d3ce6bd88154f328e67f73cc090acebbbe3e62"),
+    "2022V2": _mesh("2022V2", 16389366, "505abf558d0f619947b602dbf8bc2bff327cdbd33a5050666446a0ef11b61580"),
+    "2023": _mesh("2023", 16565955, "3effe4604492ed978b910c9032dfd4ca2b14eceb3dee94ee146a0863635ef099"),
+    "2024": _mesh("2024", 16742384, "f141dff3ac09ca325b4215fa9a4380cd582078ef23f4f0efb320b994bf5ed80e"),
+    "2025": _mesh("2025", 16840289, "99285a75544779de23747f062830b8e36746bdfc5fc44a25ece5855172439c8f"),
+    "2026": _mesh("2026", 16812612, "ccd4d0d33bebfd4c836a59e7dd0c635b1d4e20c4f5a6abc55e2eb0ba4c8716dd"),
+    "2027": _mesh("2027", 314070625, "00b79e2785b9f2ffb344cb7f6681e0ff5b9344c0858637d89b6b5687d4a79cbe"),
+}
+
 # Preserve the two original harvest groups. Only the historical comparison
 # needs the extra releases, and only its spelling comparison reads NHS data.
 CANDIDATES = (SYMP, SYMP_2019, DOID, DOID_2019, ORPHANET, ORPHANET_2019, RXNORM)
@@ -613,13 +636,15 @@ ALTERNATIVE_SOURCES = tuple(dict.fromkeys((
     *(asset for series in MEASUREMENT_SERIES.values() for asset in series.values()),
     MAXO_EDIT, *MAXO_COMPONENTS.values(), UNITS,
 )))
+ALTERNATIVES = (*ALTERNATIVE_SOURCES, GP_2024, GP_2025, ECDS_2025, *LABORATORIES.values())
 GROUPS = {
     "candidates": CANDIDATES,
     "investigations": INVESTIGATIONS,
     "investigations-history": (*(asset for pair in OBI_SERIES.values() for asset in pair),
                                *(asset for _, asset in NCIT_SERIES.values()), NCIT_2019, NCIT_EVENTS),
     "history-supply": (*HISTORY_SOURCES, GP_2024, GP_2025, ECDS_2025),
-    "alternatives": (*ALTERNATIVE_SOURCES, GP_2024, GP_2025, ECDS_2025, *LABORATORIES.values()),
+    "alternatives": ALTERNATIVES,
+    "mesh": (*MESH.values(), *ALTERNATIVES),
     "recognition": (*CANDIDATES, *INVESTIGATIONS, GP_2025, ECDS_2025),
     "gp": (GP_2024, GP_2025),
     "gp-series": GP_SERIES,

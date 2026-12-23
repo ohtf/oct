@@ -29,6 +29,8 @@ Use both activity states and the [GP comparison rules](pilot.md#how-much-does-th
 
 The [rounding and suppression bounds](coverage.md#english-general-practice) put the overall expanded shares within 3.0357% to 3.0372% for six sources and 17.7112% to 17.7157% for nine, rounded outwards. These intervals cover only count uncertainty. A shared string can refer to different meanings. A missing spelling can hide a valid alternative or a composed answer.
 
+The [separate MeSH comparison](mesh.md) adds screened English strings to both expanded selections. Against the nine, the number of unique GP matches rose while the volume they represented fell. The distinction matters for review priorities.
+
 ## Emergency care and laboratory lists
 
 Use the five national [A&E fields](emergency.md#how-much-of-the-wording-do-the-six-sources-share) in 2025-26. Each cell gives matching identifiers and their share of coded counts in the field. Retain codes without a display in the denominator. Count an identifier seen in several fields just once per spelling when testing uniqueness across the five fields.
